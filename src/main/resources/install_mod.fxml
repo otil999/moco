@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+
+<GridPane hgap="5.0" vgap="5.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+   <columnConstraints>
+      <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" />
+      <ColumnConstraints halignment="LEFT" hgrow="ALWAYS" />
+   </columnConstraints>
+   <rowConstraints>
+      <RowConstraints minHeight="10.0" vgrow="NEVER" />
+      <RowConstraints minHeight="10.0" vgrow="NEVER" />
+      <RowConstraints minHeight="10.0" vgrow="NEVER" />
+      <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="NEVER" />
+      <RowConstraints vgrow="ALWAYS" />
+   </rowConstraints>
+   <children>
+      <Label text="%LABEL.MOD_NAME">
+         <GridPane.margin>
+            <Insets />
+         </GridPane.margin>
+      </Label>
+      <TextField fx:id="textFieldModName" minWidth="200.0" GridPane.columnIndex="1" GridPane.halignment="LEFT" GridPane.hgrow="ALWAYS" GridPane.vgrow="NEVER" />
+      <Label text="%LABEL.MOD_VERSION" GridPane.rowIndex="1" />
+      <TextField fx:id="textFieldModVersion" minWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+      <ButtonBar prefWidth="200.0" GridPane.columnSpan="2" GridPane.rowIndex="2">
+        <buttons>
+          <Button fx:id="buttonExtractModPackage" defaultButton="true" mnemonicParsing="false" onAction="#onExtractModPackage" text="%BUTTON.EXTRACT_MOD" />
+            <Button fx:id="buttonCancel" cancelButton="true" mnemonicParsing="false" onAction="#onCancel" text="%BUTTON.CANCEL" />
+        </buttons>
+         <GridPane.margin>
+            <Insets />
+         </GridPane.margin>
+      </ButtonBar>
+      <ScrollPane fx:id="scrollPane" fitToHeight="true" fitToWidth="true" GridPane.columnSpan="2" GridPane.rowIndex="4">
+         <content>
+            <TextArea fx:id="textArea" editable="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" />
+         </content>
+      </ScrollPane>
+      <ProgressBar fx:id="progressBar" maxWidth="1.7976931348623157E308" progress="0.0" GridPane.columnSpan="2" GridPane.hgrow="ALWAYS" GridPane.rowIndex="3" />
+   </children>
+   <padding>
+      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+   </padding>
+</GridPane>
