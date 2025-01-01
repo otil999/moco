@@ -1,6 +1,7 @@
-package hu.otilsoft.hu.otilsoft.moco
+package hu.otilsoft.moco.game
 
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 
 class StarField : CommonGame(
     name = "starfield",
@@ -8,6 +9,12 @@ class StarField : CommonGame(
     gameModSubDir = "Data",
     mocoDataDir = Path.of("s:", "Modding", "moco")
 ) {
+    init {
+        val gameMocoDir = mocoDataDir.resolve(name)
+        gameMocoDir.resolve("profiles").createDirectories()
+        gameMocoDir.resolve("mods").createDirectories()
+    }
+
     val providedPlugins = listOf(
         "sfbgs00a_a.esm",
         "sfbgs00a_d.esm",

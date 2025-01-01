@@ -1,4 +1,4 @@
-package hu.otilsoft.hu.otilsoft.moco
+package hu.otilsoft.moco.game
 
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -8,7 +8,8 @@ interface Game {
     val gameRoot: Path
     val gameModSubDir: String
     val mocoDataDir: Path
-    val mocoGameDataDir: Path
+    val mocoGameModsDir: Path
+    val mocoGameProfilesDir: Path
 }
 
 
@@ -18,9 +19,11 @@ abstract class CommonGame(
     override val gameModSubDir: String,
     final override val mocoDataDir: Path
 ) : Game {
-    final override val mocoGameDataDir get() = mocoDataDir.resolve(name)
+    final override val mocoGameModsDir get() = mocoDataDir.resolve(name).resolve("mods")
+    final override val mocoGameProfilesDir get() = mocoDataDir.resolve(name).resolve("profiles")
 
     init {
-        mocoGameDataDir.createDirectories()
+        mocoGameModsDir.createDirectories()
+        mocoGameProfilesDir.createDirectories()
     }
 }

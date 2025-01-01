@@ -1,11 +1,11 @@
-package hu.otilsoft.hu.otilsoft.moco
+package hu.otilsoft.moco.loadorder
 
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
 
-data class Plugin(val name: String, var enabled: Boolean)
+data class Plugin(val name: String, var enabled: Boolean = false)
 
 object LoadOrderManager {
     private val loadOrderFileComments = """
@@ -38,10 +38,11 @@ object LoadOrderManager {
 
     private fun readPluginsFile(): List<String> {
         val pluginsFileReader = FileReader(pluginsFile.toString())
-        return AutoCloseable { pluginsFileReader.close()
+        return AutoCloseable {
+            pluginsFileReader.close()
         }.use {
             pluginsFileReader.readLines()
-        }.toList()
+        }
     }
 
 //    fun disablePlugin(plugin: String) {
@@ -68,5 +69,5 @@ object LoadOrderManager {
         readPluginsFile()
             .filter { line -> !line.startsWith("#") }
             .map { line -> Plugin(line.replace("*", ""), line.startsWith('*')) }
-            .toList()
+            .toMutableList()
 }
