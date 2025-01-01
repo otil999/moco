@@ -52,10 +52,10 @@ class InstallModView {
 }
 
 class InstallModController(private val dialog: Dialog<String>, private val game: Game, private val packageFile: Path) : Initializable {
+    private var packageRoot: Path = Path.of("")
+
     var mod: Mod? = null
         private set
-
-    var contentRootIndex = Int.MIN_VALUE
 
     @FXML
     lateinit var textFieldModName: TextField
@@ -98,7 +98,12 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
             private val treeViewContextMenu = ContextMenu()
                 .apply {
                     items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT")))
-                    onAction = EventHandler { contentRootIndex = treeView.selectionModel.selectedIndex }
+                    onAction = EventHandler {
+                        packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem)
+                        println(packageRoot)
+                        treeView.root = treeView.selectionModel.selectedItem
+                        treeView.root.value = "/"
+                    }
                 }
 
             override fun updateItem(value: String?, empty: Boolean) {
@@ -108,10 +113,21 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
                     text = null
                 } else {
                     text = value
+                    contextMenu = null
                     if (treeItem != treeView.root && !treeItem.isLeaf) {
                         contextMenu = treeViewContextMenu
                     }
                 }
+            }
+
+            private fun getPackageRootPath(treeItem: TreeItem<String>): Path {
+                val parentsToRoot = emptyList<String>().toMutableList()
+                var item = treeItem
+                while (item.parent != null) {
+                    parentsToRoot.add(0, item.value)
+                    item = item.parent
+                }
+                return Path.of("", *parentsToRoot.toTypedArray())
             }
         } }
         treeView.cellFactory = treeItemFactory
@@ -135,18 +151,16 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
         gridPane.children.add(scrollPaneTextArea)
         scrollPaneTextArea.properties["gridpane-col-span"] = GridPane.REMAINING
         scrollPaneTextArea.properties["gridpane-row-span"] = GridPane.REMAINING
-        println(gridPane.rowCount)
 
         gridPane.scene.window.sizeToScene()
 
-        val packageRoot = Path.of(if (contentRootIndex == Int.MIN_VALUE) "" else treeView.getTreeItem(contentRootIndex).value)
         mod = Mod(game, packageFile, textFieldModName.text, textFieldModVersion.text, contentRoot = packageRoot)
 
         Thread(
             UnpackTask(
                 dialog,
                 mod!!,
-                archive.extract(mod!!.mocoModDestinationPath, packageRoot),
+                archive.getCommandOfExtract(mod!!.mocoModDestinationPath),
                 PrintStream(TextAreaContentOutputStream(textArea))
             ),
             "UnpackTaskRunnerThread"
@@ -157,30 +171,14 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
 
 private class ScanTask(private val archive: Archive, private val treeView: TreeView<String>) : Task<Any>() {
     override fun call(): Any {
-        val packageFile = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{6})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
-        val process = Runtime.getRuntime().exec(archive.list())
+        val process = Runtime.getRuntime().exec(archive.getCommandOfList())
         process.waitFor()
-        val outputLines = process.inputReader().lines()
-        val contentLines = mutableListOf<String>()
-        var startBlock = false
-        for (line in outputLines) {
-            if (startBlock) {
-                contentLines.add(line)
-            }
-            if (line.startsWith("---")) {
-                startBlock = !startBlock
-            }
-        }
-        val rootItem = TreeItem("<CONTENT>")
+        val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
+        println(contentLines)
+        val rootItem = TreeItem("/")
         contentLines
-            .filter { packageFile.matches(it) }
-            .map { packageFile.matchEntire(it)?.groups?.get(5)?.value }
-            .forEach {
-                val pathElements = it?.split("\\")
-                if (pathElements != null) {
-                    createTree(rootItem, pathElements.toMutableList())
-                }
-            }
+            .map { it.toString() }
+            .forEach { createTree(rootItem, it.split("\\").toMutableList()) }
         Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
         return Any()
     }

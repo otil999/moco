@@ -6,37 +6,66 @@ import kotlin.io.path.extension
 interface Archive {
     val pack: Path
 
-    fun list(): Array<String>
-    fun extract(destDir: Path, packageRoot: Path): Array<String>
+    fun getCommandOfList(): Array<String>
+    fun getCommandOfExtract(destDir: Path): Array<String>
+    fun getFilesByOutputOfListCommand(lines: List<String>): List<Path>
 }
 
 class EmptyArchive(override val pack: Path = Path.of("")): Archive {
-    override fun list() = arrayOf<String>()
-    override fun extract(destDir: Path, packageRoot: Path) = arrayOf<String>()
+    override fun getCommandOfList(): Array<String> = arrayOf<String>()
+    override fun getCommandOfExtract(destDir: Path) = arrayOf<String>()
+    override fun getFilesByOutputOfListCommand(lines: List<String>): List<Path> = emptyList()
 }
 
 class Rar(override val pack: Path): Archive {
-    override fun list(): Array<String> =
-        arrayOf()
+    private val archiver = "e:\\Applications\\UnRAR.exe"
+    private val fileRegexp = Regex("^\\s*(.{7})\\s*(\\d*)\\s*(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2})\\s*(.*)$")
 
-    override fun extract(destDir: Path, packageRoot: Path) =
-        arrayOf("e:\\Applications\\UnRar.exe", "x", "-r", "-y", "-ep4Data", pack.toString(), destDir.toString())
+    override fun getCommandOfList(): Array<String> = arrayOf(archiver, "l", pack.toString())
+
+    override fun getCommandOfExtract(destDir: Path) = arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", pack.toString())
+
+    override fun getFilesByOutputOfListCommand(lines: List<String>): List<Path> {
+        val contentLines = mutableListOf<String>()
+        var startBlock = false
+        for (line in lines) {
+            if (line.startsWith("---")) {
+                startBlock = !startBlock
+            } else if (startBlock) {
+                contentLines.add(line)
+            }
+        }
+        return contentLines
+            .filter { fileRegexp.matches(it) }
+            .mapNotNull { fileRegexp.matchEntire(it) }
+            .filter { it.groups[1]?.value?.indexOf('D') == -1 }
+            .map { Path.of(it.groups[4]?.value ?: "") }
+    }
 }
 
 class SevenZip(override val pack: Path): Archive {
     private val archiver = "e:\\Applications\\7za.exe"
+    private val packageFileRegexp = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{6})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
 
-    override fun list() = arrayOf(archiver, "l", pack.toString())
+    override fun getCommandOfList() = arrayOf(archiver, "l", pack.toString())
 
-    override fun extract(destDir: Path, packageRoot: Path): Array<String> {
-        val commandLine =
-            mutableListOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", pack.toString())
-        val packageRootStr = packageRoot.toString()
-        if (packageRootStr.isNotEmpty()) {
-            commandLine.add(packageRootStr)
+    override fun getFilesByOutputOfListCommand(lines: List<String>): List<Path> {
+        val contentLines = mutableListOf<String>()
+        var startBlock = false
+        for (line in lines) {
+            if (line.startsWith("---")) {
+                startBlock = !startBlock
+            } else if (startBlock) {
+                contentLines.add(line)
+            }
         }
-        return commandLine.toTypedArray()
+        return contentLines
+            .filter { packageFileRegexp.matches(it) }
+            .mapNotNull { packageFileRegexp.matchEntire(it) }
+            .map { Path.of(it.groups[5]?.value ?: "") }
     }
+
+    override fun getCommandOfExtract(destDir: Path) = arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", pack.toString())
 }
 
 fun createArchive(pack: Path): Archive =
