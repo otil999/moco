@@ -1,7 +1,5 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.game.Game
-import hu.otilsoft.moco.game.StarField
 import hu.otilsoft.moco.loadorder.LoadOrderManager
 import hu.otilsoft.moco.loadorder.Plugin
 import hu.otilsoft.moco.mod.*
@@ -29,6 +27,7 @@ import javafx.stage.FileChooser
 import javafx.stage.Stage
 import javafx.util.Callback
 import java.net.URL
+import java.nio.file.Path
 import java.time.LocalDateTime
 import java.util.*
 import kotlin.io.path.name
@@ -42,9 +41,8 @@ class ModCoordinatorApplication : Application() {
 
 class MainView(stage: Stage) {
     init {
-        val plugins = LoadOrderManager.readPlugins()
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/main.fxml"), ResourceBundle.getBundle("main"))
-        fxmlLoader.setController(MainController(stage, plugins))
+        fxmlLoader.setController(MainController(stage))
 
         stage.scene = Scene(fxmlLoader.load())
         stage.show()
@@ -95,7 +93,7 @@ class IndexTableCell : SimpleTableCell() {
     }
 }
 
-class MainController(private val stage: Stage, private val plugins: MutableList<Plugin>) : Initializable {
+class MainController(private val stage: Stage) : Initializable {
     private val fileChooser = FileChooser()
     private val game: Game = StarField()
     private val profile = Profile(game, DEFAULT_PROFILE)
@@ -104,6 +102,14 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         this.resources = resources
+
+        game.loadSettings()
+        textFieldMocoDataDir.textProperty().value = game.mocoDataDir.toString()
+        textFieldMocoDataDir.textProperty().addListener { _, _, new -> game.mocoDataDir = Path.of(new) }
+        textFieldGameDir.textProperty().value = game.gameRoot.toString()
+        textFieldGameDir.textProperty().addListener { _, _, new -> game.gameRoot = Path.of(new) }
+        textFieldGamePluginsDir.textProperty().value = game.gameModDir.toString()
+        textFieldGamePluginsDir.textProperty().addListener { _, _, new -> game.gameModDir = Path.of(new) }
 
         choiceBoxProfile.items.add(profile.name)
         choiceBoxProfile.selectionModel.select(0)
@@ -166,12 +172,12 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
             }
         }
 
-        tableLoadOrder.items.addAll(FXCollections.observableArrayList(plugins))
+        tableLoadOrder.items.addAll(FXCollections.observableArrayList(profile.plugins))
         tableLoadOrder.isEditable = true
 
         tableMods.rowFactory = Callback<TableView<Mod>, TableRow<Mod>> {
             TableRow<Mod>().also {
-                createTableRowContextMenu(it, resources, plugins)
+                createTableRowContextMenu(it, resources)
             }.apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
@@ -188,9 +194,11 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
 
         modDirectoryChooser.initialDirectory = game.mocoGameModsDir.toFile()
         modDirectoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
+
+        buttonApplyGameChanges.graphic = imageView(resources,"BUTTON.APPLY_GAME_CHANGES.ICON")
     }
 
-    private fun createTableRowContextMenu(tableRow: TableRow<Mod>, resources: ResourceBundle, plugins: MutableList<Plugin>) {
+    private fun createTableRowContextMenu(tableRow: TableRow<Mod>, resources: ResourceBundle) {
         val contextMenu = ContextMenu().apply {
             items.addAll(
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.DEPLOY")).apply {
@@ -200,7 +208,6 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
                         tableRow.tableView.refresh()
 
                         val modPlugins = mod.masters.map { Plugin(it.name)}
-                        plugins.addAll(modPlugins)
                         tableLoadOrder.items.addAll(modPlugins)
                         tableLoadOrder.refresh()
                     } }
@@ -212,7 +219,6 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
                         tableRow.tableView.refresh()
 
                         val modPlugins = mod.masters.map { Plugin(it.name)}
-                        plugins.removeAll(modPlugins)
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
                     } }
@@ -260,6 +266,18 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
     lateinit var choiceBoxProfile: ChoiceBox<String>
 
     @FXML
+    lateinit var textFieldMocoDataDir: TextField
+
+    @FXML
+    lateinit var textFieldGameDir: TextField
+
+    @FXML
+    lateinit var textFieldGamePluginsDir: TextField
+
+    @FXML
+    lateinit var buttonApplyGameChanges: Button
+
+    @FXML
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         if (selectedFile != null) {
@@ -298,11 +316,16 @@ class MainController(private val stage: Stage, private val plugins: MutableList<
 
     @FXML
     fun onApplyLoadOrderChanges() {
-        val plugins = tableLoadOrder.items.map { item -> Plugin(item.name, item.enabled) }
-        LoadOrderManager.writePluginsFile(plugins)
+        profile.plugins = tableLoadOrder.items.map { item -> Plugin(item.name, item.enabled) }
+        profile.writePlugins()
     }
 
     @FXML
     fun onApplySettingsChanges() {
+    }
+
+    @FXML
+    fun onApplyGameChanges() {
+        game.saveSettings()
     }
 }

@@ -1,8 +1,11 @@
 package hu.otilsoft.moco.mod
 
-import hu.otilsoft.moco.game.Game
+import hu.otilsoft.moco.Game
+import hu.otilsoft.moco.loadorder.LoadOrderManager
+import hu.otilsoft.moco.loadorder.Plugin
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.FileNotFoundException
 import java.io.FileWriter
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -12,7 +15,9 @@ const val DEFAULT_PROFILE = "Default"
 
 class Profile(game: Game, val name: String = DEFAULT_PROFILE) {
     private val profilePath = game.mocoGameProfilesDir.resolve("$name.json")
+    private val loadOrderManager = LoadOrderManager(game)
 
+    var plugins: List<Plugin>
     var mods = mutableMapOf<Mod, LocalDateTime>()
         private set
 
@@ -26,6 +31,11 @@ class Profile(game: Game, val name: String = DEFAULT_PROFILE) {
             val modMetadata = metadata.getJSONObject(idx)
             val modPath = game.mocoGameModsDir.resolve("${modMetadata.getString("name")}.json")
             mods[loadMod(game, modPath)] = LocalDateTime.parse(modMetadata.getString("deployTime"))
+        }
+        plugins = try {
+            loadOrderManager.readPlugins()
+        } catch (_: FileNotFoundException) {
+            emptyList()
         }
     }
 
@@ -65,5 +75,9 @@ class Profile(game: Game, val name: String = DEFAULT_PROFILE) {
         mod.delete()
         mods.remove(mod)
         writeMetaData()
+    }
+
+    fun writePlugins() {
+        loadOrderManager.writePluginsFile(plugins)
     }
 }

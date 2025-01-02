@@ -97,26 +97,34 @@
                               <ChoiceBox prefWidth="150.0" />
                             <Button contentDisplay="TOP" mnemonicParsing="false" text="%BUTTON.NEW_GAME" />
                               <Button contentDisplay="TOP" disable="true" mnemonicParsing="false" text="%BUTTON.DELETE_GAME" />
+                              <Button fx:id="buttonApplyGameChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyGameChanges" text="%BUTTON.APPLY_GAME_CHANGES.TEXT" />
                            </items>
                         </ToolBar>
-                        <GridPane gridLinesVisible="true" VBox.vgrow="NEVER">
+                        <GridPane hgap="5.0" vgap="5.0" VBox.vgrow="NEVER">
                           <columnConstraints>
+                            <ColumnConstraints hgrow="SOMETIMES" />
                             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                            <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                              <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                              <ColumnConstraints hgrow="SOMETIMES" />
                           </columnConstraints>
                           <rowConstraints>
                             <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                             <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                              <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                           </rowConstraints>
                            <children>
-                              <Label text="Label" />
-                              <TextField GridPane.columnIndex="1" />
-                              <Button mnemonicParsing="false" text="Button" GridPane.columnIndex="2" />
-                              <Label text="Label" GridPane.rowIndex="1" />
-                              <TextField GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                              <Button mnemonicParsing="false" text="Button" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                              <Label text="%LABEL.MOCO_DATA_DIR" />
+                              <TextField fx:id="textFieldMocoDataDir" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
+                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" />
+                              <Label text="%LABEL.GAME_DIR" GridPane.rowIndex="1" />
+                              <TextField fx:id="textFieldGameDir" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                              <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="2" />
+                              <TextField fx:id="textFieldGamePluginsDir" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
                            </children>
+                           <VBox.margin>
+                              <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                           </VBox.margin>
                         </GridPane>
                      </children>
                   </VBox>

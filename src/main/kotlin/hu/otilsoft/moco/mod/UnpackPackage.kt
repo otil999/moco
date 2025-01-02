@@ -1,7 +1,6 @@
 package hu.otilsoft.moco.mod
 
 import hu.otilsoft.moco.*
-import hu.otilsoft.moco.game.Game
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.event.ActionEvent

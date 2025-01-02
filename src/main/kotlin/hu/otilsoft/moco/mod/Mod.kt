@@ -1,6 +1,6 @@
 package hu.otilsoft.moco.mod
 
-import hu.otilsoft.moco.game.Game
+import hu.otilsoft.moco.Game
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.FileWriter
@@ -21,7 +21,7 @@ class Mod(
     private val contentRoot: Path
 ) {
     private val metadataFile = game.mocoGameModsDir.resolve("$name.json")
-    private val gameTargetPath = game.gameRoot.resolve(game.gameModSubDir)
+    private val gameTargetPath = game.gameModDir
     val mocoModDestinationPath = game.mocoGameModsDir.resolve(name)
     val archives = mutableListOf<Path>()
     val masters = mutableListOf<Path>()

@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.loadorder
 
+import hu.otilsoft.moco.Game
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
@@ -7,13 +8,13 @@ import java.nio.file.Path
 
 data class Plugin(val name: String, var enabled: Boolean = false)
 
-object LoadOrderManager {
+class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
     private val loadOrderFileComments = """
         # This file is used by Starfield to keep track of your downloaded content.
         # Please do not modify this file.
     """.trimIndent()
-    private val pluginsDir = Path.of(System.getenv("LOCALAPPDATA"), "Starfield")
-    private val pluginsFile = pluginsDir.resolve("Plugins.txt")
+    private val pluginsDir = Path.of(System.getenv("LOCALAPPDATA"), game.name)
+    private val pluginsFile = pluginsDir.resolve(pluginFile)
 
     fun backupPluginsFile() {
         Files.copy(pluginsFile, pluginsDir.resolve("Plugins-${System.currentTimeMillis()}.txt"))
