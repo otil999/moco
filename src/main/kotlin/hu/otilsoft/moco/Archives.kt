@@ -12,9 +12,9 @@ interface Archive {
 }
 
 class EmptyArchive(override val pack: Path = Path.of("")): Archive {
-    override fun getCommandOfList(): Array<String> = arrayOf<String>()
+    override fun getCommandOfList() = arrayOf<String>()
     override fun getCommandOfExtract(destDir: Path) = arrayOf<String>()
-    override fun getFilesByOutputOfListCommand(lines: List<String>): List<Path> = emptyList()
+    override fun getFilesByOutputOfListCommand(lines: List<String>) = emptyList<Path>()
 }
 
 class Rar(override val pack: Path): Archive {
@@ -44,8 +44,8 @@ class Rar(override val pack: Path): Archive {
 }
 
 class SevenZip(override val pack: Path): Archive {
-//    private val archiver = "e:\\Applications\\7za.exe"
-    private val archiver = "d:\\7za.exe"
+    private val archiver = "e:\\Applications\\7za.exe"
+//    private val archiver = "d:\\7za.exe"
     private val packageFileRegexp = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{6})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
 
     override fun getCommandOfList() = arrayOf(archiver, "l", pack.toString())

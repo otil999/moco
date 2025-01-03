@@ -37,7 +37,6 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
@@ -50,8 +49,6 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.paint.Color?>
-<?import javafx.scene.text.Font?>
 
 <VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
   <children>
@@ -77,7 +74,7 @@
                             <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                           </rowConstraints>
                            <children>
-                              <CheckBox mnemonicParsing="false" text="%CHECKBOX.START_WITH_LAST" GridPane.columnSpan="2147483647" />
+                              <CheckBox fx:id="checkBoxStartWithLast" mnemonicParsing="false" text="%CHECKBOX.START_WITH_LAST" GridPane.columnSpan="2147483647" />
                            </children>
                            <VBox.margin>
                               <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
@@ -94,7 +91,7 @@
                         <ToolBar>
                            <items>
                               <Label text="%LABEL.SELECT_GAME" />
-                              <ChoiceBox prefWidth="150.0" />
+                              <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
                             <Button contentDisplay="TOP" mnemonicParsing="false" text="%BUTTON.NEW_GAME" />
                               <Button contentDisplay="TOP" disable="true" mnemonicParsing="false" text="%BUTTON.DELETE_GAME" />
                               <Button fx:id="buttonApplyGameChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyGameChanges" text="%BUTTON.APPLY_GAME_CHANGES.TEXT" />
@@ -113,14 +110,14 @@
                           </rowConstraints>
                            <children>
                               <Label text="%LABEL.MOCO_DATA_DIR" />
-                              <TextField fx:id="textFieldMocoDataDir" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
-                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" />
+                              <TextField fx:id="textFieldMocoDataDir" disable="true" editable="false" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
+                              <Button mnemonicParsing="false" onAction="#onMocoDataDirChoose" text=".." GridPane.columnIndex="2" />
                               <Label text="%LABEL.GAME_DIR" GridPane.rowIndex="1" />
-                              <TextField fx:id="textFieldGameDir" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                              <TextField fx:id="textFieldGameDir" disable="true" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                              <Button mnemonicParsing="false" onAction="#onGameDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="1" />
                               <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="2" />
-                              <TextField fx:id="textFieldGamePluginsDir" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-                              <Button mnemonicParsing="false" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                              <TextField fx:id="textFieldGamePluginsDir" disable="true" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                              <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
                            </children>
                            <VBox.margin>
                               <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
@@ -150,10 +147,11 @@
                            <content>
                               <TableView fx:id="tableMods" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
                                  <columns>
-                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.INDEX" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.INDEX" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOYED" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.NAME" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.VERSION" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.REGISTRATION_TIME" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOY_TIME" />
                                  </columns>
                                  <columnResizePolicy>
@@ -195,19 +193,7 @@
       </TabPane>
     <HBox id="HBox" alignment="CENTER_LEFT" fillHeight="false" spacing="5.0" VBox.vgrow="NEVER">
       <children>
-        <Label fx:id="labelProgress" maxHeight="1.7976931348623157E308" maxWidth="-1.0" HBox.hgrow="ALWAYS">
-          <font>
-            <Font size="11.0" fx:id="x3" />
-          </font>
-          <textFill>
-            <Color red="0.625" green="0.625" blue="0.625" fx:id="x4" />
-          </textFill>
-        </Label>
-            <HBox maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS">
-               <children>
-                  <ProgressBar fx:id="progressBarItems" maxWidth="1.7976931348623157E308" progress="0.0" HBox.hgrow="ALWAYS" />
-               </children>
-            </HBox>
+            <Label maxWidth="1.7976931348623157E308" style="-fx-border-color: grey lightgray lightgray grey; -fx-border-width: 2; -fx-border-image-insets: 0;" text="Label" HBox.hgrow="ALWAYS" />
       </children>
       <padding>
         <Insets bottom="3.0" left="3.0" right="3.0" top="3.0" />

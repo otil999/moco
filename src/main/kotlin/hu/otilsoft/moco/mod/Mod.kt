@@ -7,23 +7,27 @@ import java.io.FileWriter
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.LocalDateTime
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 
 class Mod(
-    private val game: Game,
+    game: Game,
     private val pack: Path,
     var name: String,
     var version: String,
     private val content: MutableList<Path> = mutableListOf(),
-    private val contentRoot: Path
+    private val contentRoot: Path,
+    var registrationTime: LocalDateTime = LocalDateTime.MIN,
+    var deployTime: LocalDateTime = LocalDateTime.MIN
 ) {
-    private val metadataFile = game.mocoGameModsDir.resolve("$name.json")
-    private val gameTargetPath = game.gameModDir
-    val mocoModDestinationPath = game.mocoGameModsDir.resolve(name)
-    val archives = mutableListOf<Path>()
+    private val metadataFile = game.settings.mocoGameModsDir().resolve("$name.json")
+    private val gameTargetPath = game.settings.gameModDirProperty.value
+    private val archives = mutableListOf<Path>()
+
+    val mocoModDestinationPath: Path = game.settings.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
 
     private fun findMasters() {
@@ -45,11 +49,11 @@ class Mod(
         while (process.isAlive) {
             while (true) {
                 val line = process.inputReader().readLine() ?: break
-                println("KUTYA=" + line)
                 printStream.println(line)
             }
         }
-        Thread.sleep(5000)
+        registrationTime = LocalDateTime.now()
+        Thread.sleep(2500)
     }
 
 //    fun copy(printStream: PrintStream = System.out) {
@@ -62,6 +66,7 @@ class Mod(
 
     @OptIn(ExperimentalPathApi::class)
     fun delete() {
+        undeploy()
         metadataFile.deleteIfExists()
         mocoModDestinationPath.deleteRecursively()
     }
@@ -84,8 +89,10 @@ class Mod(
             .put("files", JSONArray().putAll(content))
             .put("masters", JSONArray().putAll(masters))
             .put("archives", JSONArray().putAll(archives))
+            .put("registrationTime", registrationTime.toString())
+            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
         val w = FileWriter(metadataFile.toFile())
-        AutoCloseable { w.close() }.use { w.append(metaJson.toString(2)) }
+        AutoCloseable { w.close() }.use { metaJson.write(w, 2, 0) }
     }
 
     fun deploy() {
@@ -100,6 +107,8 @@ class Mod(
                 println("Link already exists: $it.")
             }
         }
+        deployTime = LocalDateTime.now()
+        createMetaData()
     }
 
     fun undeploy() {
@@ -110,6 +119,8 @@ class Mod(
             }
             gameTargetPath.resolve(target.resolve(it)).deleteIfExists()
         }
+        deployTime = LocalDateTime.MIN
+        createMetaData()
     }
 
     fun checkConflicts(mods: List<Mod>) : Map<Path, Mod> {
@@ -123,41 +134,4 @@ class Mod(
         }
         return conflictingMods
     }
-//    fun checkConflicts(profileMods: List<ProfileMod>): Map<Path, ProfileMod> {
-//        val conflictingProfileMods = mutableMapOf<Path, ProfileMod>()
-//        val conflictingMods = mod.checkConflicts(profileMods.map { it.mod })
-//        conflictingMods.forEach { (path, mod) -> conflictingProfileMods[path] = findProfileModForMod(profileMods, mod) }
-//        return conflictingProfileMods
-//    }
 }
-
-//fun loadMods(game: Game): List<Mod> {
-//    val mods = mutableListOf<Mod>()
-//
-//    Files.walkFileTree(game.mocoGameModsDir, object : SimpleFileVisitor<Path>() {
-//        override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-//            mods.add(createModByMetaData(game, file))
-//            return FileVisitResult.CONTINUE
-//        }
-//
-//        override fun preVisitDirectory(dir: Path?, attrs: BasicFileAttributes?): FileVisitResult {
-//            return if (dir == game.mocoGameModsDir) FileVisitResult.CONTINUE else FileVisitResult.SKIP_SUBTREE
-//        }
-//    })
-//
-//    return mods
-//}
-
-fun loadMod(game: Game, file: Path): Mod {
-    val metadata = JSONObject(Files.readString(file))
-    return Mod(
-        game,
-        Path.of(metadata.getString("origin")),
-        metadata.getString("name"),
-        metadata.getString("version"),
-        metadata.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList(),
-        Path.of(metadata.getString("root"))
-    )
-}
-
-//private fun findProfileModForMod(profileMods: List<ProfileMod>, mod: Mod) = profileMods.first { it.modName == mod.name }

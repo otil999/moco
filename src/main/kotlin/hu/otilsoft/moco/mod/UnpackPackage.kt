@@ -36,7 +36,7 @@ class InstallModView {
         installButton.text = resources.getString("BUTTON.INSTALL")
         installButton.graphic = imageView(resources, "ICON.TRUE")
         installButton.isDefaultButton = true
-        installButton.addEventFilter(ActionEvent.ACTION, controller.createExtractEventHandler(archive))
+        installButton.addEventFilter(ActionEvent.ACTION, controller.createExtractEventHandler(game, archive))
 
         val cancelButton = dialog.dialogPane.lookupButton(ButtonType.CANCEL) as Button
         cancelButton.text = resources.getString("BUTTON.CANCEL")
@@ -132,7 +132,7 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
         treeView.cellFactory = treeItemFactory
     }
 
-    fun createExtractEventHandler(archive: Archive): EventHandler<ActionEvent> {
+    fun createExtractEventHandler(game: Game, archive: Archive): EventHandler<ActionEvent> {
         return EventHandler<ActionEvent> { event ->
             if (mod == null) {
                 event.consume()
