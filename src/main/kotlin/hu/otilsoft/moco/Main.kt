@@ -11,6 +11,7 @@ import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
+import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.cell.CheckBoxTableCell
@@ -19,8 +20,7 @@ import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
-import javafx.scene.layout.Background
-import javafx.scene.layout.BackgroundImage
+import javafx.scene.layout.HBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
@@ -101,6 +101,39 @@ class IndexTableCell : SimpleTableCell() {
     }
 }
 
+class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, Map<Path, Pair<Mod, Boolean>>>() {
+    private val hbox = HBox()
+
+    init {
+        hbox.alignment = Pos.CENTER
+        graphic = hbox
+    }
+
+    override fun updateItem(item: Map<Path, Pair<Mod, Boolean>>?, empty: Boolean) {
+        super.updateItem(item, empty)
+        println("ITEMKE:$item")
+        if (empty) {
+            hbox.children.clear()
+        } else {
+            val label1 = Label()
+            if (item?.isEmpty() != false) {
+                label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
+                hbox.children.add(label1)
+            } else {
+                if (item.values.any { it.second }) {
+                    label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
+                    hbox.children.add(label1)
+                }
+                if (item.values.any { !it.second }) {
+                    val label2 = Label()
+                    label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOOSE.ICON")
+                    hbox.children.add(label2)
+                }
+            }
+        }
+    }
+}
+
 class PathConverter : StringConverter<Path>() {
     override fun toString(path: Path?): String = path?.toString() ?: ""
     override fun fromString(string: String?): Path = Path.of(string ?: "")
@@ -122,6 +155,7 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxGame.onAction = EventHandler {
             initSettingsBindings()
             val selectedGame = choiceBoxGame.selectionModel.selectedItem
+            selectedGame.load()
             selectedGame.initialize()
             initChoiceBoxProfile(selectedGame.loadProfiles())
         }
@@ -152,19 +186,19 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun initSettingsBindings() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        textFieldMocoDataDir.textProperty().bindBidirectional(game.settings.mocoDataDirProperty, PathConverter())
-        textFieldGameDir.textProperty().bindBidirectional(game.settings.gameDirProperty, PathConverter())
-        textFieldGamePluginsDir.textProperty().bindBidirectional(game.settings.gameModDirProperty, PathConverter())
+        textFieldMocoDataDir.textProperty().bindBidirectional(game.mocoDataDirProperty, PathConverter())
+        textFieldGameDir.textProperty().bindBidirectional(game.gameDirProperty, PathConverter())
+        textFieldGamePluginsDir.textProperty().bindBidirectional(game.gameModDirProperty, PathConverter())
     }
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         this.resources = resources
 
         applicationSettings.load()
+        initChoiceBoxGames(applicationSettings.games.map { Game(it) })
 
         checkBoxStartWithLast.selectedProperty().bindBidirectional(applicationSettings.autoStartWithLastGameProfileProperty)
 
-        initChoiceBoxGames(applicationSettings.gamesSettings.map { Game(it) })
         if (applicationSettings.autoStartWithLastGameProfileProperty.value) {
             choiceBoxGame.selectionModel.select(0)
             // TODO: setting last profile
@@ -206,19 +240,25 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, Boolean>, ObservableValue<Boolean>> {
             data -> SimpleBooleanProperty(data.value.deployTime != LocalDateTime.MIN)
         }
-        val modNameTableColumn = tableMods.columns[2] as TableColumn<Mod, String>
+        val modConflictTableColumn = tableMods.columns[2] as TableColumn<Mod, Map<Path, Pair<Mod, Boolean>>>
+        val modConflictCellFactory: Callback<TableColumn<Mod, Map<Path, Pair<Mod, Boolean>>>, TableCell<Mod, Map<Path, Pair<Mod, Boolean>>>> = Callback { ConflictTableCell(resources) }
+        modConflictTableColumn.cellFactory = modConflictCellFactory
+        modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, Map<Path, Pair<Mod, Boolean>>>, ObservableValue<Map<Path, Pair<Mod, Boolean>>>> {
+                data -> SimpleMapProperty(FXCollections.observableMap(data.value.conflicts)) as ObservableValue<Map<Path, Pair<Mod, Boolean>>>
+        }
+        val modNameTableColumn = tableMods.columns[3] as TableColumn<Mod, String>
         modNameTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, String>, ObservableValue<String>> {
                 data -> SimpleStringProperty(data.value.name)
         }
-        val modVersionTableColumn = tableMods.columns[3] as TableColumn<Mod, String>
+        val modVersionTableColumn = tableMods.columns[4] as TableColumn<Mod, String>
         modVersionTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, String>, ObservableValue<String>> {
                 data -> SimpleStringProperty(data.value.version)
         }
-        val modRegisteredTimeTableColumn = tableMods.columns[4] as TableColumn<Mod, String>
+        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<Mod, String>
         modRegisteredTimeTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, String>, ObservableValue<String>> {
                 SimpleStringProperty(it.value.registrationTime.toString())
         }
-        val modDeployTimeTableColumn = tableMods.columns[5] as TableColumn<Mod, String>
+        val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<Mod, String>
         modDeployTimeTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, String>, ObservableValue<String>> {
             data ->
                 val modDeployTime = data.value.deployTime
@@ -250,6 +290,7 @@ class MainController(private val stage: Stage) : Initializable {
         buttonAddPackedMod.graphic = imageView(resources,"BUTTON.ADD_PACKED_MOD.ICON")
         buttonAddUnpackedMod.graphic = imageView(resources,"BUTTON.ADD_UNPACKED_MOD.ICON")
         buttonApplyLoadOrderChanges.graphic = imageView(resources,"BUTTON.APPLY_LOAD_ORDER_CHANGES.ICON")
+        buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
 
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
 
@@ -283,14 +324,12 @@ class MainController(private val stage: Stage) : Initializable {
                         tableRow.tableView.refresh()
                     } }
                 },
-                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.CHECK_CONFLICT")).apply {
+                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val conflictingMods = tableRow.item.checkConflicts(tableRow.tableView.items)
-                        conflictingMods
-                            .map { it.value.name }
-                            .toSet()
-                            .forEach { println(it) }
+                        val conflictingMods = tableRow.item.conflicts
+                        ConflictView().showAndWait(stage)
                     } }
+                    graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNINSTALL")).apply {
                     onAction = EventHandler { _ -> run {
@@ -349,6 +388,9 @@ class MainController(private val stage: Stage) : Initializable {
     lateinit var choiceBoxGame: ChoiceBox<Game>
 
     @FXML
+    lateinit var buttonUndeployAllMods: Button
+
+    @FXML
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         if (selectedFile != null) {
@@ -402,30 +444,35 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyGameChanges() {
-        choiceBoxGame.selectionModel.selectedItem.settings.saveSettings()
+        choiceBoxGame.selectionModel.selectedItem.save()
     }
 
     @FXML
     fun onMocoDataDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.settings.mocoDataDirProperty)
+        chooseDirectory(game, game.mocoDataDirProperty)
     }
 
     @FXML
     fun onGameDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.settings.gameDirProperty)
+        chooseDirectory(game, game.gameDirProperty)
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.settings.gameModDirProperty)
+        chooseDirectory(game, game.gameModDirProperty)
     }
 
     private fun chooseDirectory(game: Game, property: SimpleObjectProperty<Path>) {
         directoryChooser.initialDirectory = property.value.toFile()
         directoryChooser.title = resources.getString("WINDOW.DIRECTORY_CHOOSER.TITLE")
         directoryChooser.showDialog(stage.owner)?.let { property.value = it.toPath() }
+    }
+
+    @FXML
+    fun onButtonUndeployAllModsPressed() {
+
     }
 }

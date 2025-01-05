@@ -2,52 +2,71 @@ package hu.otilsoft.moco
 
 import hu.otilsoft.moco.mod.Mod
 import hu.otilsoft.moco.mod.Profile
+import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONObject
-import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
-import kotlin.io.path.*
+import kotlin.io.path.createDirectories
+import kotlin.io.path.isDirectory
+import kotlin.io.path.nameWithoutExtension
 
-class Game(val settings: GameSettings) {
-    val name = settings.name
+class Game(
+    val name: String
+) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
     var mods = mutableListOf<Mod>()
 
+    private var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
+    private var gameDir = Path.of("/")
+    private var gameModDir = Path.of("/")
+
+    val mocoDataDirProperty = SimpleObjectProperty(mocoDataDir)
+    val gameDirProperty = SimpleObjectProperty(gameDir)
+    val gameModDirProperty = SimpleObjectProperty(gameModDir)
+
+    fun mocoGameModsDir(): Path = mocoDataDirProperty.value.resolve("mods")
+    fun mocoGameProfilesDir(): Path = mocoDataDirProperty.value.resolve("profiles")
+
+    override fun save() {
+        saveSettings(
+            JSONObject()
+                .put("gameModDir", gameModDirProperty.value)
+                .put("gameRoot", gameDirProperty.value)
+                .put("mocoDataDir", mocoDataDirProperty.value)
+        )
+    }
+
+    override fun load() {
+        val settings = loadSettings()
+        gameDir = Path.of(settings.getString("gameRoot"))
+        gameDirProperty.value = gameDir
+        gameModDir = Path.of(settings.getString("gameModDir"))
+        gameModDirProperty.value = gameModDir
+        mocoDataDir = Path.of(settings.getString("mocoDataDir"))
+        mocoDataDirProperty.value = mocoDataDir
+    }
+
+
     fun initialize() {
-        if (!settings.mocoGameModsDir().isDirectory()) {
-            settings.mocoGameModsDir().createDirectories()
+        if (!mocoGameModsDir().isDirectory()) {
+            mocoGameModsDir().createDirectories()
         }
-        if (!settings.mocoGameProfilesDir().isDirectory()) {
-            settings.mocoGameProfilesDir().createDirectories()
+        if (!mocoGameProfilesDir().isDirectory()) {
+            mocoGameProfilesDir().createDirectories()
         }
         loadMods()
+        mods.forEach { it.checkConflicts(mods) }
     }
 
     private fun loadMods() {
-        mods.addAll(loadModMetadataFiles().map { loadMod(it) })
+        mods.addAll(loadModMetadataFiles().map { Mod(this, it.nameWithoutExtension).apply { load() } })
     }
 
     private fun loadModMetadataFiles(): List<Path> =
-        settings.mocoGameModsDir()
+        mocoGameModsDir()
             .toFile()
             .walk()
             .filter { it.isFile && it.extension == "json" }
             .map { it.toPath() }
             .toList()
-
-    private fun loadMod(file: Path): Mod {
-        val metadata = JSONObject(Files.readString(file))
-        val deployTime = metadata.getString("deployTime")
-        return Mod(
-            this,
-            Path.of(metadata.getString("origin")),
-            metadata.getString("name"),
-            metadata.getString("version"),
-            metadata.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList(),
-            Path.of(metadata.getString("root")),
-            LocalDateTime.parse(metadata.getString("registrationTime")),
-            if (deployTime.isEmpty()) LocalDateTime.MIN else LocalDateTime.parse(deployTime)
-        )
-    }
 
     // TODO: load all profiles of the game
     fun loadProfiles(): List<Profile> = listOf(Profile(this))

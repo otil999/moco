@@ -51,7 +51,7 @@
                     </descriptorRefs>
                     <archive>
                         <manifest>
-                            <mainClass>hu.otilsoft.tracker.TrackerKt</mainClass>
+                            <mainClass>hu.otilsoft.moco.ApplicationKt</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

@@ -38,6 +38,7 @@
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -135,6 +136,7 @@
                            <items>
                               <Button fx:id="buttonAddPackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddPackedModButtonPressed" text="%BUTTON.ADD_PACKED_MOD.TEXT" />
                               <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" />
+                              <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" layoutX="223.0" layoutY="10.0" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
                            </items>
                         </ToolBar>
                         <ToolBar prefHeight="40.0" prefWidth="200.0">
@@ -149,6 +151,7 @@
                                  <columns>
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.INDEX" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOYED" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.CONFLICTS" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.NAME" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.VERSION" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.REGISTRATION_TIME" />
@@ -170,7 +173,20 @@
                      <children>
                         <ToolBar>
                            <items>
-                              <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
+                              <GridPane>
+                                <columnConstraints>
+                                  <ColumnConstraints hgrow="ALWAYS" />
+                                </columnConstraints>
+                                <rowConstraints>
+                                  <RowConstraints vgrow="NEVER" />
+                                  <RowConstraints vgrow="SOMETIMES" />
+                                </rowConstraints>
+                                 <children>
+                                    <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
+                                    <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Faszomretesz" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
+                                 </children>
+                              </GridPane>
+                              <Separator orientation="VERTICAL" />
                            </items></ToolBar>
                     <ScrollPane fx:id="scrollPaneLocation" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                            <content>
@@ -185,6 +201,7 @@
                                  </columnResizePolicy>
                               </TableView>
                            </content></ScrollPane>
+                        <ToolBar layoutX="10.0" layoutY="10.0" />
                      </children>
                   </VBox>
                </content>

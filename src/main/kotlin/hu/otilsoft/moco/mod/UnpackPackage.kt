@@ -153,7 +153,7 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
 
         gridPane.scene.window.sizeToScene()
 
-        mod = Mod(game, packageFile, textFieldModName.text, textFieldModVersion.text, contentRoot = packageRoot)
+        mod = Mod(game, textFieldModName.text, textFieldModVersion.text, packageFile, contentRoot = packageRoot)
 
         Thread(
             UnpackTask(
@@ -208,7 +208,7 @@ private class UnpackTask(
     override fun call(): Any {
         mod.unpack(unpackingCommand, stdOutCaptureStream)
         mod.buildContent()
-        mod.createMetaData()
+        mod.save()
         return Any()
     }
 

@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.mod
 
+import hu.otilsoft.moco.AbstractJsonSettings
 import hu.otilsoft.moco.Game
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,20 +16,47 @@ import kotlin.io.path.deleteRecursively
 
 class Mod(
     game: Game,
-    private val pack: Path,
     var name: String,
-    var version: String,
-    private val content: MutableList<Path> = mutableListOf(),
-    private val contentRoot: Path,
-    var registrationTime: LocalDateTime = LocalDateTime.MIN,
-    var deployTime: LocalDateTime = LocalDateTime.MIN
-) {
-    private val metadataFile = game.settings.mocoGameModsDir().resolve("$name.json")
-    private val gameTargetPath = game.settings.gameModDirProperty.value
+    var version: String = "1.0",
+    private var pack: Path = Path.of(""),
+    private var contentRoot: Path = Path.of("")
+) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
+    private val gameTargetPath = game.gameModDirProperty.value
     private val archives = mutableListOf<Path>()
+    private var content: MutableList<Path> = mutableListOf()
 
-    val mocoModDestinationPath: Path = game.settings.mocoGameModsDir().resolve(name)
+    val conflicts = mutableMapOf<Path, Pair<Mod, Boolean>>()
+    val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
+
+    var registrationTime: LocalDateTime = LocalDateTime.MIN
+    var deployTime: LocalDateTime = LocalDateTime.MIN
+
+    override fun save() {
+        saveSettings(JSONObject()
+            .put("name", name)
+            .put("origin", pack)
+            .put("version", version)
+            .put("root", contentRoot.toString())
+            .put("files", JSONArray().putAll(content))
+            .put("masters", JSONArray().putAll(masters))
+            .put("archives", JSONArray().putAll(archives))
+            .put("registrationTime", registrationTime.toString())
+            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
+        )
+    }
+
+    override fun load() {
+        val modJson = loadSettings()
+        pack = Path.of(modJson.getString("origin"))
+        name = modJson.getString("name")
+        version = modJson.getString("version")
+        content = modJson.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList()
+        contentRoot = Path.of(modJson.getString("root"))
+        registrationTime = LocalDateTime.parse(modJson.getString("registrationTime"))
+        val rawDeployTime = modJson.getString("deployTime")
+        deployTime = if (rawDeployTime.isEmpty()) LocalDateTime.MIN else LocalDateTime.parse(rawDeployTime)
+    }
 
     private fun findMasters() {
         masters.addAll(content.filter { it.toString().endsWith("esm") })
@@ -67,7 +95,7 @@ class Mod(
     @OptIn(ExperimentalPathApi::class)
     fun delete() {
         undeploy()
-        metadataFile.deleteIfExists()
+        settingsFile.delete()
         mocoModDestinationPath.deleteRecursively()
     }
 
@@ -78,21 +106,6 @@ class Mod(
         }
         findMasters()
         findArchives()
-    }
-
-    fun createMetaData() {
-        val metaJson = JSONObject()
-            .put("name", name)
-            .put("origin", pack)
-            .put("version", version)
-            .put("root", contentRoot.toString())
-            .put("files", JSONArray().putAll(content))
-            .put("masters", JSONArray().putAll(masters))
-            .put("archives", JSONArray().putAll(archives))
-            .put("registrationTime", registrationTime.toString())
-            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
-        val w = FileWriter(metadataFile.toFile())
-        AutoCloseable { w.close() }.use { metaJson.write(w, 2, 0) }
     }
 
     fun deploy() {
@@ -108,7 +121,7 @@ class Mod(
             }
         }
         deployTime = LocalDateTime.now()
-        createMetaData()
+        save()
     }
 
     fun undeploy() {
@@ -120,18 +133,18 @@ class Mod(
             gameTargetPath.resolve(target.resolve(it)).deleteIfExists()
         }
         deployTime = LocalDateTime.MIN
-        createMetaData()
+        save()
     }
 
-    fun checkConflicts(mods: List<Mod>) : Map<Path, Mod> {
-        val conflictingMods = mutableMapOf<Path, Mod>()
-        for (mod in mods) {
-            if (mod != this) {
-                mod.content
+    fun checkConflicts(mods: List<Mod>) {
+        val myIndex = mods.indexOf(this)
+        conflicts.clear()
+        for (index in mods.indices) {
+            if (mods[index] != this) {
+                mods[index].content
                     .filter { file -> content.contains(file) }
-                    .forEach { conflictingMods[it] = mod }
+                    .forEach { conflicts[it] = mods[index] to (index > myIndex) }
             }
         }
-        return conflictingMods
     }
 }
