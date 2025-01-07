@@ -85,7 +85,7 @@ private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>, profile: Pro
     EventHandler {
         rowDragged(it, row)
         profile.reorderMods(row.tableView.items.toList())
-        row.tableView.items.forEach { mod -> mod.checkConflicts(row.tableView.items) }
+        profile.checkModConflicts()
     }
 
 open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -118,13 +118,15 @@ class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, M
                 label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
                 hbox.children.add(label1)
             } else {
+                println("ITEM:"+tableRow.item.name)
+                item.keys.forEach { println("${it.name} => ${item[it]!!.first.name}:${item[it]!!.second}") }
                 if (item.values.any { it.second }) {
                     label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
                     hbox.children.add(label1)
                 }
                 if (item.values.any { !it.second }) {
                     val label2 = Label()
-                    label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOOSE.ICON")
+                    label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOSE.ICON")
                     hbox.children.add(label2)
                 }
             }
@@ -154,7 +156,9 @@ class MainController(private val stage: Stage) : Initializable {
             initSettingsBindings()
             val selectedGame = choiceBoxGame.selectionModel.selectedItem
             selectedGame.initialize()
-            initChoiceBoxProfile(selectedGame.loadProfiles())
+
+            // TODO: load all profiles of the game
+            initChoiceBoxProfile(listOf(Profile(selectedGame)))
         }
         choiceBoxGame.items.addAll(games)
     }
@@ -170,11 +174,7 @@ class MainController(private val stage: Stage) : Initializable {
             tableMods.items.addAll(FXCollections.observableArrayList())
             val selectedProfile = choiceBoxProfile.selectionModel.selectedItem
             selectedProfile.initialize()
-            selectedProfile.listMods().forEach {
-                println(it)
-                val foundMod = selectedProfile.game.findModByName(it)
-                tableMods.items.add(foundMod)
-            }
+            tableMods.items.addAll(selectedProfile.listMods())
             tableLoadOrder.items.addAll(FXCollections.observableArrayList(selectedProfile.plugins))
         }
         choiceBoxProfile.items.addAll(profiles)
@@ -339,6 +339,10 @@ class MainController(private val stage: Stage) : Initializable {
                         val modPlugins = mod.masters.map { Plugin(it.name)}
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
+
+                        val game = choiceBoxGame.selectionModel.selectedItem
+                        game.mods.remove(mod)
+                        choiceBoxProfile.selectionModel.selectedItem.reorderMods(tableMods.items)
                     } }
                 }
             )

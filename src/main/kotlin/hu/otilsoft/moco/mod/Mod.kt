@@ -81,7 +81,6 @@ class Mod(
             }
         }
         registrationTime = LocalDateTime.now()
-        Thread.sleep(2500)
     }
 
 //    fun copy(printStream: PrintStream = System.out) {
@@ -138,13 +137,16 @@ class Mod(
 
     fun checkConflicts(mods: List<Mod>) {
         val myIndex = mods.indexOf(this)
+        println("CHECKING MOD($myIndex):${this.name}")
         conflicts.clear()
         for (index in mods.indices) {
             if (mods[index] != this) {
+                println("WITH($index) ${mods[index].name}")
                 mods[index].content
                     .filter { file -> content.contains(file) }
-                    .forEach { conflicts[it] = mods[index] to (index > myIndex) }
+                    .forEach { conflicts[it] = mods[index] to (myIndex > index) }
             }
         }
+        conflicts.forEach { println("${it.key}:${it.value.first.name} => ${it.value.second}") }
     }
 }

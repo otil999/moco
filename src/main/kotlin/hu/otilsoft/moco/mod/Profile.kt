@@ -14,7 +14,7 @@ class Profile(
     val name: String = DEFAULT_PROFILE
 ) : AbstractJsonSettings(game.mocoGameProfilesDir().resolve("$name.json").toFile()) {
     private val loadOrderManager = LoadOrderManager(game)
-    private var modNames: MutableList<String> = mutableListOf()
+    private var mods: MutableList<Mod> = mutableListOf()
 
     var plugins: MutableList<Plugin> = mutableListOf()
 
@@ -23,36 +23,42 @@ class Profile(
             save()
         }
         load()
+        checkModConflicts()
         plugins = loadOrderManager.readPlugins()
     }
 
     fun addMod(mod: Mod) {
-        modNames.add(mod.name)
+        mods.add(mod)
         save()
     }
 
     override fun load() {
-        modNames = loadSettings().getJSONArray("mods").map { it as String }.toMutableList()
+        val modNames = loadSettings().getJSONArray("mods").map { it as String }.toMutableList()
+        mods.addAll(modNames.map { name -> game.mods.first { it.name == name } })
     }
 
     override fun save() {
         val modsJsonArray = JSONArray()
-        modNames.forEach { modsJsonArray.put(it) }
+        mods.forEach { modsJsonArray.put(it.name) }
         saveSettings(JSONObject().put("mods", modsJsonArray))
     }
 
     fun reorderMods(mods: List<Mod>) {
-        modNames = mods.map { it.name }.toMutableList()
+        this.mods = mods.toMutableList()
         save()
     }
 
-    fun listMods() = modNames.toList()
+    fun listMods() = mods.toList()
 
-    fun getModIndex(mod: Mod) = modNames.indexOf(mod.name)
+    fun getModIndex(mod: Mod) = mods.indexOf(mod)
 
     fun writePlugins() {
         if (plugins.isNotEmpty()) {
             loadOrderManager.writePluginsFile(plugins)
         }
+    }
+
+    fun checkModConflicts() {
+        mods.forEach { it.checkConflicts(mods) }
     }
 }

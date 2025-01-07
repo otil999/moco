@@ -1,16 +1,20 @@
 package hu.otilsoft.moco.mod
 
-import hu.otilsoft.moco.*
+import hu.otilsoft.moco.Archive
+import hu.otilsoft.moco.Game
+import hu.otilsoft.moco.createArchive
+import hu.otilsoft.moco.imageView
 import javafx.application.Platform
 import javafx.concurrent.Task
-import javafx.event.ActionEvent
 import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
-import javafx.scene.Node
+import javafx.geometry.Insets
+import javafx.scene.Scene
 import javafx.scene.control.*
-import javafx.scene.layout.GridPane
+import javafx.scene.layout.*
+import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
 import java.io.OutputStream
@@ -23,26 +27,15 @@ import kotlin.io.path.name
 
 class InstallModView {
     fun showAndWait(stage: Stage, selectedFile: Path, game: Game): Mod? {
+        val archive: Archive = createArchive(selectedFile)
         val resources = ResourceBundle.getBundle("install_mod")
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/install_mod.fxml"), resources)
-        val dialog = Dialog<String>()
-        val controller = InstallModController(dialog, game, selectedFile)
+        val dialog = Stage()
+        val controller = InstallModController(dialog, game, archive)
         fxmlLoader.setController(controller)
-        dialog.dialogPane = fxmlLoader.load()
-        dialog.dialogPane.expandableContent = controller.scrollPaneTreeView
+
+        dialog.scene = Scene(fxmlLoader.load())
         dialog.initOwner(stage)
-
-        val archive: Archive = createArchive(selectedFile)
-
-        val installButton = dialog.dialogPane.lookupButton(ButtonType.OK) as Button
-        installButton.text = resources.getString("BUTTON.INSTALL")
-        installButton.graphic = imageView(resources, "ICON.TRUE")
-        installButton.isDefaultButton = true
-        installButton.addEventFilter(ActionEvent.ACTION, controller.createExtractEventHandler(game, archive))
-
-        val cancelButton = dialog.dialogPane.lookupButton(ButtonType.CANCEL) as Button
-        cancelButton.text = resources.getString("BUTTON.CANCEL")
-        cancelButton.graphic = imageView(resources, "ICON.FALSE")
 
         Thread(ScanTask(archive, controller.treeView), "ScanTaskRunnerThread").start()
 
@@ -52,48 +45,36 @@ class InstallModView {
     }
 }
 
-class InstallModController(private val dialog: Dialog<String>, private val game: Game, private val packageFile: Path) : Initializable {
+class InstallModController(private val dialog: Stage, private val game: Game, private val archive: Archive) : Initializable {
     private var packageRoot: Path = Path.of("")
 
     var mod: Mod? = null
         private set
 
-    @FXML
-    lateinit var textFieldModName: TextField
+    private lateinit var textArea: TextArea
 
-    @FXML
-    lateinit var textFieldModVersion: TextField
-
-    @FXML
-    lateinit var textArea: TextArea
-
-    @FXML
-    lateinit var scrollPaneTreeView: ScrollPane
-
-    @FXML
-    lateinit var scrollPaneTextArea: ScrollPane
-
-    @FXML
-    lateinit var treeView: TreeView<String>
-
-    @FXML
-    lateinit var gridPane: GridPane
+    @FXML lateinit var textFieldModName: TextField
+    @FXML lateinit var textFieldModVersion: TextField
+    @FXML lateinit var treeView: TreeView<String>
+    @FXML lateinit var buttonInstall: Button
+    @FXML lateinit var buttonClose: Button
+    @FXML lateinit var checkBoxAutoClose: CheckBox
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
-        gridPane.children.remove(scrollPaneTextArea)
-
-        (dialog.dialogPane.scene.window as Stage).icons.add(imageView(resources,"WINDOW.ICON").image)
-        (dialog.dialogPane.scene.window as Stage).onCloseRequest = EventHandler { event ->
-            if (dialog.dialogPane.lookupButton(ButtonType.OK).isDisable) {
+        dialog.icons.add(imageView(resources,"WINDOW.ICON").image)
+        dialog.onCloseRequest = EventHandler { event ->
+            if (buttonClose.isDisable) {
                 event.consume()
             }
         }
+        dialog.initModality(Modality.APPLICATION_MODAL)
         dialog.title = resources.getString("WINDOW.TITLE")
-//        dialog.isResizable = true
-        dialog.dialogPane.scene.window.sizeToScene()
 
-        textFieldModName.text = packageFile.name
-        textFieldModVersion.text = packageFile.name
+        buttonInstall.graphic = imageView(resources, "ICON.TRUE")
+        buttonClose.graphic = imageView(resources, "ICON.FALSE")
+
+        textFieldModName.text = archive.pack.name
+        textFieldModVersion.text = archive.pack.name
 
         val treeItemFactory: Callback<TreeView<String>, TreeCell<String>> = Callback { object : TreeCell<String>() {
             private val treeViewContextMenu = ContextMenu()
@@ -134,38 +115,46 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
         treeView.cellFactory = treeItemFactory
     }
 
-    fun createExtractEventHandler(game: Game, archive: Archive): EventHandler<ActionEvent> {
-        return EventHandler<ActionEvent> { event ->
-            if (mod == null) {
-                event.consume()
-                textFieldModName.isDisable = true
-                textFieldModVersion.isDisable = true
-                val dialogPane = dialog.dialogPane
-                dialogPane.buttonTypes.forEach { dialogPane.lookupButton(it).isDisable = true }
-                extractAndInstallPackage(game, archive)
-            }
-        }
-    }
-
-    fun extractAndInstallPackage(game: Game, archive: Archive) {
-        gridPane.children.remove(scrollPaneTreeView)
-        gridPane.children.add(scrollPaneTextArea)
-        scrollPaneTextArea.properties["gridpane-col-span"] = GridPane.REMAINING
-        scrollPaneTextArea.properties["gridpane-row-span"] = GridPane.REMAINING
-
-        gridPane.scene.window.sizeToScene()
-
-        mod = Mod(game, textFieldModName.text, textFieldModVersion.text, packageFile, contentRoot = packageRoot)
+    private fun extractAndInstallPackage(game: Game, archive: Archive) {
+        mod = Mod(game, textFieldModName.text, textFieldModVersion.text, archive.pack, contentRoot = packageRoot)
 
         Thread(
             UnpackTask(
                 dialog,
                 mod!!,
                 archive.getCommandOfExtract(mod!!.mocoModDestinationPath),
-                PrintStream(TextAreaContentOutputStream(textArea))
+                PrintStream(TextAreaContentOutputStream(textArea)),
+                checkBoxAutoClose.isSelected
             ),
             "UnpackTaskRunnerThread"
         ).start()
+    }
+
+    @FXML
+    fun onClose() {
+        dialog.close()
+    }
+
+    @FXML
+    fun onInstall() {
+        textArea = TextArea()
+        textArea.isEditable = false
+        val vbox = VBox()
+        vbox.isFillWidth = true
+        vbox.children.add(textArea)
+        VBox.setMargin(textArea, Insets(0.0, 5.0, 5.0, 5.0))
+        VBox.setVgrow(textArea, Priority.ALWAYS)
+
+        val borderPane = dialog.scene.root as BorderPane
+        borderPane.center = vbox
+
+        if (checkBoxAutoClose.isSelected) {
+            (borderPane.bottom as ButtonBar).isDisable = true
+        } else {
+            buttonInstall.isDisable = true
+        }
+
+        extractAndInstallPackage(game, archive)
     }
 }
 
@@ -202,10 +191,11 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
 
 
 private class UnpackTask(
-    private val dialog: Dialog<*>,
+    private val dialog: Stage,
     private val mod: Mod,
     private val unpackingCommand: Array<String>,
-    private val stdOutCaptureStream: PrintStream = System.out
+    private val stdOutCaptureStream: PrintStream = System.out,
+    private val autoClose: Boolean
 ) : Task<Any>() {
     override fun call(): Any {
         mod.unpack(unpackingCommand, stdOutCaptureStream)
@@ -215,7 +205,9 @@ private class UnpackTask(
     }
 
     override fun succeeded() {
-        dialog.close()
+        if (autoClose) {
+            dialog.close()
+        }
     }
 }
 

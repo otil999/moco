@@ -12,7 +12,7 @@ import kotlin.io.path.nameWithoutExtension
 class Game(
     val name: String
 ) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
-    var mods = mutableListOf<Mod>()
+    var mods = mutableSetOf<Mod>()
 
     private var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
     private var gameDir = Path.of("/")
@@ -53,7 +53,6 @@ class Game(
             mocoGameProfilesDir().createDirectories()
         }
         loadMods()
-        mods.forEach { it.checkConflicts(mods) }
     }
 
     private fun loadMods() {
@@ -67,9 +66,4 @@ class Game(
             .filter { it.isFile && it.extension == "json" }
             .map { it.toPath() }
             .toList()
-
-    // TODO: load all profiles of the game
-    fun loadProfiles(): List<Profile> = listOf(Profile(this))
-
-    fun findModByName(name: String) = mods.first { it.name == name }
 }

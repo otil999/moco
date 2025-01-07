@@ -44,8 +44,8 @@ class Rar(override val pack: Path): Archive {
 }
 
 class SevenZip(override val pack: Path): Archive {
-//    private val archiver = "e:\\Applications\\7za.exe"
-    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
+    private val archiver = "e:\\Applications\\7za.exe"
+//    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
     private val packageFileRegexp = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{6})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
 
     override fun getCommandOfList() = arrayOf(archiver, "l", pack.toString())
