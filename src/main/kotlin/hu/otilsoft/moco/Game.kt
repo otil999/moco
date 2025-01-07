@@ -6,7 +6,7 @@ import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONObject
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.isDirectory
+import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
 
 class Game(
@@ -44,12 +44,12 @@ class Game(
         mocoDataDirProperty.value = mocoDataDir
     }
 
-
     fun initialize() {
-        if (!mocoGameModsDir().isDirectory()) {
+        load()
+        if (!mocoGameModsDir().exists()) {
             mocoGameModsDir().createDirectories()
         }
-        if (!mocoGameProfilesDir().isDirectory()) {
+        if (!mocoGameProfilesDir().exists()) {
             mocoGameProfilesDir().createDirectories()
         }
         loadMods()

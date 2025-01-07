@@ -21,9 +21,8 @@ class Profile(
     fun initialize() {
         if (!settingsFile.exists()) {
             save()
-        } else {
-            load()
         }
+        load()
         plugins = loadOrderManager.readPlugins()
     }
 

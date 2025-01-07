@@ -15,12 +15,12 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.RowConstraints?>
 
-<DialogPane headerText="%DIALOG.HEADER.TEXT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+<DialogPane expanded="true" headerText="%DIALOG.HEADER.TEXT" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
    <opaqueInsets>
       <Insets />
    </opaqueInsets>
    <content>
-      <GridPane fx:id="gridPane" hgap="5.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" vgap="5.0">
+      <GridPane fx:id="gridPane" alignment="BOTTOM_CENTER" gridLinesVisible="true" hgap="5.0" maxWidth="1.7976931348623157E308" vgap="5.0">
          <columnConstraints>
             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" />
             <ColumnConstraints halignment="LEFT" hgrow="ALWAYS" />
@@ -28,8 +28,8 @@
          <rowConstraints>
             <RowConstraints minHeight="10.0" vgrow="NEVER" />
             <RowConstraints minHeight="10.0" vgrow="NEVER" />
-            <RowConstraints vgrow="ALWAYS" />
-            <RowConstraints vgrow="ALWAYS" />
+            <RowConstraints maxHeight="1.7976931348623157E308" vgrow="ALWAYS" />
+            <RowConstraints maxHeight="1.7976931348623157E308" vgrow="ALWAYS" />
          </rowConstraints>
          <children>
             <Label text="%LABEL.MOD_NAME">
@@ -40,7 +40,7 @@
             <TextField fx:id="textFieldModName" minWidth="200.0" GridPane.columnIndex="1" GridPane.halignment="LEFT" GridPane.hgrow="ALWAYS" GridPane.vgrow="NEVER" />
             <Label text="%LABEL.MOD_VERSION" GridPane.rowIndex="1" />
             <TextField fx:id="textFieldModVersion" minWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-            <ScrollPane fx:id="scrollPaneTreeView" fitToHeight="true" fitToWidth="true" minHeight="0.0" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="2" GridPane.rowSpan="2147483647" GridPane.vgrow="ALWAYS">
+            <ScrollPane fx:id="scrollPaneTreeView" fitToHeight="true" fitToWidth="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="2" GridPane.rowSpan="2147483647" GridPane.vgrow="ALWAYS">
                <content>
                   <TreeView fx:id="treeView" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" />
                </content>
@@ -48,9 +48,9 @@
                   <Insets bottom="5.0" top="5.0" />
                </GridPane.margin>
             </ScrollPane>
-            <ScrollPane fx:id="scrollPaneTextArea" fitToHeight="true" fitToWidth="true" minHeight="0.0" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="3" GridPane.rowSpan="2147483647" GridPane.vgrow="ALWAYS">
+            <ScrollPane fx:id="scrollPaneTextArea" fitToHeight="true" fitToWidth="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="3" GridPane.rowSpan="2147483647" GridPane.vgrow="ALWAYS">
                <content>
-                  <TextArea fx:id="textArea" editable="false" />
+                  <TextArea fx:id="textArea" editable="false" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" />
                </content>
             </ScrollPane>
          </children>

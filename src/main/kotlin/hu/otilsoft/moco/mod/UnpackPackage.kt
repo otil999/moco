@@ -8,6 +8,7 @@ import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
+import javafx.scene.Node
 import javafx.scene.control.*
 import javafx.scene.layout.GridPane
 import javafx.stage.Stage
@@ -28,6 +29,7 @@ class InstallModView {
         val controller = InstallModController(dialog, game, selectedFile)
         fxmlLoader.setController(controller)
         dialog.dialogPane = fxmlLoader.load()
+        dialog.dialogPane.expandableContent = controller.scrollPaneTreeView
         dialog.initOwner(stage)
 
         val archive: Archive = createArchive(selectedFile)
@@ -87,7 +89,7 @@ class InstallModController(private val dialog: Dialog<String>, private val game:
             }
         }
         dialog.title = resources.getString("WINDOW.TITLE")
-        dialog.isResizable = true
+//        dialog.isResizable = true
         dialog.dialogPane.scene.window.sizeToScene()
 
         textFieldModName.text = packageFile.name

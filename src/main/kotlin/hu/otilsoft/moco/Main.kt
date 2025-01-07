@@ -68,8 +68,7 @@ private fun createRowDragOverEventHandler(row: TableRow<*>): EventHandler<DragEv
         }
     }
 
-private fun <T> createRowDragDroppedEventHandler(row: TableRow<T>): EventHandler<DragEvent> =
-    EventHandler { rowDragged(it, row) }
+private fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { rowDragged(it, row) }
 
 private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
     val incomingIndex = event.dragboard.string.toInt()
@@ -86,6 +85,7 @@ private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>, profile: Pro
     EventHandler {
         rowDragged(it, row)
         profile.reorderMods(row.tableView.items.toList())
+        row.tableView.items.forEach { mod -> mod.checkConflicts(row.tableView.items) }
     }
 
 open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -111,10 +111,8 @@ class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, M
 
     override fun updateItem(item: Map<Path, Pair<Mod, Boolean>>?, empty: Boolean) {
         super.updateItem(item, empty)
-        println("ITEMKE:$item")
-        if (empty) {
-            hbox.children.clear()
-        } else {
+        hbox.children.clear()
+        if (!empty) {
             val label1 = Label()
             if (item?.isEmpty() != false) {
                 label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
@@ -155,7 +153,6 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxGame.onAction = EventHandler {
             initSettingsBindings()
             val selectedGame = choiceBoxGame.selectionModel.selectedItem
-            selectedGame.load()
             selectedGame.initialize()
             initChoiceBoxProfile(selectedGame.loadProfiles())
         }
@@ -450,23 +447,23 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     fun onMocoDataDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.mocoDataDirProperty)
+        chooseDirectory(game.mocoDataDirProperty)
     }
 
     @FXML
     fun onGameDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.gameDirProperty)
+        chooseDirectory(game.gameDirProperty)
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
         val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game, game.gameModDirProperty)
+        chooseDirectory(game.gameModDirProperty)
     }
 
-    private fun chooseDirectory(game: Game, property: SimpleObjectProperty<Path>) {
-        directoryChooser.initialDirectory = property.value.toFile()
+    private fun chooseDirectory(property: SimpleObjectProperty<Path>) {
+        directoryChooser.initialDirectory = Path.of(System.getenv("USERPROFILE")).toFile()
         directoryChooser.title = resources.getString("WINDOW.DIRECTORY_CHOOSER.TITLE")
         directoryChooser.showDialog(stage.owner)?.let { property.value = it.toPath() }
     }
