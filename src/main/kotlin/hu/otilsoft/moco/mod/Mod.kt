@@ -19,12 +19,12 @@ class Mod(
     var name: String,
     var version: String = "1.0",
     private var pack: Path = Path.of(""),
-    private var contentRoot: Path = Path.of("")
+    var contentRoot: Path = Path.of("")
 ) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
     private val gameTargetPath = game.gameModDirProperty.value
     private val archives = mutableListOf<Path>()
-    private var content: MutableList<Path> = mutableListOf()
 
+    var content: MutableList<Path> = mutableListOf()
     val conflicts = mutableMapOf<Path, Pair<Mod, Boolean>>()
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
@@ -109,12 +109,11 @@ class Mod(
 
     fun deploy() {
         content.forEach {
-            var target = gameTargetPath
-            if (contentRoot.toString().isNotEmpty()) {
-                target = target.resolve(it.relativize(contentRoot))
-            }
             try {
-                Files.createLink(target.resolve(it), mocoModDestinationPath.resolve(it))
+                Files.createLink(
+                    gameTargetPath.resolve(contentRoot.relativize(it)),
+                    mocoModDestinationPath.resolve(it)
+                )
             } catch (_: FileAlreadyExistsException) {
                 println("Link already exists: $it.")
             }
@@ -125,11 +124,9 @@ class Mod(
 
     fun undeploy() {
         content.forEach {
-            var target = gameTargetPath
-            if (contentRoot.toString().isNotEmpty()) {
-                target = target.resolve(it.relativize(contentRoot))
-            }
-            gameTargetPath.resolve(target.resolve(it)).deleteIfExists()
+            gameTargetPath
+                .resolve(contentRoot.relativize(it))
+                .deleteIfExists()
         }
         deployTime = LocalDateTime.MIN
         save()

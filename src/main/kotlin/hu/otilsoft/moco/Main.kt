@@ -323,8 +323,7 @@ class MainController(private val stage: Stage) : Initializable {
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val conflictingMods = tableRow.item.conflicts
-                        ConflictView().showAndWait(stage)
+                        ConflictView().showAndWait(stage, tableRow.item)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },

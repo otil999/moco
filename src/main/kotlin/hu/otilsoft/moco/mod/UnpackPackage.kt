@@ -1,9 +1,6 @@
 package hu.otilsoft.moco.mod
 
-import hu.otilsoft.moco.Archive
-import hu.otilsoft.moco.Game
-import hu.otilsoft.moco.createArchive
-import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.*
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.event.EventHandler
@@ -13,7 +10,9 @@ import javafx.fxml.Initializable
 import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.*
-import javafx.scene.layout.*
+import javafx.scene.layout.BorderPane
+import javafx.scene.layout.Priority
+import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
@@ -34,23 +33,23 @@ class InstallModView {
         val controller = InstallModController(dialog, game, archive)
         fxmlLoader.setController(controller)
 
-        dialog.scene = Scene(fxmlLoader.load())
         dialog.initOwner(stage)
+        dialog.scene = Scene(fxmlLoader.load())
+        dialog.onShown = OwnerCenterEventHandler()
 
         Thread(ScanTask(archive, controller.treeView), "ScanTaskRunnerThread").start()
 
         dialog.showAndWait()
 
-        return controller.mod
+        return controller.result
     }
 }
 
 class InstallModController(private val dialog: Stage, private val game: Game, private val archive: Archive) : Initializable {
     private var packageRoot: Path = Path.of("")
 
-    var mod: Mod? = null
+    var result: Mod? = null
         private set
-
     private lateinit var textArea: TextArea
 
     @FXML lateinit var textFieldModName: TextField
@@ -67,7 +66,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
                 event.consume()
             }
         }
-        dialog.initModality(Modality.APPLICATION_MODAL)
+        dialog.initModality(Modality.WINDOW_MODAL)
         dialog.title = resources.getString("WINDOW.TITLE")
 
         buttonInstall.graphic = imageView(resources, "ICON.TRUE")
@@ -82,7 +81,6 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
                     items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT")))
                     onAction = EventHandler {
                         packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem)
-                        println(packageRoot)
                         treeView.root = treeView.selectionModel.selectedItem
                         treeView.root.value = "/"
                     }
@@ -115,19 +113,21 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
         treeView.cellFactory = treeItemFactory
     }
 
-    private fun extractAndInstallPackage(game: Game, archive: Archive) {
-        mod = Mod(game, textFieldModName.text, textFieldModVersion.text, archive.pack, contentRoot = packageRoot)
+    private fun extractAndInstallPackage(game: Game, archive: Archive): Mod {
+        val mod = Mod(game, textFieldModName.text, textFieldModVersion.text, archive.pack, contentRoot = packageRoot)
 
         Thread(
             UnpackTask(
                 dialog,
-                mod!!,
-                archive.getCommandOfExtract(mod!!.mocoModDestinationPath),
+                mod,
+                archive.getCommandOfExtract(mod.mocoModDestinationPath),
                 PrintStream(TextAreaContentOutputStream(textArea)),
                 checkBoxAutoClose.isSelected
             ),
             "UnpackTaskRunnerThread"
         ).start()
+
+        return mod
     }
 
     @FXML
@@ -154,7 +154,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             buttonInstall.isDisable = true
         }
 
-        extractAndInstallPackage(game, archive)
+        this.result = extractAndInstallPackage(game, archive)
     }
 }
 
