@@ -2,20 +2,20 @@ package hu.otilsoft.moco.mod
 
 import hu.otilsoft.moco.AbstractJsonSettings
 import hu.otilsoft.moco.Game
-import hu.otilsoft.moco.loadorder.LoadOrderManager
-import hu.otilsoft.moco.loadorder.Plugin
+import hu.otilsoft.moco.LoadOrderManager
+import hu.otilsoft.moco.Plugin
 import org.json.JSONArray
 import org.json.JSONObject
 
 const val DEFAULT_PROFILE = "Default"
 
 class Profile(
-    val game: Game,
+    private val game: Game,
     val name: String = DEFAULT_PROFILE
 ) : AbstractJsonSettings(game.mocoGameProfilesDir().resolve("$name.json").toFile()) {
-    private val loadOrderManager = LoadOrderManager(game)
     private var mods: MutableList<Mod> = mutableListOf()
 
+    val loadOrderManager = LoadOrderManager(game)
     var plugins: MutableList<Plugin> = mutableListOf()
 
     fun initialize() {
@@ -23,7 +23,6 @@ class Profile(
             save()
         }
         load()
-        checkModConflicts()
         plugins = loadOrderManager.readPlugins()
     }
 
@@ -35,6 +34,7 @@ class Profile(
     override fun load() {
         val modNames = loadSettings().getJSONArray("mods").map { it as String }.toMutableList()
         mods.addAll(modNames.map { name -> game.mods.first { it.name == name } })
+        checkModConflicts()
     }
 
     override fun save() {

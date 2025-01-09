@@ -164,11 +164,11 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
         val process = Runtime.getRuntime().exec(archive.getCommandOfList())
         process.waitFor()
         val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
-        println(contentLines)
         val rootItem = TreeItem("/")
-        contentLines
-            .map { it.toString() }
-            .forEach { createTree(rootItem, it.split("\\").toMutableList()) }
+        contentLines.forEach {
+            println(it.split())
+            createTree(rootItem, it.split().toMutableList())
+        }
         Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
         return Any()
     }

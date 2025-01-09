@@ -1,56 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
-<?import javafx.geometry.Rectangle2D?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ButtonBar?>
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TitledPane?>
-<?import javafx.scene.control.TreeView?>
-<?import javafx.scene.image.Image?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
-<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
-   <top>
-      <GridPane BorderPane.alignment="CENTER">
-        <columnConstraints>
-          <ColumnConstraints hgrow="SOMETIMES" maxWidth="1.7976931348623157E308" />
-          <ColumnConstraints fillWidth="false" hgrow="NEVER" />
-        </columnConstraints>
-        <rowConstraints>
-          <RowConstraints vgrow="SOMETIMES" />
-            <RowConstraints vgrow="NEVER" />
-        </rowConstraints>
-         <children>
-            <Label text="%DIALOG.HEADER.TEXT">
-               <GridPane.margin>
-                  <Insets left="5.0" />
-               </GridPane.margin>
-            </Label>
-            <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true" GridPane.columnIndex="1" GridPane.halignment="RIGHT">
-               <image>
-                  <Image url="@migration.png" />
-               </image>
-               <viewport>
-                  <Rectangle2D height="48.0" width="48.0" />
-               </viewport>
-               <GridPane.margin>
-                  <Insets right="5.0" />
-               </GridPane.margin>
-            </ImageView>
-            <Separator GridPane.columnSpan="2147483647" GridPane.rowIndex="1" GridPane.valignment="TOP" GridPane.vgrow="NEVER" />
-         </children>
-         <BorderPane.margin>
-            <Insets bottom="5.0" top="5.0" />
-         </BorderPane.margin>
-      </GridPane>
-   </top>
    <bottom>
       <ButtonBar BorderPane.alignment="CENTER">
         <buttons>
@@ -64,24 +22,24 @@
    <center>
       <VBox maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" minHeight="300.0" minWidth="400.0" spacing="5.0" BorderPane.alignment="CENTER">
          <children>
-            <TitledPane text="%TITLED_PANE.WINNING_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
+            <TitledPane fx:id="titledPaneWinners" text="%TITLED_PANE.WINNING_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
                <content>
-                  <TreeView fx:id="treeViewWinners" />
+                  <ListView fx:id="listViewWinners" />
                </content>
             </TitledPane>
-            <TitledPane text="%TITLED_PANE.LOSING_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
+            <TitledPane fx:id="titledPaneLosers" text="%TITLED_PANE.LOSING_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
                <content>
-                  <TreeView fx:id="treeViewLosers" />
+                  <ListView fx:id="listViewLosers" />
                </content>
             </TitledPane>
-            <TitledPane text="%TITLED_PANE.NO_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
+            <TitledPane fx:id="titledPaneNoConflicts" text="%TITLED_PANE.NO_CONFLICTS.TEXT" VBox.vgrow="ALWAYS">
                <content>
-                  <TreeView fx:id="treeViewNoConflicts" />
+                  <ListView fx:id="listViewNoConflicts" />
                </content>
             </TitledPane>
          </children>
          <BorderPane.margin>
-            <Insets left="5.0" right="5.0" />
+            <Insets left="5.0" right="5.0" top="5.0" />
          </BorderPane.margin>
       </VBox>
    </center>

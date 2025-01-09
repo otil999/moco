@@ -1,7 +1,6 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.mod.Mod
-import hu.otilsoft.moco.mod.Profile
 import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONObject
 import java.nio.file.Path

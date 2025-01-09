@@ -1,6 +1,5 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.loadorder.Plugin
 import hu.otilsoft.moco.mod.*
 import javafx.application.Application
 import javafx.beans.binding.Bindings
@@ -101,7 +100,7 @@ class IndexTableCell : SimpleTableCell() {
     }
 }
 
-class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, Map<Path, Pair<Mod, Boolean>>>() {
+class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, Pair<Boolean, Boolean>>() {
     private val hbox = HBox()
 
     init {
@@ -109,22 +108,20 @@ class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, M
         graphic = hbox
     }
 
-    override fun updateItem(item: Map<Path, Pair<Mod, Boolean>>?, empty: Boolean) {
+    override fun updateItem(item: Pair<Boolean, Boolean>?, empty: Boolean) {
         super.updateItem(item, empty)
         hbox.children.clear()
-        if (!empty) {
+        if (!empty && item != null) {
             val label1 = Label()
-            if (item?.isEmpty() != false) {
+            if (!item.first && !item.second) {
                 label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
                 hbox.children.add(label1)
             } else {
-                println("ITEM:"+tableRow.item.name)
-                item.keys.forEach { println("${it.name} => ${item[it]!!.first.name}:${item[it]!!.second}") }
-                if (item.values.any { it.second }) {
+                if (item.first) {
                     label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
                     hbox.children.add(label1)
                 }
-                if (item.values.any { !it.second }) {
+                if (item.second) {
                     val label2 = Label()
                     label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOSE.ICON")
                     hbox.children.add(label2)
@@ -237,11 +234,11 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, Boolean>, ObservableValue<Boolean>> {
             data -> SimpleBooleanProperty(data.value.deployTime != LocalDateTime.MIN)
         }
-        val modConflictTableColumn = tableMods.columns[2] as TableColumn<Mod, Map<Path, Pair<Mod, Boolean>>>
-        val modConflictCellFactory: Callback<TableColumn<Mod, Map<Path, Pair<Mod, Boolean>>>, TableCell<Mod, Map<Path, Pair<Mod, Boolean>>>> = Callback { ConflictTableCell(resources) }
+        val modConflictTableColumn = tableMods.columns[2] as TableColumn<Mod, Pair<Boolean, Boolean>>
+        val modConflictCellFactory: Callback<TableColumn<Mod, Pair<Boolean, Boolean>>, TableCell<Mod, Pair<Boolean, Boolean>>> = Callback { ConflictTableCell(resources) }
         modConflictTableColumn.cellFactory = modConflictCellFactory
-        modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, Map<Path, Pair<Mod, Boolean>>>, ObservableValue<Map<Path, Pair<Mod, Boolean>>>> {
-                data -> SimpleMapProperty(FXCollections.observableMap(data.value.conflicts)) as ObservableValue<Map<Path, Pair<Mod, Boolean>>>
+        modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, Pair<Boolean, Boolean>>, ObservableValue<Pair<Boolean, Boolean>>> {
+                data -> SimpleObjectProperty(data.value.winningConflicts.isNotEmpty() to data.value.losingConflicts.isNotEmpty())
         }
         val modNameTableColumn = tableMods.columns[3] as TableColumn<Mod, String>
         modNameTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Mod, String>, ObservableValue<String>> {
@@ -302,9 +299,11 @@ class MainController(private val stage: Stage) : Initializable {
                         val mod = tableRow.item
                         mod.deploy()
 
-                        val modPlugins = mod.masters.map { Plugin(it.name)}
+                        val modPlugins = mod.masters.map { Plugin(it.name) }
                         tableLoadOrder.items.addAll(modPlugins)
                         tableLoadOrder.refresh()
+
+                        choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
 
                         tableRow.tableView.refresh()
                     } }
@@ -314,9 +313,11 @@ class MainController(private val stage: Stage) : Initializable {
                         val mod = tableRow.item
                         mod.undeploy()
 
-                        val modPlugins = mod.masters.map { Plugin(it.name)}
+                        val modPlugins = mod.masters.map { Plugin(it.name) }
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
+
+                        choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
 
                         tableRow.tableView.refresh()
                     } }
@@ -335,7 +336,7 @@ class MainController(private val stage: Stage) : Initializable {
                         tableRow.tableView.items.remove(mod)
                         tableRow.tableView.refresh()
 
-                        val modPlugins = mod.masters.map { Plugin(it.name)}
+                        val modPlugins = mod.masters.map { Plugin(it.name) }
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
 
