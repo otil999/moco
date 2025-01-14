@@ -136,7 +136,8 @@
                            <items>
                               <Button fx:id="buttonAddPackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddPackedModButtonPressed" text="%BUTTON.ADD_PACKED_MOD.TEXT" />
                               <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" />
-                              <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" layoutX="223.0" layoutY="10.0" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
+                              <Button fx:id="buttonDeployAllMods" contentDisplay="TOP" layoutX="223.0" layoutY="10.0" mnemonicParsing="false" onAction="#onButtonDeployAllModsPressed" text="%BUTTON.DEPLOY_ALL.TEXT" />
+                              <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
                            </items>
                         </ToolBar>
                         <ToolBar prefHeight="40.0" prefWidth="200.0">

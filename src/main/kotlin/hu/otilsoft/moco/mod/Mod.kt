@@ -2,8 +2,11 @@ package hu.otilsoft.moco.mod
 
 import hu.otilsoft.moco.AbstractJsonSettings
 import hu.otilsoft.moco.Game
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -29,9 +32,8 @@ class Mod(
     val noConflicts = mutableSetOf<Path>()
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
-
+    var deployTime = LocalDateTime.MIN
     var registrationTime: LocalDateTime = LocalDateTime.MIN
-    var deployTime: LocalDateTime = LocalDateTime.MIN
 
     override fun save() {
         saveSettings(JSONObject()
@@ -114,11 +116,10 @@ class Mod(
                     gameTargetPath.resolve(contentRoot.relativize(it)),
                     mocoModDestinationPath.resolve(it)
                 )
-            } catch (_: FileAlreadyExistsException) {
+            } catch (ex: IOException) {
                 println("Link already exists: $it.")
             }
         }
-        deployTime = LocalDateTime.now()
         save()
     }
 
@@ -128,7 +129,6 @@ class Mod(
                 .resolve(contentRoot.relativize(it))
                 .deleteIfExists()
         }
-        deployTime = LocalDateTime.MIN
         save()
     }
 
@@ -159,5 +159,20 @@ class Mod(
                 }
             }
         }
+    }
+}
+
+
+class FXMod(val mod: Mod) {
+    val deployedProperty = SimpleBooleanProperty(false)
+    val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply { addListener { obs, old, new -> deployedProperty.value = new != LocalDateTime.MIN; mod.deployTime = new } }
+
+    fun deploy() {
+        deployTimeProperty.value = LocalDateTime.now()
+        mod.deploy()
+    }
+
+    fun undeploy() {
+        deployTimeProperty.value = LocalDateTime.MIN
     }
 }
