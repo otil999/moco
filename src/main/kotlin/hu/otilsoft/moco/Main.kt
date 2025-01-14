@@ -83,8 +83,7 @@ private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
 private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>, profile: Profile): EventHandler<DragEvent> =
     EventHandler {
         rowDragged(it, row)
-        profile.reorderMods(row.tableView.items.map { it.mod }.toList())
-        profile.checkModConflicts()
+        profile.reorderMods(row.tableView.items.map { it.mod })
     }
 
 open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -231,17 +230,15 @@ class MainController(private val stage: Stage) : Initializable {
         val modDeployedTableColumn = tableMods.columns[1] as TableColumn<FXMod, Boolean>
         val modDeployedCellFactory: Callback<TableColumn<FXMod, Boolean>, TableCell<FXMod, Boolean>> = Callback { CheckBoxTableCell() }
         modDeployedTableColumn.cellFactory = modDeployedCellFactory
-        modDeployedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Boolean>, ObservableValue<Boolean>> {
-            data -> data.value.deployedProperty
-//                println("XXXX:"+data.value.deployTimeProperty.value)
-//                SimpleBooleanProperty(data.value.deployTimeProperty.value != LocalDateTime.MIN)
-//            }
-        }
+        modDeployedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Boolean>, ObservableValue<Boolean>> { it.value.deployedProperty }
         val modConflictTableColumn = tableMods.columns[2] as TableColumn<FXMod, Pair<Boolean, Boolean>>
         val modConflictCellFactory: Callback<TableColumn<FXMod, Pair<Boolean, Boolean>>, TableCell<FXMod, Pair<Boolean, Boolean>>> = Callback { ConflictTableCell(resources) }
         modConflictTableColumn.cellFactory = modConflictCellFactory
         modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Pair<Boolean, Boolean>>, ObservableValue<Pair<Boolean, Boolean>>> {
-                data -> SimpleObjectProperty(data.value.mod.winningConflicts.isNotEmpty() to data.value.mod.losingConflicts.isNotEmpty())
+                data -> run {
+                    val modConflicts = choiceBoxProfile.selectionModel.selectedItem.conflicts[data.value.mod]!!
+                    SimpleObjectProperty(modConflicts.winners.isNotEmpty() to modConflicts.losers.isNotEmpty())
+                }
         }
         val modNameTableColumn = tableMods.columns[3] as TableColumn<FXMod, String>
         modNameTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
@@ -306,8 +303,6 @@ class MainController(private val stage: Stage) : Initializable {
                         tableLoadOrder.refresh()
 
                         choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
-
-                        tableRow.tableView.refresh()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNDEPLOY")).apply {
@@ -320,13 +315,12 @@ class MainController(private val stage: Stage) : Initializable {
                         tableLoadOrder.refresh()
 
                         choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
-
-                        tableRow.tableView.refresh()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        ConflictView().showAndWait(stage, tableRow.item.mod)
+                        val modConflicts = choiceBoxProfile.selectionModel.selectedItem.conflicts[tableRow.item.mod]!!
+                        ConflictView().showAndWait(stage, modConflicts)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },

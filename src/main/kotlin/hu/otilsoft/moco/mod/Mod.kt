@@ -16,7 +16,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 
-class Mod(
+open class Mod(
     game: Game,
     var name: String,
     var version: String = "1.0",
@@ -27,9 +27,6 @@ class Mod(
     private val archives = mutableListOf<Path>()
 
     var content: MutableList<Path> = mutableListOf()
-    val winningConflicts = mutableMapOf<Path, MutableSet<Mod>>()
-    val losingConflicts = mutableMapOf<Path, MutableSet<Mod>>()
-    val noConflicts = mutableSetOf<Path>()
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
     var deployTime = LocalDateTime.MIN
@@ -109,7 +106,7 @@ class Mod(
         findArchives()
     }
 
-    fun deploy() {
+    open fun deploy() {
         content.forEach {
             try {
                 Files.createLink(
@@ -123,7 +120,7 @@ class Mod(
         save()
     }
 
-    fun undeploy() {
+    open fun undeploy() {
         content.forEach {
             gameTargetPath
                 .resolve(contentRoot.relativize(it))
@@ -131,48 +128,25 @@ class Mod(
         }
         save()
     }
-
-    fun checkConflicts(mods: List<Mod>) {
-        val myIndex = mods.indexOf(this)
-        noConflicts.clear()
-        winningConflicts.clear()
-        losingConflicts.clear()
-        for (index in mods.indices) {
-            if (mods[index] != this) {
-                val mod = mods[index]
-                for (file in mod.content) {
-                    if (content.contains(file)) {
-                        if (myIndex > index) {
-                            if (winningConflicts[file] == null) {
-                                winningConflicts[file] = mutableSetOf()
-                            }
-                            winningConflicts[file]!!.add(mod)
-                        } else {
-                            if (losingConflicts[file] == null) {
-                                losingConflicts[file] = mutableSetOf()
-                            }
-                            losingConflicts[file]!!.add(mod)
-                        }
-                    } else {
-                        noConflicts.add(file)
-                    }
-                }
-            }
-        }
-    }
 }
 
 
 class FXMod(val mod: Mod) {
     val deployedProperty = SimpleBooleanProperty(false)
-    val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply { addListener { obs, old, new -> deployedProperty.value = new != LocalDateTime.MIN; mod.deployTime = new } }
+    val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply {
+        addListener { _, _, new ->
+            deployedProperty.value = new != LocalDateTime.MIN
+            mod.deployTime = new
+        }
+    }
 
     fun deploy() {
-        deployTimeProperty.value = LocalDateTime.now()
         mod.deploy()
+        deployTimeProperty.value = LocalDateTime.now()
     }
 
     fun undeploy() {
+        mod.undeploy()
         deployTimeProperty.value = LocalDateTime.MIN
     }
 }

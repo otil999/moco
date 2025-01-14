@@ -6,14 +6,22 @@ import hu.otilsoft.moco.LoadOrderManager
 import hu.otilsoft.moco.Plugin
 import org.json.JSONArray
 import org.json.JSONObject
+import java.nio.file.Path
 
 const val DEFAULT_PROFILE = "Default"
+
+class ModConflict {
+    val winners = mutableMapOf<Path, MutableSet<Mod>>()
+    val losers = mutableMapOf<Path, MutableSet<Mod>>()
+    val nones = mutableSetOf<Path>()
+}
 
 class Profile(
     private val game: Game,
     val name: String = DEFAULT_PROFILE
 ) : AbstractJsonSettings(game.mocoGameProfilesDir().resolve("$name.json").toFile()) {
     private var mods: MutableList<Mod> = mutableListOf()
+    var conflicts: MutableMap<Mod, ModConflict> = mutableMapOf()
 
     val loadOrderManager = LoadOrderManager(game)
     var plugins: MutableList<Plugin> = mutableListOf()
@@ -29,12 +37,16 @@ class Profile(
     fun addMod(mod: Mod) {
         mods.add(mod)
         save()
+        mods.forEach { checkConflicts(it) }
     }
 
     override fun load() {
         val modNames = loadSettings().getJSONArray("mods").map { it as String }.toMutableList()
         mods.addAll(modNames.map { name -> game.mods.first { it.name == name } })
-        checkModConflicts()
+        mods.forEach {
+            conflicts[it] = ModConflict()
+            checkConflicts(it)
+        }
     }
 
     override fun save() {
@@ -46,6 +58,7 @@ class Profile(
     fun reorderMods(mods: List<Mod>) {
         this.mods = mods.toMutableList()
         save()
+        mods.forEach { checkConflicts(it) }
     }
 
     fun listMods() = mods.toList()
@@ -58,7 +71,35 @@ class Profile(
         }
     }
 
-    fun checkModConflicts() {
-        mods.forEach { it.checkConflicts(mods) }
+    fun checkConflicts(mod: Mod) {
+        val myIndex = mods.indexOf(mod)
+        conflicts[mod]!!.winners.clear()
+        conflicts[mod]!!.losers.clear()
+        for (index in mods.indices) {
+            if (mods[index] == mod) {
+                continue
+            }
+            val otherMod = mods[index]
+            for (file in otherMod.content) {
+                if (mod.content.contains(file)) {
+                    if (myIndex > index) {
+                        if (conflicts[mod]!!.winners[file] == null) {
+                            conflicts[mod]!!.winners[file] = mutableSetOf()
+                        }
+                        conflicts[mod]!!.winners[file]!!.add(otherMod)
+                    } else {
+                        if (conflicts[mod]!!.losers[file] == null) {
+                            conflicts[mod]!!.losers[file] = mutableSetOf()
+                        }
+                        conflicts[mod]!!.losers[file]!!.add(otherMod)
+                    }
+                }
+            }
+        }
+        val nones: MutableSet<Path> = mod.content.toMutableSet()
+        nones.removeAll(conflicts[mod]!!.winners.keys)
+        nones.removeAll(conflicts[mod]!!.losers.keys)
+        conflicts[mod]!!.nones.clear()
+        conflicts[mod]!!.nones.addAll(nones)
     }
 }
