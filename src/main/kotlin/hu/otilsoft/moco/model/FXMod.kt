@@ -1,0 +1,26 @@
+package hu.otilsoft.moco.model
+
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
+import java.time.LocalDateTime
+
+
+class FXMod(val mod: Mod) {
+    val deployedProperty = SimpleBooleanProperty(false)
+    val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply {
+        addListener { _, _, new ->
+            deployedProperty.value = new != LocalDateTime.MIN
+            mod.deployTime = new
+        }
+    }
+
+    fun deploy() {
+        mod.deploy()
+        deployTimeProperty.value = LocalDateTime.now()
+    }
+
+    fun undeploy() {
+        mod.undeploy()
+        deployTimeProperty.value = LocalDateTime.MIN
+    }
+}

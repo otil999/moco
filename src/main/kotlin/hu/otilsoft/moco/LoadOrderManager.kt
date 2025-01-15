@@ -1,5 +1,6 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.model.Game
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files

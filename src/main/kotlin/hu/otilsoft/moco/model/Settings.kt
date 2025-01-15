@@ -1,4 +1,4 @@
-package hu.otilsoft.moco
+package hu.otilsoft.moco.model
 
 import javafx.beans.property.SimpleBooleanProperty
 import org.json.JSONArray
@@ -32,6 +32,7 @@ abstract class AbstractJsonSettings(protected val settingsFile: File) : JsonSett
         }
     }
 }
+
 
 class ApplicationSettings: AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco.json").toFile()) {
     private var autoStartWithLastGameProfile = false

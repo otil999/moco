@@ -1,6 +1,8 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.mod.*
+import hu.otilsoft.moco.model.*
+import hu.otilsoft.moco.view.Conflict
+import hu.otilsoft.moco.view.InstallMod
 import javafx.application.Application
 import javafx.beans.binding.Bindings
 import javafx.beans.property.*
@@ -28,6 +30,7 @@ import javafx.util.StringConverter
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.io.path.name
 
@@ -99,6 +102,16 @@ class IndexTableCell : SimpleTableCell() {
     }
 }
 
+class LocalDateTimeCell : TableCell<FXMod, LocalDateTime>() {
+    override fun updateItem(item: LocalDateTime?, empty: Boolean) {
+        if (empty) {
+            text = null
+        } else {
+            item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss").format(it) }
+        }
+    }
+}
+
 class ConflictTableCell(private val resources: ResourceBundle): TableCell<FXMod, Pair<Boolean, Boolean>>() {
     private val hbox = HBox()
 
@@ -141,37 +154,37 @@ class MainController(private val stage: Stage) : Initializable {
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
 
-    private fun initChoiceBoxGames(games: List<Game>) {
-        choiceBoxGame.converter = object : StringConverter<Game>() {
-            override fun toString(game: Game?): String = game?.name?: ""
-            override fun fromString(string: String): Game {
+    private fun initChoiceBoxGames(games: List<FXGame>) {
+        choiceBoxGame.converter = object : StringConverter<FXGame>() {
+            override fun toString(fxGame: FXGame?): String = fxGame?.game?.name?: ""
+            override fun fromString(string: String): FXGame {
                 TODO("Not yet implemented")
             }
         }
         choiceBoxGame.onAction = EventHandler {
             initSettingsBindings()
-            val selectedGame = choiceBoxGame.selectionModel.selectedItem
-            selectedGame.initialize()
+            val selectedFxGame = choiceBoxGame.selectionModel.selectedItem
+            selectedFxGame.initialize()
 
             // TODO: load all profiles of the game
-            initChoiceBoxProfile(listOf(Profile(selectedGame)))
+            initChoiceBoxProfile(listOf(FXProfile(Profile(selectedFxGame.game))))
         }
         choiceBoxGame.items.addAll(games)
     }
 
-    private fun initChoiceBoxProfile(profiles: List<Profile>) {
-        choiceBoxProfile.converter = object : StringConverter<Profile>() {
-            override fun toString(profile: Profile?): String = profile?.name?: ""
-            override fun fromString(string: String): Profile {
+    private fun initChoiceBoxProfile(profiles: List<FXProfile>) {
+        choiceBoxProfile.converter = object : StringConverter<FXProfile>() {
+            override fun toString(fxProfile: FXProfile?): String = fxProfile?.profile?.name?: ""
+            override fun fromString(string: String): FXProfile {
                 TODO("Not yet implemented")
             }
         }
         choiceBoxProfile.onAction = EventHandler {
             tableMods.items.addAll(FXCollections.observableArrayList())
-            val selectedProfile = choiceBoxProfile.selectionModel.selectedItem
-            selectedProfile.initialize()
-            tableMods.items.addAll(selectedProfile.listMods().map { FXMod(it) })
-            tableLoadOrder.items.addAll(FXCollections.observableArrayList(selectedProfile.plugins))
+            val selectedFxProfile = choiceBoxProfile.selectionModel.selectedItem
+            selectedFxProfile.initialize()
+            tableMods.items.addAll(selectedFxProfile.fxMods)
+            tableLoadOrder.items.addAll(FXCollections.observableArrayList(selectedFxProfile.profile.plugins))
         }
         choiceBoxProfile.items.addAll(profiles)
         choiceBoxProfile.selectionModel.select(0)
@@ -188,7 +201,7 @@ class MainController(private val stage: Stage) : Initializable {
         this.resources = resources
 
         applicationSettings.load()
-        initChoiceBoxGames(applicationSettings.games.map { Game(it) })
+        initChoiceBoxGames(applicationSettings.games.map { FXGame(Game(it)) })
 
         checkBoxStartWithLast.selectedProperty().bindBidirectional(applicationSettings.autoStartWithLastGameProfileProperty)
 
@@ -225,7 +238,7 @@ class MainController(private val stage: Stage) : Initializable {
 
         val modIndexTableColumn = tableMods.columns[0] as TableColumn<FXMod, Int>
         modIndexTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Int>, ObservableValue<Int>> {
-            data -> SimpleIntegerProperty(choiceBoxProfile.selectionModel.selectedItem.getModIndex(data.value.mod)) as ObservableValue<Int>
+            data -> SimpleIntegerProperty(choiceBoxProfile.selectionModel.selectedItem.getModIndex(data.value)) as ObservableValue<Int>
         }
         val modDeployedTableColumn = tableMods.columns[1] as TableColumn<FXMod, Boolean>
         val modDeployedCellFactory: Callback<TableColumn<FXMod, Boolean>, TableCell<FXMod, Boolean>> = Callback { CheckBoxTableCell() }
@@ -236,7 +249,7 @@ class MainController(private val stage: Stage) : Initializable {
         modConflictTableColumn.cellFactory = modConflictCellFactory
         modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Pair<Boolean, Boolean>>, ObservableValue<Pair<Boolean, Boolean>>> {
                 data -> run {
-                    val modConflicts = choiceBoxProfile.selectionModel.selectedItem.conflicts[data.value.mod]!!
+                    val modConflicts = choiceBoxProfile.selectionModel.selectedItem.profile.conflicts[data.value.mod]!!
                     SimpleObjectProperty(modConflicts.winners.isNotEmpty() to modConflicts.losers.isNotEmpty())
                 }
         }
@@ -248,14 +261,14 @@ class MainController(private val stage: Stage) : Initializable {
         modVersionTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
                 data -> SimpleStringProperty(data.value.mod.version)
         }
-        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<FXMod, String>
-        modRegisteredTimeTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
-                SimpleStringProperty(it.value.mod.registrationTime.toString())
-        }
+
+        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<FXMod, LocalDateTime>
+        modRegisteredTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
+        modRegisteredTimeTableColumn.cellValueFactory = Callback { SimpleObjectProperty(it.value.mod.registrationTime) }
+
         val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<FXMod, LocalDateTime>
-        modDeployTimeTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, LocalDateTime>, ObservableValue<LocalDateTime>> {
-            data -> data.value.deployTimeProperty
-        }
+        modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
+        modDeployTimeTableColumn.cellValueFactory = Callback { it.value.deployTimeProperty }
 
         tableLoadOrder.rowFactory = Callback<TableView<Plugin>, TableRow<Plugin>> {
             TableRow<Plugin>().apply {
@@ -273,7 +286,7 @@ class MainController(private val stage: Stage) : Initializable {
             }.apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
-                onDragDropped = createModRowDragDroppedEventHandler(this, choiceBoxProfile.selectionModel.selectedItem)
+                onDragDropped = createModRowDragDroppedEventHandler(this, choiceBoxProfile.selectionModel.selectedItem.profile)
             }
         }
         tableMods.isEditable = false
@@ -302,7 +315,7 @@ class MainController(private val stage: Stage) : Initializable {
                         tableLoadOrder.items.addAll(modPlugins)
                         tableLoadOrder.refresh()
 
-                        choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
+                        choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNDEPLOY")).apply {
@@ -314,13 +327,13 @@ class MainController(private val stage: Stage) : Initializable {
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
 
-                        choiceBoxProfile.selectionModel.selectedItem.loadOrderManager.writePluginsFile(tableLoadOrder.items)
+                        choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val modConflicts = choiceBoxProfile.selectionModel.selectedItem.conflicts[tableRow.item.mod]!!
-                        ConflictView().showAndWait(stage, modConflicts)
+                        val modConflicts = choiceBoxProfile.selectionModel.selectedItem.profile.conflicts[tableRow.item.mod]!!
+                        Conflict().showAndWait(stage, modConflicts)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },
@@ -336,9 +349,9 @@ class MainController(private val stage: Stage) : Initializable {
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
 
-                        val game = choiceBoxGame.selectionModel.selectedItem
-                        game.mods.remove(mod.mod)
-                        choiceBoxProfile.selectionModel.selectedItem.reorderMods(tableMods.items.map { it.mod })
+                        val fxGame = choiceBoxGame.selectionModel.selectedItem
+                        fxGame.game.mods.remove(mod.mod)
+                        choiceBoxProfile.selectionModel.selectedItem.profile.reorderMods(tableMods.items.map { it.mod })
                     } }
                 }
             )
@@ -360,11 +373,8 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     lateinit var tableLoadOrder: TableView<Plugin>
 
-    @FXML
-    lateinit var tableMods: TableView<FXMod>
-
-    @FXML
-    lateinit var choiceBoxProfile: ChoiceBox<Profile>
+    @FXML lateinit var tableMods: TableView<FXMod>
+    @FXML lateinit var choiceBoxProfile: ChoiceBox<FXProfile>
 
     @FXML
     lateinit var textFieldMocoDataDir: TextField
@@ -381,8 +391,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     lateinit var buttonApplyGameChanges: Button
 
-    @FXML
-    lateinit var choiceBoxGame: ChoiceBox<Game>
+    @FXML lateinit var choiceBoxGame: ChoiceBox<FXGame>
 
     @FXML
     lateinit var buttonDeployAllMods: Button
@@ -394,12 +403,12 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         if (selectedFile != null) {
-            val game = choiceBoxGame.selectionModel.selectedItem
-            val mod = InstallModView().showAndWait(stage, selectedFile.toPath(), game)
-            if (mod != null) {
-                game.mods.add(mod)
-                choiceBoxProfile.selectionModel.selectedItem.addMod(mod)
-                tableMods.items.add(FXMod(mod))
+            val game = choiceBoxGame.selectionModel.selectedItem.game
+            val fxMod = InstallMod().showAndWait(stage, selectedFile.toPath(), game)
+            if (fxMod != null) {
+                game.mods.add(fxMod.mod)
+                choiceBoxProfile.selectionModel.selectedItem.addMod(fxMod)
+                tableMods.items.add(fxMod)
             }
         }
     }
@@ -431,7 +440,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyLoadOrderChanges() {
-        val selectedProfile = choiceBoxProfile.selectionModel.selectedItem
+        val selectedProfile = choiceBoxProfile.selectionModel.selectedItem.profile
         selectedProfile.plugins.clear()
         selectedProfile.plugins.addAll(tableLoadOrder.items)
         selectedProfile.writePlugins()
@@ -444,7 +453,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyGameChanges() {
-        choiceBoxGame.selectionModel.selectedItem.save()
+        choiceBoxGame.selectionModel.selectedItem.game.save()
     }
 
     @FXML
@@ -474,12 +483,27 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     fun onButtonDeployAllModsPressed() {
         val profile = choiceBoxProfile.selectionModel.selectedItem
-        profile.listMods().forEach { it.deploy() }
+        profile.fxMods.forEach {
+            it.deploy()
+            val modPlugins = it.mod.masters.map { master -> Plugin(master.name) }
+            tableLoadOrder.items.addAll(modPlugins)
+
+        }
+        tableLoadOrder.refresh()
+        choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
     }
 
     @FXML
     fun onButtonUndeployAllModsPressed() {
         val profile = choiceBoxProfile.selectionModel.selectedItem
-        profile.listMods().forEach { it.undeploy() }
+        profile.fxMods.forEach {
+            it.undeploy()
+
+            val modPlugins = it.mod.masters.map { master -> Plugin(master.name) }
+            tableLoadOrder.items.removeAll(modPlugins)
+            tableLoadOrder.refresh()
+
+            choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
+        }
     }
 }

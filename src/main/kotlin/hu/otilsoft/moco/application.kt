@@ -12,11 +12,19 @@ import java.util.*
 fun imageView(resources: ResourceBundle, id: String): ImageView = ImageView(Image(resources.getString(id)))
 
 fun Path.split(): List<String> {
+    val parts = mutableListOf<String>()
     var start = this
-    val parts = mutableListOf(start.fileName.toString())
-    while (start.parent != null) {
-        start = start.parent
-        start?.let { parts.add(0, start.toString()) }
+    while (true) {
+        val parent = start.parent
+        if (parent != null) {
+            parts.add(0, parent.relativize(start).toString())
+        } else {
+            parts.add(0, start.toString())
+        }
+        if (parent == null) {
+            break
+        }
+        start = parent
     }
     return parts
 }

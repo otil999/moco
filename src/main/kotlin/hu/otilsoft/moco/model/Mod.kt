@@ -1,9 +1,5 @@
-package hu.otilsoft.moco.mod
+package hu.otilsoft.moco.model
 
-import hu.otilsoft.moco.AbstractJsonSettings
-import hu.otilsoft.moco.Game
-import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -11,10 +7,7 @@ import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDateTime
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteIfExists
-import kotlin.io.path.deleteRecursively
+import kotlin.io.path.*
 
 open class Mod(
     game: Game,
@@ -23,13 +16,13 @@ open class Mod(
     private var pack: Path = Path.of(""),
     var contentRoot: Path = Path.of("")
 ) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
-    private val gameTargetPath = game.gameModDirProperty.value
+    private val gameTargetPath = game.gameModDir
     private val archives = mutableListOf<Path>()
 
     var content: MutableList<Path> = mutableListOf()
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
     val masters = mutableListOf<Path>()
-    var deployTime = LocalDateTime.MIN
+    var deployTime: LocalDateTime = LocalDateTime.MIN
     var registrationTime: LocalDateTime = LocalDateTime.MIN
 
     override fun save() {
@@ -109,6 +102,9 @@ open class Mod(
     open fun deploy() {
         content.forEach {
             try {
+                val contentFile = gameTargetPath.resolve(contentRoot.relativize(it))
+                contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
+
                 Files.createLink(
                     gameTargetPath.resolve(contentRoot.relativize(it)),
                     mocoModDestinationPath.resolve(it)
@@ -122,31 +118,18 @@ open class Mod(
 
     open fun undeploy() {
         content.forEach {
-            gameTargetPath
-                .resolve(contentRoot.relativize(it))
-                .deleteIfExists()
+            val path = gameTargetPath.resolve(contentRoot.relativize(it))
+            path.deleteIfExists()
+            deleteTargetDirsRecursively(path)
         }
         save()
     }
-}
 
-
-class FXMod(val mod: Mod) {
-    val deployedProperty = SimpleBooleanProperty(false)
-    val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply {
-        addListener { _, _, new ->
-            deployedProperty.value = new != LocalDateTime.MIN
-            mod.deployTime = new
+    private fun deleteTargetDirsRecursively(path: Path) {
+        val parent = path.parent
+        if (parent != gameTargetPath) {
+            parent.deleteIfExists()
+            deleteTargetDirsRecursively(parent)
         }
-    }
-
-    fun deploy() {
-        mod.deploy()
-        deployTimeProperty.value = LocalDateTime.now()
-    }
-
-    fun undeploy() {
-        mod.undeploy()
-        deployTimeProperty.value = LocalDateTime.MIN
     }
 }

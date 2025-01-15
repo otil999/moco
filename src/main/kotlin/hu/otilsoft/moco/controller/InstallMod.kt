@@ -1,14 +1,17 @@
-package hu.otilsoft.moco.mod
+package hu.otilsoft.moco.controller
 
-import hu.otilsoft.moco.*
+import hu.otilsoft.moco.Archive
+import hu.otilsoft.moco.model.Game
+import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.model.FXMod
+import hu.otilsoft.moco.model.Mod
+import hu.otilsoft.moco.split
 import javafx.application.Platform
 import javafx.concurrent.Task
 import javafx.event.EventHandler
 import javafx.fxml.FXML
-import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
 import javafx.geometry.Insets
-import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.Priority
@@ -23,41 +26,25 @@ import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.name
 
-
-class InstallModView {
-    fun showAndWait(stage: Stage, selectedFile: Path, game: Game): Mod? {
-        val archive: Archive = createArchive(selectedFile)
-        val resources = ResourceBundle.getBundle("install_mod")
-        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/install_mod.fxml"), resources)
-        val dialog = Stage()
-        val controller = InstallModController(dialog, game, archive)
-        fxmlLoader.setController(controller)
-
-        dialog.initOwner(stage)
-        dialog.scene = Scene(fxmlLoader.load())
-        dialog.onShown = OwnerCenterEventHandler()
-
-        Thread(ScanTask(archive, controller.treeView), "ScanTaskRunnerThread").start()
-
-        dialog.showAndWait()
-
-        return controller.result
-    }
-}
-
-class InstallModController(private val dialog: Stage, private val game: Game, private val archive: Archive) : Initializable {
+class InstallMod(private val dialog: Stage, private val game: Game, private val archive: Archive) : Initializable {
     private var packageRoot: Path = Path.of("")
 
-    var result: Mod? = null
+    var result: FXMod? = null
         private set
     private lateinit var textArea: TextArea
 
-    @FXML lateinit var textFieldModName: TextField
-    @FXML lateinit var textFieldModVersion: TextField
-    @FXML lateinit var treeView: TreeView<String>
-    @FXML lateinit var buttonInstall: Button
-    @FXML lateinit var buttonClose: Button
-    @FXML lateinit var checkBoxAutoClose: CheckBox
+    @FXML
+    lateinit var textFieldModName: TextField
+    @FXML
+    lateinit var textFieldModVersion: TextField
+    @FXML
+    lateinit var treeView: TreeView<String>
+    @FXML
+    lateinit var buttonInstall: Button
+    @FXML
+    lateinit var buttonClose: Button
+    @FXML
+    lateinit var checkBoxAutoClose: CheckBox
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         dialog.icons.add(imageView(resources,"WINDOW.ICON").image)
@@ -111,9 +98,11 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             }
         } }
         treeView.cellFactory = treeItemFactory
+
+        Thread(ScanTask(archive, treeView), "ScanTaskRunnerThread").start()
     }
 
-    private fun extractAndInstallPackage(game: Game, archive: Archive): Mod {
+    private fun extractAndInstallPackage(game: Game, archive: Archive): FXMod {
         val mod = Mod(game, textFieldModName.text, textFieldModVersion.text, archive.pack, contentRoot = packageRoot)
 
         Thread(
@@ -127,7 +116,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             "UnpackTaskRunnerThread"
         ).start()
 
-        return mod
+        return FXMod(mod)
     }
 
     @FXML
@@ -166,7 +155,6 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
         val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
         val rootItem = TreeItem("/")
         contentLines.forEach {
-            println(it.split())
             createTree(rootItem, it.split().toMutableList())
         }
         Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
@@ -174,10 +162,11 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
     }
 
     private fun createTree(startItem: TreeItem<String>, children: MutableList<String>) {
-        val foundItem = startItem.children.find { it.value == children.first() }
-        if (foundItem != null) {
-            children.remove(children.first())
-            return createTree(foundItem, children)
+        val firstChild = children.first()
+        val foundItem: TreeItem<String>? = startItem.children.find { it.value == firstChild }
+        foundItem?.let {
+            children.remove(firstChild)
+            return createTree(it, children)
         }
         var rootItem = startItem
         children.forEach {

@@ -1,7 +1,5 @@
-package hu.otilsoft.moco
+package hu.otilsoft.moco.model
 
-import hu.otilsoft.moco.mod.Mod
-import javafx.beans.property.SimpleObjectProperty
 import org.json.JSONObject
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -12,35 +10,27 @@ class Game(
     val name: String
 ) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
     var mods = mutableSetOf<Mod>()
+    var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
+    var gameDir = Path.of("/")
+    var gameModDir = Path.of("/")
 
-    private var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
-    private var gameDir = Path.of("/")
-    private var gameModDir = Path.of("/")
-
-    val mocoDataDirProperty = SimpleObjectProperty(mocoDataDir)
-    val gameDirProperty = SimpleObjectProperty(gameDir)
-    val gameModDirProperty = SimpleObjectProperty(gameModDir)
-
-    fun mocoGameModsDir(): Path = mocoDataDirProperty.value.resolve("mods")
-    fun mocoGameProfilesDir(): Path = mocoDataDirProperty.value.resolve("profiles")
+    fun mocoGameModsDir(): Path = mocoDataDir.resolve("mods")
+    fun mocoGameProfilesDir(): Path = mocoDataDir.resolve("profiles")
 
     override fun save() {
         saveSettings(
             JSONObject()
-                .put("gameModDir", gameModDirProperty.value)
-                .put("gameRoot", gameDirProperty.value)
-                .put("mocoDataDir", mocoDataDirProperty.value)
+                .put("gameModDir", gameModDir)
+                .put("gameRoot", gameDir)
+                .put("mocoDataDir", mocoDataDir)
         )
     }
 
     override fun load() {
         val settings = loadSettings()
         gameDir = Path.of(settings.getString("gameRoot"))
-        gameDirProperty.value = gameDir
         gameModDir = Path.of(settings.getString("gameModDir"))
-        gameModDirProperty.value = gameModDir
         mocoDataDir = Path.of(settings.getString("mocoDataDir"))
-        mocoDataDirProperty.value = mocoDataDir
     }
 
     fun initialize() {
