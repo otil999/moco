@@ -14,8 +14,4 @@ class FXGame(val game: Game) {
         gameModDirProperty.value = game.gameModDir
         mocoDataDirProperty.value = game.mocoDataDir
     }
-
-    fun save() {
-        game.save()
-    }
 }

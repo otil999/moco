@@ -2,10 +2,14 @@ package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.view.Conflict
+import hu.otilsoft.moco.view.ExceptionDialog
 import hu.otilsoft.moco.view.InstallMod
 import javafx.application.Application
 import javafx.beans.binding.Bindings
-import javafx.beans.property.*
+import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
+import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.event.EventHandler
@@ -15,18 +19,24 @@ import javafx.fxml.Initializable
 import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
+import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
+import javafx.scene.layout.GridPane
 import javafx.scene.layout.HBox
+import javafx.scene.layout.Priority
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.StringConverter
+import java.io.FileNotFoundException
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
@@ -164,10 +174,14 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxGame.onAction = EventHandler {
             initSettingsBindings()
             val selectedFxGame = choiceBoxGame.selectionModel.selectedItem
-            selectedFxGame.initialize()
+            try {
+                selectedFxGame.initialize()
 
-            // TODO: load all profiles of the game
-            initChoiceBoxProfile(listOf(FXProfile(Profile(selectedFxGame.game))))
+                // TODO: load all profiles of the game
+                initChoiceBoxProfile(listOf(FXProfile(Profile(selectedFxGame.game))))
+            } catch (ex: Exception) {
+                ExceptionDialog().showAndWait(stage, ex)
+            }
         }
         choiceBoxGame.items.addAll(games)
     }
