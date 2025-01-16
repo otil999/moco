@@ -389,6 +389,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML lateinit var tableMods: TableView<FXMod>
     @FXML lateinit var choiceBoxProfile: ChoiceBox<FXProfile>
+    @FXML lateinit var checkBoxUseHardLinks: CheckBox
 
     @FXML
     lateinit var textFieldMocoDataDir: TextField

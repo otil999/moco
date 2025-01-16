@@ -13,6 +13,7 @@ class Game(
     var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
     var gameDir = Path.of("/")
     var gameModDir = Path.of("/")
+    var useHardLinks = true
 
     fun mocoGameModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoGameProfilesDir(): Path = mocoDataDir.resolve("profiles")
@@ -23,6 +24,7 @@ class Game(
                 .put("gameModDir", gameModDir)
                 .put("gameRoot", gameDir)
                 .put("mocoDataDir", mocoDataDir)
+                .put("useHardLinks", useHardLinks)
         )
     }
 
@@ -31,6 +33,7 @@ class Game(
         gameDir = Path.of(settings.getString("gameRoot"))
         gameModDir = Path.of(settings.getString("gameModDir"))
         mocoDataDir = Path.of(settings.getString("mocoDataDir"))
+        useHardLinks = settings.getBoolean("useHardLinks")
     }
 
     fun initialize() {

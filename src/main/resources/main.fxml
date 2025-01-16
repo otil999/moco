@@ -108,6 +108,7 @@
                             <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                             <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                               <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                              <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
                           </rowConstraints>
                            <children>
                               <Label text="%LABEL.MOCO_DATA_DIR" />
@@ -119,6 +120,7 @@
                               <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="2" />
                               <TextField fx:id="textFieldGamePluginsDir" disable="true" editable="false" GridPane.columnIndex="1" GridPane.rowIndex="2" />
                               <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                              <CheckBox fx:id="checkBoxUseHardLinks" mnemonicParsing="false" text="%CHECKBOX.USE_HARDLINKS" GridPane.columnSpan="2147483647" GridPane.rowIndex="3" />
                            </children>
                            <VBox.margin>
                               <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

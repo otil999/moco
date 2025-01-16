@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 import kotlin.io.path.*
 
 open class Mod(
-    game: Game,
+    val game: Game,
     var name: String,
     var version: String = "1.0",
     private var pack: Path = Path.of(""),
@@ -105,10 +105,14 @@ open class Mod(
                 val contentFile = gameTargetPath.resolve(contentRoot.relativize(it))
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
-                Files.createLink(
-                    gameTargetPath.resolve(contentRoot.relativize(it)),
-                    mocoModDestinationPath.resolve(it)
-                )
+                if (game.useHardLinks) {
+                    Files.createLink(
+                        gameTargetPath.resolve(contentRoot.relativize(it)),
+                        mocoModDestinationPath.resolve(it)
+                    )
+                } else {
+                    Files.copy(mocoModDestinationPath.resolve(it), gameTargetPath.resolve(contentRoot.relativize(it)))
+                }
             } catch (ex: IOException) {
                 println("Link already exists: $it.")
             }
@@ -128,7 +132,9 @@ open class Mod(
     private fun deleteTargetDirsRecursively(path: Path) {
         val parent = path.parent
         if (parent != gameTargetPath) {
-            parent.deleteIfExists()
+            try {
+                parent.deleteIfExists()
+            } catch (_: IOException) {}
             deleteTargetDirsRecursively(parent)
         }
     }
