@@ -19,24 +19,18 @@ import javafx.fxml.Initializable
 import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
-import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
-import javafx.scene.layout.GridPane
 import javafx.scene.layout.HBox
-import javafx.scene.layout.Priority
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.StringConverter
-import java.io.FileNotFoundException
-import java.io.PrintWriter
-import java.io.StringWriter
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
@@ -205,10 +199,11 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun initSettingsBindings() {
-        val game = choiceBoxGame.selectionModel.selectedItem
-        textFieldMocoDataDir.textProperty().bindBidirectional(game.mocoDataDirProperty, PathConverter())
-        textFieldGameDir.textProperty().bindBidirectional(game.gameDirProperty, PathConverter())
-        textFieldGamePluginsDir.textProperty().bindBidirectional(game.gameModDirProperty, PathConverter())
+        val fxGame = choiceBoxGame.selectionModel.selectedItem
+        textFieldMocoDataDir.textProperty().bindBidirectional(fxGame.mocoDataDirProperty, PathConverter())
+        textFieldGameDir.textProperty().bindBidirectional(fxGame.gameDirProperty, PathConverter())
+        textFieldGamePluginsDir.textProperty().bindBidirectional(fxGame.gameModDirProperty, PathConverter())
+        checkBoxUseHardLinks.selectedProperty().bindBidirectional(fxGame.useHardLinksProperty)
     }
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
@@ -468,7 +463,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyGameChanges() {
-        choiceBoxGame.selectionModel.selectedItem.game.save()
+        choiceBoxGame.selectionModel.selectedItem.save()
     }
 
     @FXML
