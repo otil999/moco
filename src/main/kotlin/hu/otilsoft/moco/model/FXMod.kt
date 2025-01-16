@@ -11,6 +11,7 @@ class FXMod(val mod: Mod) {
         addListener { _, _, new ->
             deployedProperty.value = new != LocalDateTime.MIN
             mod.deployTime = new
+            mod.save()
         }
     }
 
