@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.defaultPath
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -16,7 +17,7 @@ open class Mod(
     private var pack: Path = Path.of(""),
     var contentRoot: Path = Path.of("")
 ) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
-    private val gameTargetPath = game.gameModDir
+    private val gameTargetPath = Path.of(game.gameSettings.gameModDir)
     private val archives = mutableListOf<Path>()
 
     var content: MutableList<Path> = mutableListOf()
@@ -76,11 +77,11 @@ open class Mod(
 
     // TODO: Copy mod content from a folder
     fun copy(printStream: PrintStream = System.out) {
-//        Files.walk(pack).forEach { source -> run {
-//            printStream.print(source)
-//            Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
-//            printStream.println("...done")
-//        } }
+        Files.walk(pack).forEach { source -> run {
+            printStream.print(source)
+            Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
+            printStream.println("...done")
+        } }
     }
 
     @OptIn(ExperimentalPathApi::class)
@@ -105,7 +106,7 @@ open class Mod(
                 val contentFile = gameTargetPath.resolve(contentRoot.relativize(it))
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
-                if (game.useHardLinks) {
+                if (game.gameSettings.useHardLinks) {
                     Files.createLink(
                         gameTargetPath.resolve(contentRoot.relativize(it)),
                         mocoModDestinationPath.resolve(it)

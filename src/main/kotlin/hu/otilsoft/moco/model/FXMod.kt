@@ -15,6 +15,10 @@ class FXMod(val mod: Mod) {
         }
     }
 
+    fun initialize() {
+        deployTimeProperty.value = mod.deployTime
+    }
+
     fun deploy() {
         mod.deploy()
         deployTimeProperty.value = LocalDateTime.now()

@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.defaultPath
 import javafx.beans.property.SimpleBooleanProperty
 import kotlinx.serialization.Serializable
 import org.json.JSONArray
@@ -63,7 +64,7 @@ class ApplicationSettings: AbstractJsonSettings(Path.of(System.getenv("APPDATA")
 @Serializable
 data class GameSettings(
     var mocoDataDir: String = Path.of(System.getenv("LOCALAPPDATA"), "moco").toString(),
-    var gameDir: String = Path.of("/").toString(),
-    var gameModDir: String = Path.of("/").toString(),
+    var gameDir: String = defaultPath.toString(),
+    var gameModDir: String = defaultPath.toString(),
     var useHardLinks: Boolean = true
 )

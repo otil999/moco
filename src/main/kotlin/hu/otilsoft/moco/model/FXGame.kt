@@ -1,28 +1,28 @@
 package hu.otilsoft.moco.model
 
 import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
 
 
 class FXGame(val game: Game) {
-    val mocoDataDirProperty = SimpleObjectProperty(game.mocoDataDir).apply { addListener { _, _, new -> game.mocoDataDir = new } }
-    val gameDirProperty = SimpleObjectProperty(game.gameDir).apply { addListener { _, _, new -> game.gameDir = new } }
-    val gameModDirProperty = SimpleObjectProperty(game.gameModDir).apply { addListener { _, _, new -> game.gameModDir = new } }
-    val useHardLinksProperty = SimpleBooleanProperty().apply { addListener { _, _, new -> game.useHardLinks = new }   }
+    val mocoDataDirProperty = SimpleStringProperty(game.gameSettings.mocoDataDir).apply { addListener { _, _, new -> game.gameSettings.mocoDataDir = new } }
+    val gameDirProperty = SimpleStringProperty(game.gameSettings.gameDir).apply { addListener { _, _, new -> game.gameSettings.gameDir = new } }
+    val gameModDirProperty = SimpleStringProperty(game.gameSettings.gameModDir).apply { addListener { _, _, new -> game.gameSettings.gameModDir = new } }
+    val useHardLinksProperty = SimpleBooleanProperty().apply { addListener { _, _, new -> game.gameSettings.useHardLinks = new }   }
 
     fun initialize() {
         game.initialize()
-        gameDirProperty.value = game.gameDir
-        gameModDirProperty.value = game.gameModDir
-        mocoDataDirProperty.value = game.mocoDataDir
-        useHardLinksProperty.value = game.useHardLinks
+        gameDirProperty.value = game.gameSettings.gameDir
+        gameModDirProperty.value = game.gameSettings.gameModDir
+        mocoDataDirProperty.value = game.gameSettings.mocoDataDir
+        useHardLinksProperty.value = game.gameSettings.useHardLinks
     }
 
     fun save() {
-        game.mocoDataDir = mocoDataDirProperty.value
-        game.gameDir = gameDirProperty.value
-        game.gameModDir = gameModDirProperty.value
-        game.useHardLinks = useHardLinksProperty.value
+        game.gameSettings.mocoDataDir = mocoDataDirProperty.value
+        game.gameSettings.gameDir = gameDirProperty.value
+        game.gameSettings.gameModDir = gameModDirProperty.value
+        game.gameSettings.useHardLinks = useHardLinksProperty.value
         game.save()
     }
 }

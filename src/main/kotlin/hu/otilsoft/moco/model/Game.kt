@@ -1,7 +1,11 @@
 package hu.otilsoft.moco.model
 
-import kotlinx.serialization.json.Json
-import org.json.JSONObject
+import hu.otilsoft.moco.json
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -10,33 +14,20 @@ import kotlin.io.path.nameWithoutExtension
 class Game(
     val name: String
 ) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
-    private val defaultPath = Path.of("/")
+    var gameSettings = GameSettings()
     var mods = mutableSetOf<Mod>()
-    var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
-    var gameDir = defaultPath
-    var gameModDir = defaultPath
-    var useHardLinks = true
 
-    fun mocoGameModsDir(): Path = mocoDataDir.resolve("mods")
-    fun mocoGameProfilesDir(): Path = mocoDataDir.resolve("profiles")
+    fun mocoGameModsDir(): Path = Path.of(gameSettings.mocoDataDir).resolve("mods")
+    fun mocoGameProfilesDir(): Path = Path.of(gameSettings.mocoDataDir).resolve("profiles")
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun save() {
-        saveSettings(
-            JSONObject()
-                .put("gameModDir", gameModDir)
-                .put("gameRoot", gameDir)
-                .put("mocoDataDir", mocoDataDir)
-                .put("useHardLinks", useHardLinks)
-        )
-        println(Json.encodeToString(GameSettings()))
+        json.encodeToStream(gameSettings, FileOutputStream(super.settingsFile))
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun load() {
-        val settings = loadSettings()
-        try { gameDir = Path.of(settings.getString("gameRoot")) } catch (_: Exception) {}
-        try { gameModDir = Path.of(settings.getString("gameModDir")) } catch (_: Exception) {}
-        try { mocoDataDir = Path.of(settings.getString("mocoDataDir")) } catch (_: Exception) {}
-        try { useHardLinks = settings.getBoolean("useHardLinks") } catch (_: Exception) {}
+        gameSettings = json.decodeFromStream(FileInputStream(super.settingsFile))
     }
 
     fun initialize() {

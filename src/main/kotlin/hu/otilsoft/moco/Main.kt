@@ -200,9 +200,9 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun initSettingsBindings() {
         val fxGame = choiceBoxGame.selectionModel.selectedItem
-        textFieldMocoDataDir.textProperty().bindBidirectional(fxGame.mocoDataDirProperty, PathConverter())
-        textFieldGameDir.textProperty().bindBidirectional(fxGame.gameDirProperty, PathConverter())
-        textFieldGamePluginsDir.textProperty().bindBidirectional(fxGame.gameModDirProperty, PathConverter())
+        textFieldMocoDataDir.textProperty().bindBidirectional(fxGame.mocoDataDirProperty)
+        textFieldGameDir.textProperty().bindBidirectional(fxGame.gameDirProperty)
+        textFieldGamePluginsDir.textProperty().bindBidirectional(fxGame.gameModDirProperty)
         checkBoxUseHardLinks.selectedProperty().bindBidirectional(fxGame.useHardLinksProperty)
     }
 
@@ -224,6 +224,9 @@ class MainController(private val stage: Stage) : Initializable {
         stage.title = resources.getString("WINDOW.MAIN.TITLE")
         stage.width = 1024.0
         stage.height = 768.0
+
+        buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
+        buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
 
         val enabledTableColumn = tableLoadOrder.columns[0] as TableColumn<Plugin, Boolean>
         val checkBoxCellFactory: Callback<TableColumn<Plugin, Boolean>, TableCell<Plugin, Boolean>> = Callback { CheckBoxTableCell() }
@@ -409,6 +412,9 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     lateinit var buttonUndeployAllMods: Button
 
+    @FXML lateinit var buttonGameAdd: Button
+    @FXML lateinit var buttonGameSettings: Button
+
     @FXML
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
@@ -484,10 +490,10 @@ class MainController(private val stage: Stage) : Initializable {
         chooseDirectory(game.gameModDirProperty)
     }
 
-    private fun chooseDirectory(property: SimpleObjectProperty<Path>) {
+    private fun chooseDirectory(property: SimpleStringProperty) {
         directoryChooser.initialDirectory = Path.of(System.getenv("USERPROFILE")).toFile()
         directoryChooser.title = resources.getString("WINDOW.DIRECTORY_CHOOSER.TITLE")
-        directoryChooser.showDialog(stage.owner)?.let { property.value = it.toPath() }
+        directoryChooser.showDialog(stage.owner)?.let { property.value = it.toString() }
     }
 
     @FXML

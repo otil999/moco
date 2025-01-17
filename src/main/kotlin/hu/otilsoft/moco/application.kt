@@ -6,8 +6,12 @@ import javafx.scene.image.Image
 import javafx.scene.image.ImageView
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
+import kotlinx.serialization.json.Json
 import java.nio.file.Path
 import java.util.*
+
+val defaultPath = Path.of("/")
+val json = Json() { encodeDefaults = true; prettyPrint = true }
 
 fun imageView(resources: ResourceBundle, id: String): ImageView = ImageView(Image(resources.getString(id)))
 

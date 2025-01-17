@@ -7,6 +7,7 @@ class FXProfile(val profile: Profile) {
     fun initialize() {
         profile.initialize()
         fxMods = profile.listMods().map { FXMod(it) }.toMutableList()
+        fxMods.forEach { it.initialize() }
     }
 
     fun getModIndex(fxMod: FXMod) = fxMods.indexOf(fxMod)

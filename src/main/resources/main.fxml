@@ -53,6 +53,16 @@
 
 <VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
   <children>
+      <ToolBar prefHeight="40.0" prefWidth="200.0">
+         <items>
+            <Label text="%LABEL.SELECT_GAME" />
+            <ChoiceBox fx:id="choiceBoxGame1" prefWidth="150.0" />
+            <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" mnemonicParsing="false" />
+            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" mnemonicParsing="false" />
+            <Label text="%LABEL.SELECT_PROFILE" />
+            <ChoiceBox fx:id="choiceBoxProfile1" prefWidth="150.0" />
+         </items>
+      </ToolBar>
       <TabPane maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
         <tabs>
             <Tab closable="false" text="%LABEL.SETTINGS">
