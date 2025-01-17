@@ -1,6 +1,7 @@
 package hu.otilsoft.moco.model
 
 import javafx.beans.property.SimpleBooleanProperty
+import kotlinx.serialization.Serializable
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -8,10 +9,12 @@ import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Path
 
+
 interface JsonSettings {
     fun save()
     fun load()
 }
+
 
 abstract class AbstractJsonSettings(protected val settingsFile: File) : JsonSettings {
     protected fun saveSettings(settings: JSONObject) {
@@ -55,3 +58,12 @@ class ApplicationSettings: AbstractJsonSettings(Path.of(System.getenv("APPDATA")
         games = jsonObject.getJSONArray("games").map { it as String }.toMutableSet()
     }
 }
+
+
+@Serializable
+data class GameSettings(
+    var mocoDataDir: String = Path.of(System.getenv("LOCALAPPDATA"), "moco").toString(),
+    var gameDir: String = Path.of("/").toString(),
+    var gameModDir: String = Path.of("/").toString(),
+    var useHardLinks: Boolean = true
+)

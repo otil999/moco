@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.model
 
+import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -9,10 +10,11 @@ import kotlin.io.path.nameWithoutExtension
 class Game(
     val name: String
 ) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
+    private val defaultPath = Path.of("/")
     var mods = mutableSetOf<Mod>()
     var mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco")
-    var gameDir = Path.of("/")
-    var gameModDir = Path.of("/")
+    var gameDir = defaultPath
+    var gameModDir = defaultPath
     var useHardLinks = true
 
     fun mocoGameModsDir(): Path = mocoDataDir.resolve("mods")
@@ -26,14 +28,15 @@ class Game(
                 .put("mocoDataDir", mocoDataDir)
                 .put("useHardLinks", useHardLinks)
         )
+        println(Json.encodeToString(GameSettings()))
     }
 
     override fun load() {
         val settings = loadSettings()
-        gameDir = Path.of(settings.getString("gameRoot"))
-        gameModDir = Path.of(settings.getString("gameModDir"))
-        mocoDataDir = Path.of(settings.getString("mocoDataDir"))
-        useHardLinks = settings.getBoolean("useHardLinks")
+        try { gameDir = Path.of(settings.getString("gameRoot")) } catch (_: Exception) {}
+        try { gameModDir = Path.of(settings.getString("gameModDir")) } catch (_: Exception) {}
+        try { mocoDataDir = Path.of(settings.getString("mocoDataDir")) } catch (_: Exception) {}
+        try { useHardLinks = settings.getBoolean("useHardLinks") } catch (_: Exception) {}
     }
 
     fun initialize() {
