@@ -1,8 +1,13 @@
 package hu.otilsoft.moco.model
 
-import hu.otilsoft.moco.defaultPath
+import hu.otilsoft.moco.json
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
@@ -12,55 +17,58 @@ import kotlin.io.path.*
 
 open class Mod(
     val game: Game,
-    var name: String,
-    var version: String = "1.0",
+    name: String,
+    version: String = "1.0",
     private var pack: Path = Path.of(""),
     var contentRoot: Path = Path.of("")
 ) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
-    private val gameTargetPath = Path.of(game.gameSettings.gameModDir)
-    private val archives = mutableListOf<Path>()
-
-    var content: MutableList<Path> = mutableListOf()
+    private val gameTargetPath = Path.of(game.settings.gameModDir)
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
-    val masters = mutableListOf<Path>()
-    var deployTime: LocalDateTime = LocalDateTime.MIN
-    var registrationTime: LocalDateTime = LocalDateTime.MIN
+//    private val archives = mutableListOf<Path>()
 
+    var settings = ModSettings(name = name, version = version)
+
+//    var content: MutableList<Path> = mutableListOf()
+//    val masters = mutableListOf<Path>()
+//    var deployTime: LocalDateTime = LocalDateTime.MIN
+//    var registrationTime: LocalDateTime = LocalDateTime.MIN
+
+    @OptIn(ExperimentalSerializationApi::class)
     override fun save() {
-        saveSettings(JSONObject()
-            .put("name", name)
-            .put("origin", pack)
-            .put("version", version)
-            .put("root", contentRoot.toString())
-            .put("files", JSONArray().putAll(content))
-            .put("masters", JSONArray().putAll(masters))
-            .put("archives", JSONArray().putAll(archives))
-            .put("registrationTime", registrationTime.toString())
-            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
-        )
+        json.encodeToStream(settings, FileOutputStream(settingsFile))
+//        saveSettings(JSONObject()
+//            .put("name", name)
+//            .put("origin", pack)
+//            .put("version", version)
+//            .put("root", contentRoot.toString())
+//            .put("files", JSONArray().putAll(content))
+//            .put("masters", JSONArray().putAll(masters))
+//            .put("archives", JSONArray().putAll(archives))
+//            .put("registrationTime", registrationTime.toString())
+//            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
+//        )
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun load() {
-        val modJson = loadSettings()
-        pack = Path.of(modJson.getString("origin"))
-        name = modJson.getString("name")
-        version = modJson.getString("version")
-        content = modJson.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList()
-        contentRoot = Path.of(modJson.getString("root"))
-        registrationTime = LocalDateTime.parse(modJson.getString("registrationTime"))
-        val rawDeployTime = modJson.getString("deployTime")
-        deployTime = if (rawDeployTime.isEmpty()) LocalDateTime.MIN else LocalDateTime.parse(rawDeployTime)
-
-        findMasters()
-        findArchives()
+        settings = json.decodeFromStream(FileInputStream(settingsFile))
+//        val modJson = loadSettings()
+//        pack = Path.of(modJson.getString("origin"))
+//        name = modJson.getString("name")
+//        version = modJson.getString("version")
+//        content = modJson.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList()
+//        contentRoot = Path.of(modJson.getString("root"))
+//        registrationTime = LocalDateTime.parse(modJson.getString("registrationTime"))
+//        val rawDeployTime = modJson.getString("deployTime")
+//        deployTime = if (rawDeployTime.isEmpty()) LocalDateTime.MIN else LocalDateTime.parse(rawDeployTime)
     }
 
     private fun findMasters() {
-        masters.addAll(content.filter { it.toString().endsWith("esm") })
+        settings.masters.addAll(settings.files.filter { it.endsWith("esm") })
     }
 
     private fun findArchives() {
-        archives.addAll(content.filter { it.toString().endsWith("ba2") })
+        settings.archives.addAll(settings.files.filter { it.endsWith("ba2") })
     }
 
     fun unpack(command: Array<String>, printStream: PrintStream = System.out) {
@@ -72,7 +80,7 @@ open class Mod(
                 printStream.println(line)
             }
         }
-        registrationTime = LocalDateTime.now()
+        settings.registrationTime = LocalDateTime.now().toString()
     }
 
     // TODO: Copy mod content from a folder
@@ -94,19 +102,21 @@ open class Mod(
     fun buildContent() {
         mocoModDestinationPath.toFile().walk().filter { f -> f.isFile }.forEach { f ->
             val modFile = mocoModDestinationPath.relativize(f.toPath())
-            content.add(modFile)
+            settings.files.add(modFile.toString())
         }
         findMasters()
         findArchives()
     }
 
     open fun deploy() {
-        content.forEach {
+        settings.files
+            .map { Path.of(it) }
+            .forEach {
             try {
                 val contentFile = gameTargetPath.resolve(contentRoot.relativize(it))
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
-                if (game.gameSettings.useHardLinks) {
+                if (game.settings.useHardLinks) {
                     Files.createLink(
                         gameTargetPath.resolve(contentRoot.relativize(it)),
                         mocoModDestinationPath.resolve(it)
@@ -122,8 +132,8 @@ open class Mod(
     }
 
     open fun undeploy() {
-        content.forEach {
-            val path = gameTargetPath.resolve(contentRoot.relativize(it))
+        settings.files.forEach {
+            val path = gameTargetPath.resolve(contentRoot.relativize(Path.of(it)))
             path.deleteIfExists()
             deleteTargetDirsRecursively(path)
         }

@@ -14,20 +14,20 @@ import kotlin.io.path.nameWithoutExtension
 class Game(
     val name: String
 ) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
-    var gameSettings = GameSettings()
+    var settings = GameSettings()
     var mods = mutableSetOf<Mod>()
 
-    fun mocoGameModsDir(): Path = Path.of(gameSettings.mocoDataDir).resolve("mods")
-    fun mocoGameProfilesDir(): Path = Path.of(gameSettings.mocoDataDir).resolve("profiles")
+    fun mocoGameModsDir(): Path = Path.of(settings.mocoDataDir).resolve("mods")
+    fun mocoGameProfilesDir(): Path = Path.of(settings.mocoDataDir).resolve("profiles")
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun save() {
-        json.encodeToStream(gameSettings, FileOutputStream(super.settingsFile))
+        json.encodeToStream(settings, FileOutputStream(settingsFile))
     }
 
     @OptIn(ExperimentalSerializationApi::class)
     override fun load() {
-        gameSettings = json.decodeFromStream(FileInputStream(super.settingsFile))
+        settings = json.decodeFromStream(FileInputStream(settingsFile))
     }
 
     fun initialize() {

@@ -26,9 +26,9 @@ class Conflict(private val dialog: Stage, private val modConflict: Conflict) : I
         buttonClose.graphic = imageView(resources,"ICON.TRUE")
 
         modConflict.winners
-            .forEach { listViewWinners.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
+            .forEach { listViewWinners.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.settings.name }}]") }
         modConflict.losers
-            .forEach { listViewLosers.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
+            .forEach { listViewLosers.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.settings.name }}]") }
         modConflict.noConflicts
             .forEach { listViewNoConflicts.items.add(it.toString()) }
 

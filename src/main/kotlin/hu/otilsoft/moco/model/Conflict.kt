@@ -1,12 +1,10 @@
 package hu.otilsoft.moco.model
 
-import java.nio.file.Path
-
 
 class Conflict(private val mod: Mod) {
-    val winners = mutableMapOf<Path, MutableSet<Mod>>()
-    val losers = mutableMapOf<Path, MutableSet<Mod>>()
-    val noConflicts = mutableSetOf<Path>()
+    val winners = mutableMapOf<String, MutableSet<Mod>>()
+    val losers = mutableMapOf<String, MutableSet<Mod>>()
+    val noConflicts = mutableSetOf<String>()
 
     fun findConflicts(mods: List<Mod>) {
         populateWinnersLosers(mods)
@@ -22,8 +20,8 @@ class Conflict(private val mod: Mod) {
                 continue
             }
             val otherMod = mods[index]
-            for (path in otherMod.content) {
-                if (mod.content.contains(path)) {
+            for (path in otherMod.settings.files) {
+                if (mod.settings.files.contains(path)) {
                     if (myIndex > index) {
                         addPathToWinners(path, mod)
                     } else {
@@ -34,14 +32,14 @@ class Conflict(private val mod: Mod) {
         }
     }
 
-    private fun addPathToWinners(path: Path, mod: Mod) {
+    private fun addPathToWinners(path: String, mod: Mod) {
         if (winners[path] == null) {
             winners[path] = mutableSetOf()
         }
         winners[path]!!.add(mod)
     }
 
-    private fun addPathToLosers(path: Path, mod: Mod) {
+    private fun addPathToLosers(path: String, mod: Mod) {
         if (losers[path] == null) {
             losers[path] = mutableSetOf()
         }
@@ -51,7 +49,7 @@ class Conflict(private val mod: Mod) {
     private fun populateNoConflicts() {
         noConflicts.clear()
 
-        val content = mod.content.toMutableSet()
+        val content = mod.settings.files.toMutableSet()
         content.removeAll(winners.keys)
         content.removeAll(losers.keys)
         noConflicts.addAll(content)

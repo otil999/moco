@@ -31,6 +31,11 @@ import javafx.stage.FileChooser
 import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.StringConverter
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
@@ -153,7 +158,8 @@ class PathConverter : StringConverter<Path>() {
 }
 
 class MainController(private val stage: Stage) : Initializable {
-    private val applicationSettings = ApplicationSettings()
+    private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco.json").toFile()
+    private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
@@ -206,10 +212,11 @@ class MainController(private val stage: Stage) : Initializable {
         checkBoxUseHardLinks.selectedProperty().bindBidirectional(fxGame.useHardLinksProperty)
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         this.resources = resources
 
-        applicationSettings.load()
+        applicationSettings = json.decodeFromStream(FileInputStream(applicationSettingsFile))
         initChoiceBoxGames(applicationSettings.games.map { FXGame(Game(it)) })
 
         checkBoxStartWithLast.selectedProperty().bindBidirectional(applicationSettings.autoStartWithLastGameProfileProperty)
@@ -267,16 +274,16 @@ class MainController(private val stage: Stage) : Initializable {
         }
         val modNameTableColumn = tableMods.columns[3] as TableColumn<FXMod, String>
         modNameTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.mod.name)
+                data -> SimpleStringProperty(data.value.mod.settings.name)
         }
         val modVersionTableColumn = tableMods.columns[4] as TableColumn<FXMod, String>
         modVersionTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.mod.version)
+                data -> SimpleStringProperty(data.value.mod.settings.version)
         }
 
         val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<FXMod, LocalDateTime>
         modRegisteredTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modRegisteredTimeTableColumn.cellValueFactory = Callback { SimpleObjectProperty(it.value.mod.registrationTime) }
+        modRegisteredTimeTableColumn.cellValueFactory = Callback { SimpleObjectProperty(LocalDateTime.parse(it.value.mod.settings.registrationTime)) }
 
         val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<FXMod, LocalDateTime>
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
@@ -323,7 +330,7 @@ class MainController(private val stage: Stage) : Initializable {
                         val mod = tableRow.item
                         mod.deploy()
 
-                        val modPlugins = mod.mod.masters.map { Plugin(it.name) }
+                        val modPlugins = mod.mod.settings.masters.map { Plugin(it) }
                         tableLoadOrder.items.addAll(modPlugins)
                         tableLoadOrder.refresh()
 
@@ -335,7 +342,7 @@ class MainController(private val stage: Stage) : Initializable {
                         val mod = tableRow.item
                         mod.undeploy()
 
-                        val modPlugins = mod.mod.masters.map { Plugin(it.name) }
+                        val modPlugins = mod.mod.settings.masters.map { Plugin(it) }
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
 
@@ -357,7 +364,7 @@ class MainController(private val stage: Stage) : Initializable {
                         tableRow.tableView.items.remove(mod)
                         tableRow.tableView.refresh()
 
-                        val modPlugins = mod.mod.masters.map { Plugin(it.name) }
+                        val modPlugins = mod.mod.settings.masters.map { Plugin(it) }
                         tableLoadOrder.items.removeAll(modPlugins)
                         tableLoadOrder.refresh()
 
@@ -462,9 +469,10 @@ class MainController(private val stage: Stage) : Initializable {
         selectedProfile.writePlugins()
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     @FXML
     fun onApplySettingsChanges() {
-        applicationSettings.save()
+        json.encodeToStream(applicationSettings, FileOutputStream(applicationSettingsFile))
     }
 
     @FXML
@@ -501,7 +509,7 @@ class MainController(private val stage: Stage) : Initializable {
         val profile = choiceBoxProfile.selectionModel.selectedItem
         profile.fxMods.forEach {
             it.deploy()
-            val modPlugins = it.mod.masters.map { master -> Plugin(master.name) }
+            val modPlugins = it.mod.settings.masters.map { master -> Plugin(master) }
             tableLoadOrder.items.addAll(modPlugins)
 
         }
@@ -515,7 +523,7 @@ class MainController(private val stage: Stage) : Initializable {
         profile.fxMods.forEach {
             it.undeploy()
 
-            val modPlugins = it.mod.masters.map { master -> Plugin(master.name) }
+            val modPlugins = it.mod.settings.masters.map { master -> Plugin(master) }
             tableLoadOrder.items.removeAll(modPlugins)
             tableLoadOrder.refresh()
 

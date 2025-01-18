@@ -2,8 +2,14 @@ package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.LoadOrderManager
 import hu.otilsoft.moco.Plugin
+import hu.otilsoft.moco.json
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 
 const val DEFAULT_PROFILE = "Default"
@@ -13,7 +19,8 @@ class Profile(
     private val game: Game,
     val name: String = DEFAULT_PROFILE
 ) : AbstractJsonSettings(game.mocoGameProfilesDir().resolve("$name.json").toFile()) {
-    private var mods: MutableList<Mod> = mutableListOf()
+    var settings = ProfileSettings()
+    var mods: MutableList<Mod> = mutableListOf()
     var conflicts: MutableMap<Mod, Conflict> = mutableMapOf()
 
     val loadOrderManager = LoadOrderManager(game)
@@ -37,16 +44,17 @@ class Profile(
         conflicts[mod] = Conflict(mod).also { it.findConflicts(mods) }
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     override fun load() {
-        val modNames = loadSettings().getJSONArray("mods").map { it as String }.toMutableList()
-        mods.addAll(modNames.map { name -> game.mods.first { it.name == name } })
+        settings = json.decodeFromStream(FileInputStream(settingsFile))
+        mods.addAll(settings.mods.map { name -> game.mods.first { it.settings.name == name } })
         mods.forEach { createConflicts(it) }
     }
 
+
+    @OptIn(ExperimentalSerializationApi::class)
     override fun save() {
-        val modsJsonArray = JSONArray()
-        mods.forEach { modsJsonArray.put(it.name) }
-        saveSettings(JSONObject().put("mods", modsJsonArray))
+        json.encodeToStream(settings, FileOutputStream(settingsFile))
     }
 
     fun reorderMods(mods: List<Mod>) {
