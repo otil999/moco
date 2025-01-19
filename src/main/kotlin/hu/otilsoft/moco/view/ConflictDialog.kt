@@ -8,7 +8,7 @@ import javafx.stage.Stage
 import java.util.*
 import hu.otilsoft.moco.model.Conflict as ModConflict
 
-class Conflict {
+class ConflictDialog {
     fun showAndWait(stage: Stage, conflict: ModConflict) {
         val resources = ResourceBundle.getBundle("conflicts")
         val dialog = Stage()

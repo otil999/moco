@@ -7,6 +7,7 @@ import javafx.fxml.Initializable
 import javafx.scene.control.Button
 import javafx.scene.control.ListView
 import javafx.scene.control.TitledPane
+import javafx.stage.Modality
 import javafx.stage.Stage
 import java.net.URL
 import java.util.*
@@ -23,6 +24,7 @@ class Conflict(private val dialog: Stage, private val modConflict: Conflict) : I
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         dialog.icons.add(imageView(resources,"WINDOW.ICON").image)
         dialog.title = resources.getString("WINDOW.TITLE")
+        dialog.initModality(Modality.WINDOW_MODAL)
         buttonClose.graphic = imageView(resources,"ICON.TRUE")
 
         modConflict.winners

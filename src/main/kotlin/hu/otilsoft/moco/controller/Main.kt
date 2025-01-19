@@ -1,10 +1,13 @@
-package hu.otilsoft.moco
+package hu.otilsoft.moco.controller
 
+import hu.otilsoft.moco.Plugin
+import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.json
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.view.Conflict
+import hu.otilsoft.moco.view.ConflictDialog
 import hu.otilsoft.moco.view.ExceptionDialog
+import hu.otilsoft.moco.view.GameSettingsDialog
 import hu.otilsoft.moco.view.InstallMod
-import javafx.application.Application
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleIntegerProperty
@@ -14,10 +17,8 @@ import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.event.EventHandler
 import javafx.fxml.FXML
-import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
 import javafx.geometry.Pos
-import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
@@ -35,30 +36,14 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
-import kotlin.io.path.name
 
-
-class ModCoordinatorApplication : Application() {
-    override fun start(primaryStage: Stage) {
-        MainView(primaryStage)
-    }
-}
-
-class MainView(stage: Stage) {
-    init {
-        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/main.fxml"), ResourceBundle.getBundle("main"))
-        fxmlLoader.setController(MainController(stage))
-
-        stage.scene = Scene(fxmlLoader.load())
-        stage.show()
-    }
-}
 
 private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
     EventHandler {
@@ -216,7 +201,12 @@ class MainController(private val stage: Stage) : Initializable {
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         this.resources = resources
 
-        applicationSettings = json.decodeFromStream(FileInputStream(applicationSettingsFile))
+        try {
+            applicationSettings = json.decodeFromStream(FileInputStream(applicationSettingsFile))
+        } catch (ex: FileNotFoundException) {
+            applicationSettings = ApplicationSettings()
+            json.encodeToStream(applicationSettings, FileOutputStream(applicationSettingsFile))
+        }
         initChoiceBoxGames(applicationSettings.games.map { FXGame(Game(it)) })
 
         checkBoxStartWithLast.selectedProperty().bindBidirectional(applicationSettings.autoStartWithLastGameProfileProperty)
@@ -352,7 +342,7 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
                         val modConflicts = choiceBoxProfile.selectionModel.selectedItem.profile.conflicts[tableRow.item.mod]!!
-                        Conflict().showAndWait(stage, modConflicts)
+                        ConflictDialog().showAndWait(stage, modConflicts)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },
@@ -529,5 +519,10 @@ class MainController(private val stage: Stage) : Initializable {
 
             choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
         }
+    }
+
+    @FXML
+    fun onButtonGameSettingsPressed() {
+        GameSettingsDialog().showAndWait(stage, choiceBoxGame.selectionModel.selectedItem)
     }
 }

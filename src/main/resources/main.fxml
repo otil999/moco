@@ -56,11 +56,11 @@
       <ToolBar prefHeight="40.0" prefWidth="200.0">
          <items>
             <Label text="%LABEL.SELECT_GAME" />
-            <ChoiceBox fx:id="choiceBoxGame1" prefWidth="150.0" />
+            <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
             <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" mnemonicParsing="false" />
-            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" mnemonicParsing="false" />
+            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" />
             <Label text="%LABEL.SELECT_PROFILE" />
-            <ChoiceBox fx:id="choiceBoxProfile1" prefWidth="150.0" />
+            <ChoiceBox fx:id="choiceBoxProfile" prefWidth="150.0" />
          </items>
       </ToolBar>
       <TabPane maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
@@ -101,8 +101,6 @@
                      <children>
                         <ToolBar>
                            <items>
-                              <Label text="%LABEL.SELECT_GAME" />
-                              <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
                             <Button contentDisplay="TOP" mnemonicParsing="false" text="%BUTTON.NEW_GAME" />
                               <Button contentDisplay="TOP" disable="true" mnemonicParsing="false" text="%BUTTON.DELETE_GAME" />
                               <Button fx:id="buttonApplyGameChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyGameChanges" text="%BUTTON.APPLY_GAME_CHANGES.TEXT" />
@@ -152,12 +150,7 @@
                               <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
                            </items>
                         </ToolBar>
-                        <ToolBar prefHeight="40.0" prefWidth="200.0">
-                          <items>
-                              <Label text="%LABEL.SELECT_PROFILE" />
-                              <ChoiceBox fx:id="choiceBoxProfile" prefWidth="150.0" />
-                          </items>
-                        </ToolBar>
+                        <ToolBar prefHeight="40.0" prefWidth="200.0" />
                         <ScrollPane fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                            <content>
                               <TableView fx:id="tableMods" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+
+<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+   <children>
+      <GridPane hgap="5.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" vgap="5.0" VBox.vgrow="ALWAYS">
+        <columnConstraints>
+          <ColumnConstraints fillWidth="false" hgrow="NEVER" />
+          <ColumnConstraints hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+            <ColumnConstraints fillWidth="false" hgrow="NEVER" />
+        </columnConstraints>
+        <rowConstraints>
+          <RowConstraints fillHeight="false" vgrow="NEVER" />
+          <RowConstraints fillHeight="false" vgrow="NEVER" />
+          <RowConstraints fillHeight="false" vgrow="NEVER" />
+            <RowConstraints maxHeight="1.7976931348623157E308" valignment="TOP" vgrow="ALWAYS" />
+        </rowConstraints>
+         <children>
+            <Label text="%LABEL.MOCO_DATA_DIR" />
+            <TextField fx:id="textFieldMocoDataDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
+            <Button mnemonicParsing="false" onAction="#onMocoDataDirChoose" text=".." GridPane.columnIndex="2" />
+            <Label text="%LABEL.GAME_DIR" GridPane.rowIndex="1" />
+            <TextField fx:id="textFieldGameDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
+            <Button mnemonicParsing="false" onAction="#onGameDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="1" />
+            <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="2" />
+            <TextField fx:id="textFieldGamePluginsDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="2" />
+            <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
+            <CheckBox fx:id="checkBoxUseHardLinks" mnemonicParsing="false" text="%CHECKBOX.USE_HARDLINKS" GridPane.columnSpan="2147483647" GridPane.rowIndex="3" />
+         </children>
+         <padding>
+            <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+         </padding>
+      </GridPane>
+      <ButtonBar prefHeight="40.0" prefWidth="200.0">
+        <buttons>
+          <Button mnemonicParsing="false" text="Button" />
+        </buttons>
+         <VBox.margin>
+            <Insets left="5.0" right="5.0" top="5.0" />
+         </VBox.margin>
+      </ButtonBar>
+   </children>
+</VBox>

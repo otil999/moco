@@ -1,5 +1,7 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.view.Main
+import javafx.application.Application
 import javafx.application.Application.launch
 import javafx.event.EventHandler
 import javafx.scene.image.Image
@@ -39,6 +41,13 @@ class OwnerCenterEventHandler : EventHandler<WindowEvent> {
         val owner = window.owner
         window.x = owner.x + owner.width / 2.0 - window.width / 2.0
         window.y = owner.y + owner.height / 2.0 - window.height / 2.0
+    }
+}
+
+
+class ModCoordinatorApplication : Application() {
+    override fun start(primaryStage: Stage) {
+        Main(primaryStage)
     }
 }
 
