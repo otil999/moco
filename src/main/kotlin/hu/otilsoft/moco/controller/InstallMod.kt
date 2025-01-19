@@ -162,18 +162,17 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
     }
 
     private fun createTree(startItem: TreeItem<String>, children: MutableList<String>) {
-        val firstChild = children.first()
-        val foundItem: TreeItem<String>? = startItem.children.find { it.value == firstChild }
-        foundItem?.let {
-            children.remove(firstChild)
-            return createTree(it, children)
-        }
         var rootItem = startItem
-        children.forEach {
-            val currentItem = TreeItem(it)
-            rootItem.children.add(currentItem)
-            rootItem = currentItem
-            rootItem.isExpanded = true
+        children.forEach { child ->
+            val foundItem: TreeItem<String>? = rootItem.children.find { it.value == child }
+            if (foundItem != null) {
+                rootItem = foundItem
+            } else {
+                val currentItem = TreeItem(child)
+                rootItem.children.add(currentItem)
+                rootItem = currentItem
+                rootItem.isExpanded = true
+            }
         }
     }
 }

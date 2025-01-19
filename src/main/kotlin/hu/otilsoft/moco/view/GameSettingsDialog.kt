@@ -15,7 +15,7 @@ class GameSettingsDialog {
     fun showAndWait(stage: Stage, fxGame: FXGame) {
         val resources = ResourceBundle.getBundle("game_settings")
         val dialog = Stage()
-        val controller = hu.otilsoft.moco.controller.GameSettings(stage, fxGame)
+        val controller = hu.otilsoft.moco.controller.GameSettings(dialog, fxGame)
 
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/game_settings.fxml"), resources)
         fxmlLoader.setController(controller)

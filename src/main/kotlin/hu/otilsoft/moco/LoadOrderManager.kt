@@ -1,10 +1,12 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
+import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 
 data class Plugin(val name: String, var enabled: Boolean = false)
 
@@ -21,6 +23,7 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
     }
 
     fun writePluginsFile(plugins: List<Plugin>) {
+        pluginsFile.parent.createDirectories()
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
@@ -31,11 +34,15 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
     }
 
     private fun readPluginsFile(): List<String> {
-        val pluginsFileReader = FileReader(pluginsFile.toString())
-        return AutoCloseable {
-            pluginsFileReader.close()
-        }.use {
-            pluginsFileReader.readLines()
+        return try {
+            val pluginsFileReader = FileReader(pluginsFile.toString())
+            AutoCloseable {
+                pluginsFileReader.close()
+            }.use {
+                pluginsFileReader.readLines()
+            }
+        } catch (ex: FileNotFoundException) {
+            emptyList()
         }
     }
 

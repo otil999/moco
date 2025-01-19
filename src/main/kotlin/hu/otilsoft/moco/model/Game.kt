@@ -11,9 +11,8 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
 
-class Game(
-    val name: String
-) : AbstractJsonSettings(Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile())  {
+class Game(val name: String) {
+    private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile()
     var settings = GameSettings()
     var mods = mutableSetOf<Mod>()
 
@@ -21,12 +20,12 @@ class Game(
     fun mocoGameProfilesDir(): Path = Path.of(settings.mocoDataDir).resolve("profiles")
 
     @OptIn(ExperimentalSerializationApi::class)
-    override fun save() {
+    fun save() {
         json.encodeToStream(settings, FileOutputStream(settingsFile))
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    override fun load() {
+    fun load() {
         settings = json.decodeFromStream(FileInputStream(settingsFile))
     }
 
@@ -52,4 +51,6 @@ class Game(
             .filter { it.isFile && it.extension == "json" }
             .map { it.toPath() }
             .toList()
+
+    fun findByName(name: String): Mod? = mods.find { it.name == name }
 }

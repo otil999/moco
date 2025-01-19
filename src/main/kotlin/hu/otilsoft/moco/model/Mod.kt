@@ -4,8 +4,6 @@ import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -17,50 +15,27 @@ import kotlin.io.path.*
 
 open class Mod(
     val game: Game,
-    name: String,
+    val name: String,
     version: String = "1.0",
-    private var pack: Path = Path.of(""),
-    var contentRoot: Path = Path.of("")
-) : AbstractJsonSettings(game.mocoGameModsDir().resolve("$name.json").toFile()) {
+    pack: Path = Path.of(""),
+    contentRoot: Path = Path.of("")
+) {
+    private val settingsFile = game.mocoGameModsDir().resolve("$name.json").toFile()
     private val gameTargetPath = Path.of(game.settings.gameModDir)
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
-//    private val archives = mutableListOf<Path>()
 
-    var settings = ModSettings(name = name, version = version)
-
-//    var content: MutableList<Path> = mutableListOf()
-//    val masters = mutableListOf<Path>()
-//    var deployTime: LocalDateTime = LocalDateTime.MIN
-//    var registrationTime: LocalDateTime = LocalDateTime.MIN
+    var settings = ModSettings(name = name, version = version, origin = pack.toString(), root = contentRoot.toString())
 
     @OptIn(ExperimentalSerializationApi::class)
-    override fun save() {
-        json.encodeToStream(settings, FileOutputStream(settingsFile))
-//        saveSettings(JSONObject()
-//            .put("name", name)
-//            .put("origin", pack)
-//            .put("version", version)
-//            .put("root", contentRoot.toString())
-//            .put("files", JSONArray().putAll(content))
-//            .put("masters", JSONArray().putAll(masters))
-//            .put("archives", JSONArray().putAll(archives))
-//            .put("registrationTime", registrationTime.toString())
-//            .put("deployTime", if (deployTime == LocalDateTime.MIN) "" else deployTime.toString())
-//        )
+    fun save() {
+        val fos = FileOutputStream(settingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    override fun load() {
-        settings = json.decodeFromStream(FileInputStream(settingsFile))
-//        val modJson = loadSettings()
-//        pack = Path.of(modJson.getString("origin"))
-//        name = modJson.getString("name")
-//        version = modJson.getString("version")
-//        content = modJson.getJSONArray("files").toList().map { item -> Path.of(item as String) }.toMutableList()
-//        contentRoot = Path.of(modJson.getString("root"))
-//        registrationTime = LocalDateTime.parse(modJson.getString("registrationTime"))
-//        val rawDeployTime = modJson.getString("deployTime")
-//        deployTime = if (rawDeployTime.isEmpty()) LocalDateTime.MIN else LocalDateTime.parse(rawDeployTime)
+    fun load() {
+        val fis = FileInputStream(settingsFile)
+        AutoCloseable { fis.close() }.use { settings = json.decodeFromStream(FileInputStream(settingsFile)) }
     }
 
     private fun findMasters() {
@@ -69,6 +44,10 @@ open class Mod(
 
     private fun findArchives() {
         settings.archives.addAll(settings.files.filter { it.endsWith("ba2") })
+    }
+
+    private fun findPlugins() {
+        settings.plugins.addAll(settings.files.filter { it.endsWith("esp") })
     }
 
     fun unpack(command: Array<String>, printStream: PrintStream = System.out) {
@@ -85,17 +64,17 @@ open class Mod(
 
     // TODO: Copy mod content from a folder
     fun copy(printStream: PrintStream = System.out) {
-        Files.walk(pack).forEach { source -> run {
-            printStream.print(source)
-            Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
-            printStream.println("...done")
-        } }
+//        Files.walk(pack).forEach { source -> run {
+//            printStream.print(source)
+//            Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
+//            printStream.println("...done")
+//        } }
     }
 
     @OptIn(ExperimentalPathApi::class)
     fun delete() {
         undeploy()
-        settingsFile.delete()
+        println(settingsFile.delete())
         mocoModDestinationPath.deleteRecursively()
     }
 
@@ -105,6 +84,7 @@ open class Mod(
             settings.files.add(modFile.toString())
         }
         findMasters()
+        findPlugins()
         findArchives()
     }
 
@@ -113,16 +93,17 @@ open class Mod(
             .map { Path.of(it) }
             .forEach {
             try {
-                val contentFile = gameTargetPath.resolve(contentRoot.relativize(it))
+                val root = Path.of(settings.root)
+                val contentFile = gameTargetPath.resolve(root.relativize(it))
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
                 if (game.settings.useHardLinks) {
                     Files.createLink(
-                        gameTargetPath.resolve(contentRoot.relativize(it)),
+                        gameTargetPath.resolve(root.relativize(it)),
                         mocoModDestinationPath.resolve(it)
                     )
                 } else {
-                    Files.copy(mocoModDestinationPath.resolve(it), gameTargetPath.resolve(contentRoot.relativize(it)))
+                    Files.copy(mocoModDestinationPath.resolve(it), gameTargetPath.resolve(root.relativize(it)))
                 }
             } catch (ex: IOException) {
                 println("Link already exists: $it.")
@@ -133,7 +114,7 @@ open class Mod(
 
     open fun undeploy() {
         settings.files.forEach {
-            val path = gameTargetPath.resolve(contentRoot.relativize(Path.of(it)))
+            val path = gameTargetPath.resolve(Path.of(settings.root).relativize(Path.of(it)))
             path.deleteIfExists()
             deleteTargetDirsRecursively(path)
         }

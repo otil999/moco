@@ -10,7 +10,7 @@ class FXMod(val mod: Mod) {
     val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply {
         addListener { _, _, new ->
             deployedProperty.value = new != LocalDateTime.MIN
-            mod.settings.deployTime = new.toString()
+            mod.settings.deployTime = if (new != LocalDateTime.MIN) new.toString() else ""
         }
     }
 
@@ -27,7 +27,7 @@ class FXMod(val mod: Mod) {
     }
 
     fun undeploy() {
-        mod.undeploy()
         deployTimeProperty.value = LocalDateTime.MIN
+        mod.undeploy()
     }
 }

@@ -137,11 +137,6 @@ class ConflictTableCell(private val resources: ResourceBundle): TableCell<FXMod,
     }
 }
 
-class PathConverter : StringConverter<Path>() {
-    override fun toString(path: Path?): String = path?.toString() ?: ""
-    override fun fromString(string: String?): Path = Path.of(string ?: "")
-}
-
 class MainController(private val stage: Stage) : Initializable {
     private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco.json").toFile()
     private lateinit var applicationSettings: ApplicationSettings
@@ -157,7 +152,6 @@ class MainController(private val stage: Stage) : Initializable {
             }
         }
         choiceBoxGame.onAction = EventHandler {
-            initSettingsBindings()
             val selectedFxGame = choiceBoxGame.selectionModel.selectedItem
             try {
                 selectedFxGame.initialize()
@@ -187,14 +181,6 @@ class MainController(private val stage: Stage) : Initializable {
         }
         choiceBoxProfile.items.addAll(profiles)
         choiceBoxProfile.selectionModel.select(0)
-    }
-
-    private fun initSettingsBindings() {
-        val fxGame = choiceBoxGame.selectionModel.selectedItem
-        textFieldMocoDataDir.textProperty().bindBidirectional(fxGame.mocoDataDirProperty)
-        textFieldGameDir.textProperty().bindBidirectional(fxGame.gameDirProperty)
-        textFieldGamePluginsDir.textProperty().bindBidirectional(fxGame.gameModDirProperty)
-        checkBoxUseHardLinks.selectedProperty().bindBidirectional(fxGame.useHardLinksProperty)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -308,8 +294,6 @@ class MainController(private val stage: Stage) : Initializable {
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
 
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
-
-        buttonApplyGameChanges.graphic = imageView(resources,"BUTTON.APPLY_GAME_CHANGES.ICON")
     }
 
     private fun createTableRowContextMenu(tableRow: TableRow<FXMod>, resources: ResourceBundle) {
@@ -320,8 +304,11 @@ class MainController(private val stage: Stage) : Initializable {
                         val mod = tableRow.item
                         mod.deploy()
 
-                        val modPlugins = mod.mod.settings.masters.map { Plugin(it) }
+                        val modMasters = mod.mod.settings.masters.map { Plugin(it) }
+                        tableLoadOrder.items.addAll(modMasters)
+                        val modPlugins = mod.mod.settings.plugins.map { Plugin(Path.of(mod.mod.settings.root).relativize(Path.of(it)).toString()) }
                         tableLoadOrder.items.addAll(modPlugins)
+
                         tableLoadOrder.refresh()
 
                         choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
@@ -387,9 +374,6 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML lateinit var checkBoxUseHardLinks: CheckBox
 
     @FXML
-    lateinit var textFieldMocoDataDir: TextField
-
-    @FXML
     lateinit var textFieldGameDir: TextField
 
     @FXML
@@ -397,9 +381,6 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     lateinit var checkBoxStartWithLast: CheckBox
-
-    @FXML
-    lateinit var buttonApplyGameChanges: Button
 
     @FXML lateinit var choiceBoxGame: ChoiceBox<FXGame>
 
@@ -499,9 +480,10 @@ class MainController(private val stage: Stage) : Initializable {
         val profile = choiceBoxProfile.selectionModel.selectedItem
         profile.fxMods.forEach {
             it.deploy()
-            val modPlugins = it.mod.settings.masters.map { master -> Plugin(master) }
+            val modMasters = it.mod.settings.masters.map { master -> Plugin(master) }
+            tableLoadOrder.items.addAll(modMasters)
+            val modPlugins = it.mod.settings.plugins.map { plugin -> Plugin(plugin) }
             tableLoadOrder.items.addAll(modPlugins)
-
         }
         tableLoadOrder.refresh()
         choiceBoxProfile.selectionModel.selectedItem.profile.loadOrderManager.writePluginsFile(tableLoadOrder.items)
