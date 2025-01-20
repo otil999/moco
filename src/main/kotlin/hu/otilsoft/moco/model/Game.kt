@@ -52,5 +52,5 @@ class Game(val name: String) {
             .map { it.toPath() }
             .toList()
 
-    fun findModByName(name: String): Mod? = mods.find { it.name == name }
+    fun findModByName(name: String): Mod? = mods.find { it.settings.name == name }
 }

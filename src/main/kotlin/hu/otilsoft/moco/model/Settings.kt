@@ -4,7 +4,6 @@ import hu.otilsoft.moco.defaultPath
 import javafx.beans.property.SimpleBooleanProperty
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Serializer
 import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -52,22 +51,18 @@ class LocalDateTimeSerializer : KSerializer<LocalDateTime> {
 
 
 @Serializable
-data class ProfileSettings(
-    var mods: MutableList<ProfileMod> = mutableListOf()
-) {
-    fun getDeployTime(name: String) = findProfileModByName(name).deployTime
-
-    fun findProfileModByName(name: String): ProfileMod = mods.first { it.mod == name }
-}
+data class ProfileSettings(var mods: MutableList<ProfileMod> = mutableListOf())
 
 
 @Serializable
 data class ProfileMod(
-    var mod: String = "",
+    var modName: String = "",
 
     @Serializable(with = LocalDateTimeSerializer::class)
     var deployTime: LocalDateTime = LocalDateTime.MIN
-)
+) {
+    fun isDeployed() = deployTime != LocalDateTime.MIN
+}
 
 
 @Serializable
@@ -80,6 +75,5 @@ data class ModSettings(
     var masters: MutableList<String> = mutableListOf(),
     var plugins: MutableList<String> = mutableListOf(),
     var archives: MutableList<String> = mutableListOf(),
-    var registrationTime: String = "",
-    var deployTime: String = ""
+    var registrationTime: String = ""
 )

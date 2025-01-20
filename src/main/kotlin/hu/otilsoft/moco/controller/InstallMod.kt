@@ -5,6 +5,7 @@ import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.FXMod
 import hu.otilsoft.moco.model.Mod
+import hu.otilsoft.moco.model.Profile
 import hu.otilsoft.moco.split
 import javafx.application.Platform
 import javafx.concurrent.Task
@@ -26,7 +27,7 @@ import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.name
 
-class InstallMod(private val dialog: Stage, private val game: Game, private val archive: Archive) : Initializable {
+class InstallMod(private val dialog: Stage, private val game: Game, private val profile: Profile, private val archive: Archive) : Initializable {
     private var packageRoot: Path = Path.of("")
 
     var result: FXMod? = null
@@ -116,7 +117,7 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
             "UnpackTaskRunnerThread"
         ).start()
 
-        return FXMod(mod)
+        return FXMod(mod, profile)
     }
 
     @FXML

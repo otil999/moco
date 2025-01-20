@@ -15,7 +15,7 @@ import kotlin.io.path.*
 
 open class Mod(
     val game: Game,
-    val name: String,
+    name: String,
     version: String = "1.0",
     pack: Path = Path.of(""),
     contentRoot: Path = Path.of("")

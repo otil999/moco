@@ -80,7 +80,7 @@ private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
 private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>, profile: Profile): EventHandler<DragEvent> =
     EventHandler {
         rowDragged(it, row)
-        profile.reorderMods(row.tableView.items.map { it.mod })
+        profile.reorderMods(row.tableView.items.map { fxMod -> fxMod.mod })
     }
 
 open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -107,7 +107,7 @@ class LocalDateTimeCell : TableCell<FXMod, LocalDateTime>() {
         if (empty) {
             text = null
         } else {
-            item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd hh:mm:ss").format(it) }
+            item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(it) }
         }
     }
 }
@@ -142,6 +142,7 @@ class ConflictTableCell(private val resources: ResourceBundle): TableCell<FXMod,
         }
     }
 }
+
 
 class MainController(private val stage: Stage) : Initializable {
     private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco.json").toFile()
@@ -182,7 +183,7 @@ class MainController(private val stage: Stage) : Initializable {
             tableMods.items.addAll(FXCollections.observableArrayList())
             val selectedProfile = choiceBoxProfile.selectionModel.selectedItem
             selectedProfile.initialize()
-            val fxMods = selectedProfile.listMods().map { FXMod(it) }
+            val fxMods = selectedProfile.listModsInProfile().map { FXMod(it, selectedProfile) }
             fxMods.forEach { it.initialize() }
             tableMods.items.addAll(fxMods)
             tableLoadOrder.items.addAll(FXCollections.observableArrayList(selectedProfile.plugins))
@@ -240,36 +241,25 @@ class MainController(private val stage: Stage) : Initializable {
         }
 
         val modIndexTableColumn = tableMods.columns[0] as TableColumn<FXMod, Int>
-        modIndexTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Int>, ObservableValue<Int>> {
-            data -> SimpleIntegerProperty(choiceBoxProfile.selectionModel.selectedItem.getModIndex(data.value.mod)) as ObservableValue<Int>
-        }
         modIndexTableColumn.cellFactory = Callback { ModIndexTableCell() }
 
         val modDeployedTableColumn = tableMods.columns[1] as TableColumn<FXMod, Boolean>
-        val modDeployedCellFactory: Callback<TableColumn<FXMod, Boolean>, TableCell<FXMod, Boolean>> = Callback { CheckBoxTableCell() }
-        modDeployedTableColumn.cellFactory = modDeployedCellFactory
-        modDeployedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Boolean>, ObservableValue<Boolean>> { it.value.deployedProperty }
+        modDeployedTableColumn.cellFactory = Callback { CheckBoxTableCell() }
+        modDeployedTableColumn.cellValueFactory = Callback { it.value.deployedProperty }
+
         val modConflictTableColumn = tableMods.columns[2] as TableColumn<FXMod, Pair<Boolean, Boolean>>
-        val modConflictCellFactory: Callback<TableColumn<FXMod, Pair<Boolean, Boolean>>, TableCell<FXMod, Pair<Boolean, Boolean>>> = Callback { ConflictTableCell(resources) }
-        modConflictTableColumn.cellFactory = modConflictCellFactory
-        modConflictTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, Pair<Boolean, Boolean>>, ObservableValue<Pair<Boolean, Boolean>>> {
-                data -> run {
-                    val modConflicts = choiceBoxProfile.selectionModel.selectedItem.conflicts[data.value.mod]!!
-                    SimpleObjectProperty(modConflicts.winners.isNotEmpty() to modConflicts.losers.isNotEmpty())
-                }
-        }
+        modConflictTableColumn.cellFactory = Callback { ConflictTableCell(resources) }
+        modConflictTableColumn.cellValueFactory = Callback { it.value.modConflictsProperty }
+
         val modNameTableColumn = tableMods.columns[3] as TableColumn<FXMod, String>
-        modNameTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.mod.settings.name)
-        }
+        modNameTableColumn.cellValueFactory = Callback { it.value.modNameProperty }
+
         val modVersionTableColumn = tableMods.columns[4] as TableColumn<FXMod, String>
-        modVersionTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXMod, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.mod.settings.version)
-        }
+        modVersionTableColumn.cellValueFactory = Callback { it.value.modVersionProperty }
 
         val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<FXMod, LocalDateTime>
         modRegisteredTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modRegisteredTimeTableColumn.cellValueFactory = Callback { SimpleObjectProperty(LocalDateTime.parse(it.value.mod.settings.registrationTime)) }
+        modRegisteredTimeTableColumn.cellValueFactory = Callback { it.value.registrationTimeProperty }
 
         val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<FXMod, LocalDateTime>
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
@@ -409,7 +399,8 @@ class MainController(private val stage: Stage) : Initializable {
         val selectedFile = FileChooser().showOpenDialog(stage)
         if (selectedFile != null) {
             val game = choiceBoxGame.selectionModel.selectedItem.game
-            val fxMod = InstallMod().showAndWait(stage, selectedFile.toPath(), game)
+            val profile = choiceBoxProfile.selectionModel.selectedItem
+            val fxMod = InstallMod().showAndWait(stage, selectedFile.toPath(), game, profile)
             if (fxMod != null) {
                 game.mods.add(fxMod.mod)
                 choiceBoxProfile.selectionModel.selectedItem.addMod(fxMod.mod)
