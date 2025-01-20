@@ -8,6 +8,7 @@ import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.time.LocalDateTime
 
 
 const val DEFAULT_PROFILE = "Default"
@@ -30,10 +31,12 @@ class Profile(private val game: Game, val name: String = DEFAULT_PROFILE) {
     }
 
     fun addMod(mod: Mod) {
-        settings.mods.add(mod.name)
+        settings.mods.add(ProfileMod(mod.name, LocalDateTime.MIN))
         save()
         createConflicts(mod)
     }
+
+    fun getModIndex(mod: Mod) = settings.mods.map { it.mod }.indexOf(mod.name)
 
     private fun createConflicts(mod: Mod) {
         val mods = game.mods.filter { it.settings.deployTime.isNotEmpty() }
@@ -44,26 +47,30 @@ class Profile(private val game: Game, val name: String = DEFAULT_PROFILE) {
 
     @OptIn(ExperimentalSerializationApi::class)
     fun load() {
-        settings = json.decodeFromStream(FileInputStream(settingsFile))
-//        mods.addAll(settings.mods.map { name -> game.mods.first { it.settings.name == name } })
-//        mods.forEach { createConflicts(it) }
-        settings.mods
-            .mapNotNull { game.findByName(it) }
-            .forEach { createConflicts(it) }
+        val fis = FileInputStream(settingsFile)
+        AutoCloseable {
+            fis.close()
+        }.use {
+            settings = json.decodeFromStream(fis)
+            settings.mods
+                .mapNotNull { game.findModByName(it.mod) }
+                .forEach { createConflicts(it) }
+        }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
     fun save() {
-        json.encodeToStream(settings, FileOutputStream(settingsFile))
+        val fos = FileOutputStream(settingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
     }
 
     fun reorderMods(mods: List<Mod>) {
-        settings.mods = mods.map { it.name }.toMutableList()
+        settings.mods = mods.map { ProfileMod(it.name, settings.mods[getModIndex(it)].deployTime) }.toMutableList()
         save()
         mods.forEach { createConflicts(it) }
     }
 
-    fun listMods() = settings.mods.mapNotNull { game.findByName(it) }
+    fun listMods() = settings.mods.mapNotNull { game.findModByName(it.mod) }
 
     fun writePlugins() {
         if (plugins.isNotEmpty()) {
