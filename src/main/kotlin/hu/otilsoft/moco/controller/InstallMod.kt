@@ -8,18 +8,23 @@ import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.model.Profile
 import hu.otilsoft.moco.split
 import javafx.application.Platform
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
+import javafx.event.ActionEvent
 import javafx.event.EventHandler
+import javafx.event.EventType
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.geometry.Insets
 import javafx.scene.control.*
+import javafx.scene.control.cell.CheckBoxTreeCell
 import javafx.scene.layout.BorderPane
 import javafx.scene.layout.Priority
 import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
+import java.awt.Event
 import java.io.OutputStream
 import java.io.PrintStream
 import java.net.URL
@@ -39,7 +44,7 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
     @FXML
     lateinit var textFieldModVersion: TextField
     @FXML
-    lateinit var treeView: TreeView<String>
+    lateinit var treeView: TreeView<IncludedFile>
     @FXML
     lateinit var buttonInstall: Button
     @FXML
@@ -63,37 +68,48 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         textFieldModName.text = archive.pack.name
         textFieldModVersion.text = archive.pack.name
 
-        val treeItemFactory: Callback<TreeView<String>, TreeCell<String>> = Callback { object : TreeCell<String>() {
+        val treeItemFactory: Callback<TreeView<IncludedFile>, TreeCell<IncludedFile>> = Callback { object : CheckBoxTreeCell<IncludedFile>() {
+//            private val includeCheckBox = CheckBox()
+//
+//            init {
+//                includeCheckBox.addEventHandler(ActionEvent.ACTION) { treeItem.children.forEach { (it.graphic as CheckBox).isSelected = true } }
+//            }
+
             private val treeViewContextMenu = ContextMenu()
                 .apply {
                     items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT")))
                     onAction = EventHandler {
-                        packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem)
+                        packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem as CheckBoxTreeItem<IncludedFile>)
                         treeView.root = treeView.selectionModel.selectedItem
-                        treeView.root.value = "/"
+                        treeView.root.value = IncludedFile("/")
                     }
                 }
 
-            override fun updateItem(value: String?, empty: Boolean) {
+            override fun updateItem(value: IncludedFile?, empty: Boolean) {
                 super.updateItem(value, empty)
-                graphic = null
                 if (empty) {
                     text = null
+                    graphic = null
                 } else {
-                    text = value
+                    text = value?.file
+//                    graphic = includeCheckBox
                     contextMenu = null
                     if (treeItem != treeView.root && !treeItem.isLeaf) {
                         contextMenu = treeViewContextMenu
                     }
+//                    if (!includeCheckBox.selectedProperty().isBound) {
+//                        includeCheckBox.selectedProperty().bindBidirectional(value?.included)
+//                    }
+//                    value?.included.let { includeCheckBox.isSelected = it?.value ?: false }
                 }
             }
 
-            private fun getPackageRootPath(treeItem: TreeItem<String>): Path {
+            private fun getPackageRootPath(treeItem: CheckBoxTreeItem<IncludedFile>): Path {
                 val parentsToRoot = emptyList<String>().toMutableList()
                 var item = treeItem
                 while (item.parent != null) {
-                    parentsToRoot.add(0, item.value)
-                    item = item.parent
+                    parentsToRoot.add(0, item.value.file)
+                    item = item.parent as CheckBoxTreeItem<IncludedFile>
                 }
                 return Path.of("", *parentsToRoot.toTypedArray())
             }
@@ -149,12 +165,15 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
 }
 
 
-private class ScanTask(private val archive: Archive, private val treeView: TreeView<String>) : Task<Any>() {
+data class IncludedFile(val file: String, val included: SimpleBooleanProperty = SimpleBooleanProperty(true))
+
+
+private class ScanTask(private val archive: Archive, private val treeView: TreeView<IncludedFile>) : Task<Any>() {
     override fun call(): Any {
         val process = Runtime.getRuntime().exec(archive.getCommandOfList())
         process.waitFor()
         val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
-        val rootItem = TreeItem("/")
+        val rootItem = CheckBoxTreeItem(IncludedFile("/"))
         contentLines.forEach {
             createTree(rootItem, it.split().toMutableList())
         }
@@ -162,14 +181,14 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
         return Any()
     }
 
-    private fun createTree(startItem: TreeItem<String>, children: MutableList<String>) {
+    private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, children: MutableList<String>) {
         var rootItem = startItem
         children.forEach { child ->
-            val foundItem: TreeItem<String>? = rootItem.children.find { it.value == child }
+            val foundItem: CheckBoxTreeItem<IncludedFile>? = rootItem.children.find { it.value.file == child } as CheckBoxTreeItem?
             if (foundItem != null) {
                 rootItem = foundItem
             } else {
-                val currentItem = TreeItem(child)
+                val currentItem = CheckBoxTreeItem(IncludedFile(child))
                 rootItem.children.add(currentItem)
                 rootItem = currentItem
                 rootItem.isExpanded = true

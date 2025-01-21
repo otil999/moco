@@ -370,15 +370,8 @@ class MainController(private val stage: Stage) : Initializable {
     lateinit var tableLoadOrder: TableView<Plugin>
 
     @FXML lateinit var tableMods: TableView<FXMod>
-//    @FXML lateinit var choiceBoxProfile: ChoiceBox<FXProfile>
     @FXML lateinit var choiceBoxProfile: ChoiceBox<Profile>
     @FXML lateinit var checkBoxUseHardLinks: CheckBox
-
-    @FXML
-    lateinit var textFieldGameDir: TextField
-
-    @FXML
-    lateinit var textFieldGamePluginsDir: TextField
 
     @FXML
     lateinit var checkBoxStartWithLast: CheckBox
