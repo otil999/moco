@@ -1,13 +1,15 @@
 package hu.otilsoft.moco.model
 
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
+import java.nio.file.Path
 
 
 class FXGame(val game: Game) {
-    val mocoDataDirProperty = SimpleStringProperty(game.settings.mocoDataDir).apply { addListener { _, _, new -> game.settings.mocoDataDir = new } }
-    val gameDirProperty = SimpleStringProperty(game.settings.gameDir).apply { addListener { _, _, new -> game.settings.gameDir = new } }
-    val gameModDirProperty = SimpleStringProperty(game.settings.gameModDir).apply { addListener { _, _, new -> game.settings.gameModDir = new } }
+    val mocoDataDirProperty = SimpleObjectProperty(game.settings.mocoDataDir).apply { addListener { _, _, new -> game.settings.mocoDataDir = new } }
+    val gameDirProperty = SimpleObjectProperty(game.settings.gameDir).apply { addListener { _, _, new -> game.settings.gameDir = new } }
+    val gameModDirProperty = SimpleObjectProperty(game.settings.gameModDir).apply { addListener { _, _, new -> game.settings.gameModDir = new } }
     val useHardLinksProperty = SimpleBooleanProperty().apply { addListener { _, _, new -> game.settings.useHardLinks = new }   }
 
     fun initialize() {

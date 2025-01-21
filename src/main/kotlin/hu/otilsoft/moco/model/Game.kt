@@ -16,8 +16,8 @@ class Game(val name: String) {
     var settings = GameSettings()
     var mods = mutableSetOf<Mod>()
 
-    fun mocoGameModsDir(): Path = Path.of(settings.mocoDataDir).resolve("mods")
-    fun mocoGameProfilesDir(): Path = Path.of(settings.mocoDataDir).resolve("profiles")
+    fun mocoGameModsDir(): Path = settings.mocoDataDir.resolve("mods")
+    fun mocoGameProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
 
     @OptIn(ExperimentalSerializationApi::class)
     fun save() {

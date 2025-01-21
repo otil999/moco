@@ -447,30 +447,6 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     @FXML
-    fun onMocoDataDirChoose() {
-        val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game.mocoDataDirProperty)
-    }
-
-    @FXML
-    fun onGameDirChoose() {
-        val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game.gameDirProperty)
-    }
-
-    @FXML
-    fun onGamePluginsDirChoose() {
-        val game = choiceBoxGame.selectionModel.selectedItem
-        chooseDirectory(game.gameModDirProperty)
-    }
-
-    private fun chooseDirectory(property: SimpleStringProperty) {
-        directoryChooser.initialDirectory = Path.of(System.getenv("USERPROFILE")).toFile()
-        directoryChooser.title = resources.getString("WINDOW.DIRECTORY_CHOOSER.TITLE")
-        directoryChooser.showDialog(stage.owner)?.let { property.value = it.toString() }
-    }
-
-    @FXML
     fun onButtonDeployAllModsPressed() {
         tableMods.items.forEach {
             it.deploy()

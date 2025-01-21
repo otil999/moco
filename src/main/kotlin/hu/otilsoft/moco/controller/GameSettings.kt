@@ -2,6 +2,7 @@ package hu.otilsoft.moco.controller
 
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.FXGame
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
@@ -10,6 +11,7 @@ import javafx.scene.control.CheckBox
 import javafx.scene.control.TextField
 import javafx.stage.DirectoryChooser
 import javafx.stage.Stage
+import javafx.util.StringConverter
 import java.net.URL
 import java.nio.file.Path
 import java.util.*
@@ -28,9 +30,9 @@ class GameSettings(val stage: Stage, val fxGame: FXGame) : Initializable {
 
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         this.resources = resources
-        textFieldMocoDataDir.textProperty().bind(fxGame.mocoDataDirProperty)
-        textFieldGameDir.textProperty().bind(fxGame.gameDirProperty)
-        textFieldGamePluginsDir.textProperty().bind(fxGame.gameModDirProperty)
+        textFieldMocoDataDir.textProperty().bindBidirectional(fxGame.mocoDataDirProperty, PathConverter())
+        textFieldGameDir.textProperty().bindBidirectional(fxGame.gameDirProperty, PathConverter())
+        textFieldGamePluginsDir.textProperty().bindBidirectional(fxGame.gameModDirProperty, PathConverter())
         checkBoxUseHardLinks.selectedProperty().bindBidirectional(fxGame.useHardLinksProperty)
 
         buttonOk.text = resources.getString("BUTTON.OK")
@@ -45,10 +47,10 @@ class GameSettings(val stage: Stage, val fxGame: FXGame) : Initializable {
         chooseDirectory(fxGame.mocoDataDirProperty)
     }
 
-    private fun chooseDirectory(property: SimpleStringProperty) {
+    private fun chooseDirectory(property: SimpleObjectProperty<Path>) {
         directoryChooser.initialDirectory = Path.of(System.getenv("USERPROFILE")).toFile()
         directoryChooser.title = resources.getString("DIRECTORY_CHOOSER.TITLE")
-        directoryChooser.showDialog(stage.owner)?.let { property.value = it.toString() }
+        directoryChooser.showDialog(stage.owner)?.let { property.value = it.toPath() }
     }
 
     @FXML
@@ -71,4 +73,10 @@ class GameSettings(val stage: Stage, val fxGame: FXGame) : Initializable {
     fun onButtonCancelPressed() {
         stage.close()
     }
+}
+
+
+class PathConverter : StringConverter<Path>() {
+    override fun toString(path: Path) = path.toString()
+    override fun fromString(string: String) = Path.of(string)
 }

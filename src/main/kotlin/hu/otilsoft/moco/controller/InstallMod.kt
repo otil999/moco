@@ -1,6 +1,7 @@
 package hu.otilsoft.moco.controller
 
-import hu.otilsoft.moco.Archive
+import hu.otilsoft.moco.PackageExtractor
+import hu.otilsoft.moco.createPackageExtractor
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.FXMod
 import hu.otilsoft.moco.model.Game
@@ -9,8 +10,6 @@ import hu.otilsoft.moco.model.Profile
 import hu.otilsoft.moco.split
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.value.ChangeListener
-import javafx.beans.value.ObservableValue
 import javafx.concurrent.Task
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -31,10 +30,15 @@ import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.name
 
-class InstallMod(private val dialog: Stage, private val game: Game, private val profile: Profile, private val archive: Archive) : Initializable {
+class InstallMod(
+    private val dialog: Stage,
+    private val game: Game,
+    private val pack: Path
+) : Initializable {
     private var packageRoot: Path = Path.of("")
+    private val packageExtractor = createPackageExtractor(pack)
 
-    var result: FXMod? = null
+    var result: Mod? = null
         private set
     private lateinit var textArea: TextArea
 
@@ -58,8 +62,8 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         buttonInstall.graphic = imageView(resources, "ICON.TRUE")
         buttonClose.graphic = imageView(resources, "ICON.FALSE")
 
-        textFieldModName.text = archive.pack.name
-        textFieldModVersion.text = archive.pack.name
+        textFieldModName.text = pack.name
+        textFieldModVersion.text = pack.name
 
         val treeItemFactory: Callback<TreeView<IncludedFile>, TreeCell<IncludedFile>> = Callback { object : CheckBoxTreeCell<IncludedFile>() {
             private val treeViewContextMenu = ContextMenu()
@@ -96,24 +100,23 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         } }
         treeView.cellFactory = treeItemFactory
 
-        Thread(ScanTask(archive, treeView), "ScanTaskRunnerThread").start()
+        Thread(ScanTask(packageExtractor, treeView), "ScanTaskRunnerThread").start()
     }
 
-    private fun extractAndInstallPackage(game: Game, archive: Archive): FXMod {
-        val mod = Mod(game, textFieldModName.text, textFieldModVersion.text, archive.pack, contentRoot = packageRoot)
-
+    private fun extractAndInstallPackage(game: Game, printStream: PrintStream): Mod {
         Thread(
             UnpackTask(
                 dialog,
-                mod,
-                archive.getCommandOfExtract(mod.mocoModDestinationPath),
+                packageExtractor,
+                game.mocoGameModsDir().resolve(textFieldModName.text),
                 getExcludedFiles(),
-                PrintStream(TextAreaContentOutputStream(textArea)),
+                printStream,
                 checkBoxAutoClose.isSelected
             ),
             "UnpackTaskRunnerThread"
         ).start()
-        return FXMod(mod, profile)
+
+        return Mod(game, textFieldModName.text, textFieldModVersion.text, pack, contentRoot = packageRoot)
     }
 
     private fun getExcludedFiles(): Set<Path> {
@@ -121,7 +124,7 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         var i = 0
         while (true) {
             val item = treeView.getTreeItem(i) ?: break
-            if (!item.value.includedProperty.value) {
+            if (item.isLeaf && !item.value.includedProperty.value) {
                 excludedFiles.add(item.value.path)
             }
             i++
@@ -152,8 +155,7 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         } else {
             buttonInstall.isDisable = true
         }
-
-        this.result = extractAndInstallPackage(game, archive)
+        this.result = extractAndInstallPackage(game, PrintStream(TextAreaContentOutputStream(textArea)))
     }
 }
 
@@ -165,20 +167,14 @@ data class IncludedFile(
 )
 
 
-private class ScanTask(private val archive: Archive, private val treeView: TreeView<IncludedFile>) : Task<Any>() {
-    private var excludedFiles = mutableSetOf<Path>()
-
+private class ScanTask(private val packageExtractor: PackageExtractor, private val treeView: TreeView<IncludedFile>) : Task<Any>() {
     override fun call(): Any {
-        val process = Runtime.getRuntime().exec(archive.getCommandOfList())
-        process.waitFor()
-
         val includedFile = IncludedFile("/")
-
         val rootItem = CheckBoxTreeItem(includedFile)
         rootItem.isSelected = true
         rootItem.selectedProperty().bindBidirectional(includedFile.includedProperty)
 
-        val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
+        val contentLines = packageExtractor.getContent()
         contentLines.forEach {
             createTree(rootItem, it, it.split().toMutableList())
         }
@@ -210,17 +206,14 @@ private class ScanTask(private val archive: Archive, private val treeView: TreeV
 
 private class UnpackTask(
     private val dialog: Stage,
-    private val mod: Mod,
-    private val unpackingCommand: Array<String>,
-    private val exludedFiles: Set<Path>,
-    private val stdOutCaptureStream: PrintStream = System.out,
+    private val packageExtractor: PackageExtractor,
+    private val destDir: Path,
+    private val excludes: Set<Path>,
+    private val printStream: PrintStream,
     private val autoClose: Boolean
 ) : Task<Any>() {
     override fun call(): Any {
-
-        mod.unpack(unpackingCommand, stdOutCaptureStream)
-        mod.buildContent()
-        mod.save()
+        packageExtractor.extract(destDir, excludes, printStream)
         return Any()
     }
 

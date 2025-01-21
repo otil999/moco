@@ -26,11 +26,25 @@ class ApplicationSettings {
 }
 
 
+class PathSerializer : KSerializer<Path> {
+    override val descriptor: SerialDescriptor = String.serializer().descriptor
+
+    override fun deserialize(decoder: Decoder) = Path.of(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: Path) {
+        encoder.encodeString(value.toString())
+    }
+}
+
+
 @Serializable
 data class GameSettings(
-    var mocoDataDir: String = Path.of(System.getenv("LOCALAPPDATA"), "moco").toString(),
-    var gameDir: String = defaultPath.toString(),
-    var gameModDir: String = defaultPath.toString(),
+    @Serializable(with = PathSerializer::class)
+    var mocoDataDir: Path = Path.of(System.getenv("LOCALAPPDATA"), "moco"),
+    @Serializable(with = PathSerializer::class)
+    var gameDir: Path = defaultPath,
+    @Serializable(with = PathSerializer::class)
+    var gameModDir: Path = defaultPath,
     var useHardLinks: Boolean = true
 )
 

@@ -21,7 +21,7 @@ open class Mod(
     contentRoot: Path = Path.of("")
 ) {
     private val settingsFile = game.mocoGameModsDir().resolve("$name.json").toFile()
-    private val gameTargetPath = Path.of(game.settings.gameModDir)
+    private val gameTargetPath = game.settings.gameModDir
     val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
 
     var settings = ModSettings(name = name, version = version, origin = pack.toString(), root = contentRoot.toString())
@@ -48,18 +48,6 @@ open class Mod(
 
     private fun findPlugins() {
         settings.plugins.addAll(settings.files.filter { it.endsWith("esp") })
-    }
-
-    fun unpack(command: Array<String>, printStream: PrintStream = System.out) {
-        mocoModDestinationPath.createDirectories()
-        val process = Runtime.getRuntime().exec(command)
-        while (process.isAlive) {
-            while (true) {
-                val line = process.inputReader().readLine() ?: break
-                printStream.println(line)
-            }
-        }
-        settings.registrationTime = LocalDateTime.now().toString()
     }
 
     // TODO: Copy mod content from a folder
