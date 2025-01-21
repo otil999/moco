@@ -1,18 +1,18 @@
 package hu.otilsoft.moco.controller
 
 import hu.otilsoft.moco.Archive
-import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.FXMod
+import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.model.Profile
 import hu.otilsoft.moco.split
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.value.ChangeListener
+import javafx.beans.value.ObservableValue
 import javafx.concurrent.Task
-import javafx.event.ActionEvent
 import javafx.event.EventHandler
-import javafx.event.EventType
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.geometry.Insets
@@ -24,7 +24,6 @@ import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
-import java.awt.Event
 import java.io.OutputStream
 import java.io.PrintStream
 import java.net.URL
@@ -39,18 +38,12 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         private set
     private lateinit var textArea: TextArea
 
-    @FXML
-    lateinit var textFieldModName: TextField
-    @FXML
-    lateinit var textFieldModVersion: TextField
-    @FXML
-    lateinit var treeView: TreeView<IncludedFile>
-    @FXML
-    lateinit var buttonInstall: Button
-    @FXML
-    lateinit var buttonClose: Button
-    @FXML
-    lateinit var checkBoxAutoClose: CheckBox
+    @FXML lateinit var textFieldModName: TextField
+    @FXML lateinit var textFieldModVersion: TextField
+    @FXML lateinit var treeView: TreeView<IncludedFile>
+    @FXML lateinit var buttonInstall: Button
+    @FXML lateinit var buttonClose: Button
+    @FXML lateinit var checkBoxAutoClose: CheckBox
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         dialog.icons.add(imageView(resources,"WINDOW.ICON").image)
@@ -69,19 +62,12 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         textFieldModVersion.text = archive.pack.name
 
         val treeItemFactory: Callback<TreeView<IncludedFile>, TreeCell<IncludedFile>> = Callback { object : CheckBoxTreeCell<IncludedFile>() {
-//            private val includeCheckBox = CheckBox()
-//
-//            init {
-//                includeCheckBox.addEventHandler(ActionEvent.ACTION) { treeItem.children.forEach { (it.graphic as CheckBox).isSelected = true } }
-//            }
-
             private val treeViewContextMenu = ContextMenu()
                 .apply {
                     items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT")))
                     onAction = EventHandler {
                         packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem as CheckBoxTreeItem<IncludedFile>)
                         treeView.root = treeView.selectionModel.selectedItem
-                        treeView.root.value = IncludedFile("/")
                     }
                 }
 
@@ -89,18 +75,12 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
                 super.updateItem(value, empty)
                 if (empty) {
                     text = null
-                    graphic = null
                 } else {
-                    text = value?.file
-//                    graphic = includeCheckBox
+                    text = value?.displayFile
                     contextMenu = null
                     if (treeItem != treeView.root && !treeItem.isLeaf) {
                         contextMenu = treeViewContextMenu
                     }
-//                    if (!includeCheckBox.selectedProperty().isBound) {
-//                        includeCheckBox.selectedProperty().bindBidirectional(value?.included)
-//                    }
-//                    value?.included.let { includeCheckBox.isSelected = it?.value ?: false }
                 }
             }
 
@@ -108,7 +88,7 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
                 val parentsToRoot = emptyList<String>().toMutableList()
                 var item = treeItem
                 while (item.parent != null) {
-                    parentsToRoot.add(0, item.value.file)
+                    parentsToRoot.add(0, item.value.displayFile)
                     item = item.parent as CheckBoxTreeItem<IncludedFile>
                 }
                 return Path.of("", *parentsToRoot.toTypedArray())
@@ -127,13 +107,26 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
                 dialog,
                 mod,
                 archive.getCommandOfExtract(mod.mocoModDestinationPath),
+                getExcludedFiles(),
                 PrintStream(TextAreaContentOutputStream(textArea)),
                 checkBoxAutoClose.isSelected
             ),
             "UnpackTaskRunnerThread"
         ).start()
-
         return FXMod(mod, profile)
+    }
+
+    private fun getExcludedFiles(): Set<Path> {
+        val excludedFiles = mutableSetOf<Path>()
+        var i = 0
+        while (true) {
+            val item = treeView.getTreeItem(i) ?: break
+            if (!item.value.includedProperty.value) {
+                excludedFiles.add(item.value.path)
+            }
+            i++
+        }
+        return excludedFiles
     }
 
     @FXML
@@ -165,30 +158,47 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
 }
 
 
-data class IncludedFile(val file: String, val included: SimpleBooleanProperty = SimpleBooleanProperty(true))
+data class IncludedFile(
+    val displayFile: String,
+    val path: Path = Path.of(displayFile),
+    val includedProperty: SimpleBooleanProperty = SimpleBooleanProperty(true)
+)
 
 
 private class ScanTask(private val archive: Archive, private val treeView: TreeView<IncludedFile>) : Task<Any>() {
+    private var excludedFiles = mutableSetOf<Path>()
+
     override fun call(): Any {
         val process = Runtime.getRuntime().exec(archive.getCommandOfList())
         process.waitFor()
+
+        val includedFile = IncludedFile("/")
+
+        val rootItem = CheckBoxTreeItem(includedFile)
+        rootItem.isSelected = true
+        rootItem.selectedProperty().bindBidirectional(includedFile.includedProperty)
+
         val contentLines = archive.getFilesByOutputOfListCommand(process.inputReader().readLines())
-        val rootItem = CheckBoxTreeItem(IncludedFile("/"))
         contentLines.forEach {
-            createTree(rootItem, it.split().toMutableList())
+            createTree(rootItem, it, it.split().toMutableList())
         }
+
         Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
+
         return Any()
     }
 
-    private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, children: MutableList<String>) {
+    private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, path: Path, children: MutableList<String>) {
         var rootItem = startItem
         children.forEach { child ->
-            val foundItem: CheckBoxTreeItem<IncludedFile>? = rootItem.children.find { it.value.file == child } as CheckBoxTreeItem?
+            val foundItem: CheckBoxTreeItem<IncludedFile>? = rootItem.children.find { it.value.displayFile == child } as CheckBoxTreeItem?
             if (foundItem != null) {
                 rootItem = foundItem
             } else {
-                val currentItem = CheckBoxTreeItem(IncludedFile(child))
+                val includedFile = IncludedFile(child, path)
+                val currentItem = CheckBoxTreeItem(includedFile)
+                currentItem.isSelected = true
+                currentItem.selectedProperty().bindBidirectional(includedFile.includedProperty)
                 rootItem.children.add(currentItem)
                 rootItem = currentItem
                 rootItem.isExpanded = true
@@ -202,10 +212,12 @@ private class UnpackTask(
     private val dialog: Stage,
     private val mod: Mod,
     private val unpackingCommand: Array<String>,
+    private val exludedFiles: Set<Path>,
     private val stdOutCaptureStream: PrintStream = System.out,
     private val autoClose: Boolean
 ) : Task<Any>() {
     override fun call(): Any {
+
         mod.unpack(unpackingCommand, stdOutCaptureStream)
         mod.buildContent()
         mod.save()

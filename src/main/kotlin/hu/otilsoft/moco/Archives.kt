@@ -3,21 +3,22 @@ package hu.otilsoft.moco
 import java.nio.file.Path
 import kotlin.io.path.extension
 
-interface Archive {
+interface PackageExtractor {
     val pack: Path
+    val excludes: Set<Path>
 
     fun getCommandOfList(): Array<String>
     fun getCommandOfExtract(destDir: Path): Array<String>
     fun getFilesByOutputOfListCommand(lines: List<String>): List<Path>
 }
 
-class EmptyArchive(override val pack: Path = Path.of("")): Archive {
+class EmptyArchive(override val pack: Path = Path.of(""), override val excludes: Set<Path> = emptySet()): Archive {
     override fun getCommandOfList() = arrayOf<String>()
     override fun getCommandOfExtract(destDir: Path) = arrayOf<String>()
     override fun getFilesByOutputOfListCommand(lines: List<String>) = emptyList<Path>()
 }
 
-class Rar(override val pack: Path): Archive {
+class Rar(override val pack: Path, override val excludes: Set<Path>): Archive {
     private val archiver = "e:\\Applications\\UnRAR.exe"
     private val fileRegexp = Regex("^\\s*(.{7})\\s*(\\d*)\\s*(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2})\\s*(.*)$")
 
@@ -43,10 +44,10 @@ class Rar(override val pack: Path): Archive {
     }
 }
 
-class SevenZip(override val pack: Path): Archive {
-    private val archiver = "e:\\Applications\\7za.exe"
+class SevenZip(override val pack: Path, override val excludes: Set<Path>): Archive {
+//    private val archiver = "e:\\Applications\\7za.exe"
 //    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
-//    private val archiver = Path.of("d:\\7za.exe").toString()
+    private val archiver = Path.of("d:\\7za.exe").toString()
     private val packageFileRegexp = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{5})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
 
     override fun getCommandOfList() = arrayOf(archiver, "l", pack.toString())
@@ -67,13 +68,17 @@ class SevenZip(override val pack: Path): Archive {
             .map { Path.of(it.groups[5]?.value ?: "") }
     }
 
-    override fun getCommandOfExtract(destDir: Path) = arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", pack.toString())
+    override fun getCommandOfExtract(destDir: Path) =
+        if (excludes.isEmpty())
+            arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", pack.toString())
+        else
+            arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", "-x@excludes", pack.toString())
 }
 
-fun createArchive(pack: Path): Archive =
+fun createArchive(pack: Path, excludes: Set<Path>): Archive =
     when (pack.extension) {
-        "rar" -> Rar(pack)
-        "zip" -> SevenZip(pack)
-        "7z" -> SevenZip(pack)
+        "rar" -> Rar(pack, excludes)
+        "zip" -> SevenZip(pack, excludes)
+        "7z" -> SevenZip(pack, excludes)
         else -> EmptyArchive(pack)
     }
