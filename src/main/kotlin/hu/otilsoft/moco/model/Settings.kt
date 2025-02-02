@@ -45,7 +45,11 @@ data class GameSettings(
     var gameDir: Path = defaultPath,
     @Serializable(with = PathSerializer::class)
     var gameModDir: Path = defaultPath,
-    var useHardLinks: Boolean = true
+    var useHardLinks: Boolean = true,
+    @Serializable(with = PathSerializer::class)
+    var gameExecutable: Path = defaultPath,
+    @Serializable(with = PathSerializer::class)
+    var savesDir: Path = defaultPath
 )
 
 
@@ -65,7 +69,10 @@ class LocalDateTimeSerializer : KSerializer<LocalDateTime> {
 
 
 @Serializable
-data class ProfileSettings(var mods: MutableList<ProfileMod> = mutableListOf())
+data class ProfileSettings(
+    var mods: MutableList<ProfileMod> = mutableListOf(),
+    var useProfileSaves: Boolean = false
+)
 
 
 @Serializable

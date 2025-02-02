@@ -10,7 +10,6 @@ import java.io.IOException
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
 import kotlin.io.path.*
 
 open class Mod(
@@ -20,9 +19,9 @@ open class Mod(
     pack: Path = Path.of(""),
     contentRoot: Path = Path.of("")
 ) {
-    private val settingsFile = game.mocoGameModsDir().resolve("$name.json").toFile()
+    private val settingsFile = game.mocoModsDir().resolve("$name.json").toFile()
     private val gameTargetPath = game.settings.gameModDir
-    val mocoModDestinationPath: Path = game.mocoGameModsDir().resolve(name)
+    val mocoModDestinationPath: Path = game.mocoModsDir().resolve(name)
 
     var settings = ModSettings(name = name, version = version, origin = pack.toString(), root = contentRoot.toString())
 

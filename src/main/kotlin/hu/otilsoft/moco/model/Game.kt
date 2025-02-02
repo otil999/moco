@@ -4,6 +4,7 @@ import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
+import java.io.BufferedReader
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.file.Path
@@ -16,8 +17,10 @@ class Game(val name: String) {
     var settings = GameSettings()
     var mods = mutableSetOf<Mod>()
 
-    fun mocoGameModsDir(): Path = settings.mocoDataDir.resolve("mods")
-    fun mocoGameProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
+    fun mocoModsDir(): Path = settings.mocoDataDir.resolve("mods")
+    fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
+    fun mocoSavesDir(): Path = settings.mocoDataDir.resolve("saves")
+    fun savesDir() = settings.savesDir
 
     @OptIn(ExperimentalSerializationApi::class)
     fun save() {
@@ -31,11 +34,11 @@ class Game(val name: String) {
 
     fun initialize() {
         load()
-        if (!mocoGameModsDir().exists()) {
-            mocoGameModsDir().createDirectories()
+        if (!mocoModsDir().exists()) {
+            mocoModsDir().createDirectories()
         }
-        if (!mocoGameProfilesDir().exists()) {
-            mocoGameProfilesDir().createDirectories()
+        if (!mocoProfilesDir().exists()) {
+            mocoProfilesDir().createDirectories()
         }
         loadMods()
     }
@@ -45,7 +48,7 @@ class Game(val name: String) {
     }
 
     private fun loadModMetadataFiles(): List<Path> =
-        mocoGameModsDir()
+        mocoModsDir()
             .toFile()
             .walk()
             .filter { it.isFile && it.extension == "json" }
@@ -53,4 +56,20 @@ class Game(val name: String) {
             .toList()
 
     fun findModByName(name: String): Mod? = mods.find { it.settings.name == name }
+
+    fun availableProfiles(): List<Profile> =
+        mocoProfilesDir()
+            .toFile()
+            .walk()
+            .filter { it.isFile && it.extension == "json" }
+            .map { Profile(this, it.nameWithoutExtension) }
+            .toList()
+
+    fun startGame() {
+        val processBuilder = ProcessBuilder(settings.gameExecutable.toString())
+        processBuilder.directory(settings.gameDir.toFile())
+        val process = processBuilder.start()
+        process.waitFor()
+        BufferedReader(process.inputReader()).readLines().forEach { println(it) }
+    }
 }

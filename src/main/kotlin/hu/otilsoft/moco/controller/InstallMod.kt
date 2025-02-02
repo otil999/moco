@@ -3,10 +3,8 @@ package hu.otilsoft.moco.controller
 import hu.otilsoft.moco.PackageExtractor
 import hu.otilsoft.moco.createPackageExtractor
 import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.FXMod
 import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
-import hu.otilsoft.moco.model.Profile
 import hu.otilsoft.moco.split
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
@@ -108,7 +106,7 @@ class InstallMod(
             UnpackTask(
                 dialog,
                 packageExtractor,
-                game.mocoGameModsDir().resolve(textFieldModName.text),
+                game.mocoModsDir().resolve(textFieldModName.text),
                 getExcludedFiles(),
                 printStream,
                 checkBoxAutoClose.isSelected

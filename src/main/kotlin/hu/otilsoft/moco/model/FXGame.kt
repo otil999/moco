@@ -3,6 +3,9 @@ package hu.otilsoft.moco.model
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ListChangeListener
+import javafx.collections.ObservableList
 import java.nio.file.Path
 
 
@@ -11,6 +14,7 @@ class FXGame(val game: Game) {
     val gameDirProperty = SimpleObjectProperty(game.settings.gameDir).apply { addListener { _, _, new -> game.settings.gameDir = new } }
     val gameModDirProperty = SimpleObjectProperty(game.settings.gameModDir).apply { addListener { _, _, new -> game.settings.gameModDir = new } }
     val useHardLinksProperty = SimpleBooleanProperty().apply { addListener { _, _, new -> game.settings.useHardLinks = new }   }
+    val profilesProperty = SimpleObjectProperty(availableProfiles())
 
     fun initialize() {
         game.initialize()
@@ -18,6 +22,7 @@ class FXGame(val game: Game) {
         gameModDirProperty.value = game.settings.gameModDir
         mocoDataDirProperty.value = game.settings.mocoDataDir
         useHardLinksProperty.value = game.settings.useHardLinks
+        profilesProperty.value = availableProfiles()
     }
 
     fun save() {
@@ -27,4 +32,6 @@ class FXGame(val game: Game) {
         game.settings.useHardLinks = useHardLinksProperty.value
         game.save()
     }
+
+    private fun availableProfiles(): ObservableList<FXProfile> = FXCollections.observableArrayList(game.availableProfiles().map { FXProfile(it) })
 }
