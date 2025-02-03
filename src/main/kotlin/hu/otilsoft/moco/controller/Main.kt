@@ -7,7 +7,9 @@ import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.view.*
 import hu.otilsoft.moco.view.InstallMod
 import javafx.beans.binding.Bindings
+import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
@@ -183,6 +185,7 @@ class MainController(private val stage: Stage) : Initializable {
                 it.initialize()
                 val fxMods = it.profile.listModsInProfile().map { mod -> FXMod(mod, it.profile) }
                 fxMods.forEach { mod -> mod.initialize() }
+                tableMods.items.clear()
                 tableMods.items.addAll(fxMods)
                 tableLoadOrder.items.addAll(FXCollections.observableArrayList(it.profile.plugins))
             }
@@ -217,6 +220,7 @@ class MainController(private val stage: Stage) : Initializable {
         stage.height = 768.0
 
         buttonGameStart.graphic = imageView(resources, "BUTTON.GAME_START.ICON")
+        buttonGameStart.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
         buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
         buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
 
