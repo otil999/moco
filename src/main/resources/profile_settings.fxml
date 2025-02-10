@@ -34,7 +34,7 @@
       <ButtonBar prefHeight="40.0" prefWidth="200.0">
         <buttons>
           <Button fx:id="buttonOk" defaultButton="true" mnemonicParsing="false" onAction="#onButtonOkPressed" text="%BUTTON.OK" />
-            <Button fx:id="buttonCancel" cancelButton="true" mnemonicParsing="false" onAction="#onButtonCancelPressed" text="%BUTTON.CANCEL" />
+            <Button fx:id="buttonCancel" cancelButton="true" layoutX="324.0" layoutY="18.0" mnemonicParsing="false" onAction="#onButtonCancelPressed" text="%BUTTON.CANCEL" />
         </buttons>
          <VBox.margin>
             <Insets left="5.0" right="5.0" top="5.0" />

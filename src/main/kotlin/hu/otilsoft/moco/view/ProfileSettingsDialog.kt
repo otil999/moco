@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.view
 
+import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.controller.ProfileSettings
 import hu.otilsoft.moco.imageView
@@ -14,7 +15,7 @@ import java.util.*
 
 
 class ProfileSettingsDialog {
-    fun showAndWait(stage: Stage, fxProfile: FXProfile) {
+    fun showAndWait(stage: Stage, fxProfile: FXProfile): DialogResult {
         val resources = ResourceBundle.getBundle("profile_settings")
         val dialog = Stage()
         val controller = ProfileSettings(dialog, fxProfile)
@@ -29,5 +30,7 @@ class ProfileSettingsDialog {
         dialog.icons.add(Image(resources.getString("WINDOW.ICON")))
         dialog.onShown = OwnerCenterEventHandler()
         dialog.showAndWait()
+
+        return controller.dialogResult
     }
 }

@@ -1,5 +1,7 @@
 package hu.otilsoft.moco.controller
 
+import hu.otilsoft.moco.DialogResult
+import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.Plugin
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.json
@@ -28,6 +30,7 @@ import javafx.scene.layout.HBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
+import javafx.stage.Window
 import javafx.util.Callback
 import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -224,7 +227,14 @@ class MainController(private val stage: Stage) : Initializable {
         buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
         buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
 
+        buttonProfileAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
+        buttonProfileAdd.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+
+        buttonProfileDelete.graphic = imageView(resources, "BUTTON.GAME_DELETE.ICON")
+        buttonProfileDelete.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
+
         buttonProfileSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
+        buttonProfileSettings.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
 
         val enabledTableColumn = tableLoadOrder.columns[0] as TableColumn<Plugin, Boolean>
         val checkBoxCellFactory: Callback<TableColumn<Plugin, Boolean>, TableCell<Plugin, Boolean>> = Callback { CheckBoxTableCell() }
@@ -393,6 +403,8 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML lateinit var buttonGameStart: Button
     @FXML lateinit var buttonGameAdd: Button
     @FXML lateinit var buttonGameSettings: Button
+    @FXML lateinit var buttonProfileAdd: Button
+    @FXML lateinit var buttonProfileDelete: Button
     @FXML lateinit var buttonProfileSettings: Button
 
     @FXML
@@ -486,18 +498,54 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     @FXML
-    fun onButtonProfileSettingsPressed() {
-        val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
-        ProfileSettingsDialog().showAndWait(stage, choiceBoxProfile.value)
-        choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
-        choiceBoxProfile.selectionModel.select(selectedProfileIndex)
-    }
-
-    @FXML
     fun onStartGame() {
         val selectedProfile = choiceBoxProfile.value.profile
         selectedProfile.installProfileSaves()
         choiceBoxGame.value.game.startGame()
         selectedProfile.backupProfileSaves()
+    }
+
+    @FXML
+    fun onAddProfile() {
+        val selectedGame = choiceBoxGame.value.game
+        val fxProfile = FXProfile(Profile(selectedGame, "New Profile"))
+        val result = ProfileSettingsDialog().showAndWait(stage, fxProfile)
+        if (result.action == OK) {
+            fxProfile.nameProperty.value = result.data["name"] as String
+            fxProfile.profileSavesProperty.value = result.data["profileSaves"] as Boolean
+            fxProfile.profile.save()
+
+            choiceBoxProfile.items.add(fxProfile)
+            choiceBoxProfile.selectionModel.select(fxProfile)
+        }
+    }
+
+    @FXML
+    fun onDeleteProfile() {
+        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("PROFILE_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
+        alert.headerText = "Are you sure?"
+        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
+        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
+        if (alert.showAndWait().get() == ButtonType.YES) {
+            choiceBoxProfile.value.profile.delete()
+            choiceBoxProfile.items.remove(choiceBoxProfile.value)
+        }
+    }
+
+    @FXML
+    fun onButtonProfileSettingsPressed() {
+        val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
+        val selectedProfile = choiceBoxProfile.value
+        val result = ProfileSettingsDialog().showAndWait(stage, selectedProfile)
+        if (result.action == OK) {
+            selectedProfile.nameProperty.value = result.data["name"] as String
+            selectedProfile.profileSavesProperty.value = result.data["profileSaves"] as Boolean
+            selectedProfile.profile.save()
+
+            choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
+            choiceBoxProfile.selectionModel.select(selectedProfileIndex)
+
+        }
     }
 }

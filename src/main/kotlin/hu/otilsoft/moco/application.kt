@@ -45,6 +45,11 @@ class OwnerCenterEventHandler : EventHandler<WindowEvent> {
 }
 
 
+data class DialogResult(val action: DialogAction, val data: Map<String, Any> = emptyMap()) {
+    enum class DialogAction { OK, CANCEL }
+}
+
+
 class ModCoordinatorApplication : Application() {
     override fun start(primaryStage: Stage) {
         Main(primaryStage)

@@ -67,6 +67,12 @@ class Profile(private val game: Game, var name: String) {
         AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
     }
 
+    @OptIn(ExperimentalPathApi::class)
+    fun delete() {
+        val mocoProfileSavesDir = game.mocoSavesDir().resolve(name).deleteRecursively()
+        settingsFile().delete()
+    }
+
     fun reorderMods(mods: List<Mod>) {
         settings.mods = mods.map { ProfileMod(it.settings.name, getModDeployTime(it)) }.toMutableList()
         save()

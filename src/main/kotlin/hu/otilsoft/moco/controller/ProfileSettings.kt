@@ -1,5 +1,8 @@
 package hu.otilsoft.moco.controller
 
+import hu.otilsoft.moco.DialogResult
+import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
+import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.FXProfile
 import javafx.fxml.FXML
@@ -14,6 +17,7 @@ import java.util.*
 
 class ProfileSettings(val stage: Stage, private val fxProfile: FXProfile) : Initializable {
     private lateinit var resources: ResourceBundle
+    var dialogResult: DialogResult = DialogResult(CANCEL)
 
     @FXML lateinit var textFieldProfileName: TextField
     @FXML lateinit var checkBoxProfileSaves: CheckBox
@@ -35,9 +39,10 @@ class ProfileSettings(val stage: Stage, private val fxProfile: FXProfile) : Init
 
     @FXML
     fun onButtonOkPressed() {
-        fxProfile.nameProperty.value = textFieldProfileName.text
-        fxProfile.profileSavesProperty.value = checkBoxProfileSaves.isSelected
-        fxProfile.profile.save()
+        dialogResult = DialogResult(OK, mapOf(
+            "name" to textFieldProfileName.text,
+            "profileSaves" to checkBoxProfileSaves.isSelected
+        ))
         stage.close()
     }
 
