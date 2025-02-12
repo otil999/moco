@@ -33,5 +33,9 @@ class FXGame(val game: Game) {
         game.save()
     }
 
+    fun delete() {
+        availableProfiles().forEach { it.profile.delete() }
+    }
+
     private fun availableProfiles(): ObservableList<FXProfile> = FXCollections.observableArrayList(game.availableProfiles().map { FXProfile(it) })
 }

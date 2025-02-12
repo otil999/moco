@@ -56,14 +56,16 @@
          <items>
             <Label text="%LABEL.SELECT_GAME" />
             <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
-            <Button fx:id="buttonGameStart" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" mnemonicParsing="false" onAction="#onStartGame" />
-            <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" mnemonicParsing="false" />
-            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" />
+            <Button fx:id="buttonGameStart" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onStartGame" prefHeight="24.0" prefWidth="24.0" />
+            <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddGame" prefHeight="24.0" prefWidth="24.0" />
+            <Button fx:id="buttonGameDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="659.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteGame" prefHeight="24.0" prefWidth="24.0" />
+            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
+            <Separator orientation="VERTICAL" />
             <Label text="%LABEL.SELECT_PROFILE" />
             <ChoiceBox fx:id="choiceBoxProfile" prefWidth="150.0" />
-            <Button fx:id="buttonProfileAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="309.0" layoutY="12.0" mnemonicParsing="false" onAction="#onAddProfile" />
-            <Button fx:id="buttonProfileDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="658.0" layoutY="13.0" mnemonicParsing="false" onAction="#onDeleteProfile" />
-            <Button fx:id="buttonProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" mnemonicParsing="false" onAction="#onButtonProfileSettingsPressed" />
+            <Button fx:id="buttonProfileAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="309.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddProfile" prefHeight="24.0" prefWidth="24.0" />
+            <Button fx:id="buttonProfileDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="658.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteProfile" prefHeight="24.0" prefWidth="24.0" />
+            <Button fx:id="buttonProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonProfileSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
          </items>
       </ToolBar>
       <TabPane maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">

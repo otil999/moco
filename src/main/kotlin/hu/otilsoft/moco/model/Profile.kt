@@ -69,7 +69,7 @@ class Profile(private val game: Game, var name: String) {
 
     @OptIn(ExperimentalPathApi::class)
     fun delete() {
-        val mocoProfileSavesDir = game.mocoSavesDir().resolve(name).deleteRecursively()
+        game.mocoSavesDir().resolve(name).deleteRecursively()
         settingsFile().delete()
     }
 

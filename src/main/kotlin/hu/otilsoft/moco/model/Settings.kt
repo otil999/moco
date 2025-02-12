@@ -30,26 +30,18 @@ class PathSerializer : KSerializer<Path> {
     override val descriptor: SerialDescriptor = String.serializer().descriptor
 
     override fun deserialize(decoder: Decoder) = Path.of(decoder.decodeString())
-
-    override fun serialize(encoder: Encoder, value: Path) {
-        encoder.encodeString(value.toString())
-    }
+    override fun serialize(encoder: Encoder, value: Path) { encoder.encodeString(value.toString()) }
 }
 
 
 @Serializable
 data class GameSettings(
-    @Serializable(with = PathSerializer::class)
-    var mocoDataDir: Path = Path.of(System.getenv("LOCALAPPDATA"), "moco"),
-    @Serializable(with = PathSerializer::class)
-    var gameDir: Path = defaultPath,
-    @Serializable(with = PathSerializer::class)
-    var gameModDir: Path = defaultPath,
+    @Serializable(with = PathSerializer::class) var mocoDataDir: Path = Path.of(System.getenv("LOCALAPPDATA"), "moco"),
+    @Serializable(with = PathSerializer::class) var gameDir: Path = defaultPath,
+    @Serializable(with = PathSerializer::class) var gameModDir: Path = defaultPath,
+    @Serializable(with = PathSerializer::class) var gameExecutable: Path = defaultPath,
+    @Serializable(with = PathSerializer::class) var savesDir: Path = defaultPath,
     var useHardLinks: Boolean = true,
-    @Serializable(with = PathSerializer::class)
-    var gameExecutable: Path = defaultPath,
-    @Serializable(with = PathSerializer::class)
-    var savesDir: Path = defaultPath
 )
 
 

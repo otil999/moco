@@ -17,7 +17,7 @@ interface PackageExtractor {
 
 abstract class AbstractPackageExtractor : PackageExtractor {
     abstract var listCliCommand: Array<String>
-    private var tempFile: File? = null
+    protected var tempFile: File? = null
 
     override fun getContent(): List<Path> {
         val process = Runtime.getRuntime().exec(listCliCommand)
@@ -72,7 +72,7 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
     }
 
     override fun getExtractCliCommand(destDir: Path, excludes: Set<Path>): Array<String> {
-        val tempFile = createTempExcludeFile(excludes)
+        createTempExcludeFile(excludes)
         return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-x${tempFile}", pack.toString())
     }
 }
@@ -80,8 +80,8 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
 class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
 //    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
-//    private val archiver = Path.of("d:\\7za.exe").toString()
-    private val archiver = "e:\\Applications\\7za.exe"
+    private val archiver = Path.of("d:\\7za.exe").toString()
+//    private val archiver = "e:\\Applications\\7za.exe"
     private val packageFileRegexp = Regex("^(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.{5})\\s*(\\d*)\\s*(\\d*)\\s*(.*)$")
     override var listCliCommand = arrayOf(archiver, "l", pack.toString())
 
@@ -102,7 +102,7 @@ class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
     }
 
     override fun getExtractCliCommand(destDir: Path, excludes: Set<Path>): Array<String> {
-        val tempFile = createTempExcludeFile(excludes)
+        createTempExcludeFile(excludes)
         return arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp0", "-o${destDir}", "-x@${tempFile}", pack.toString())
     }
 }

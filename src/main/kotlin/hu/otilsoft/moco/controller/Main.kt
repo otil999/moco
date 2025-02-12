@@ -1,6 +1,5 @@
 package hu.otilsoft.moco.controller
 
-import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.Plugin
 import hu.otilsoft.moco.imageView
@@ -9,9 +8,7 @@ import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.view.*
 import hu.otilsoft.moco.view.InstallMod
 import javafx.beans.binding.Bindings
-import javafx.beans.binding.BooleanBinding
 import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
@@ -30,25 +27,18 @@ import javafx.scene.layout.HBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
-import javafx.stage.Window
 import javafx.util.Callback
 import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
-import java.io.BufferedReader
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.net.URL
-import java.nio.file.CopyOption
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
-import kotlin.io.path.*
 
 private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
     EventHandler {
@@ -197,16 +187,30 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxProfile.selectionModel.select(0)
     }
 
+    private fun initializeMocoSettings() {
+        if (applicationSettingsFile.isFile) {
+            loadMocoSettings()
+        } else {
+            applicationSettings = ApplicationSettings()
+            saveMocoSettings()
+        }
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
+    private fun loadMocoSettings() {
+        val fis = FileInputStream(applicationSettingsFile)
+        AutoCloseable { fis.close() }.use { applicationSettings = json.decodeFromStream(fis) }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun saveMocoSettings() {
+        val fos = FileOutputStream(applicationSettingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(applicationSettings, fos) }
+    }
+
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         this.resources = resources
-
-        try {
-            applicationSettings = json.decodeFromStream(FileInputStream(applicationSettingsFile))
-        } catch (ex: FileNotFoundException) {
-            applicationSettings = ApplicationSettings()
-            json.encodeToStream(applicationSettings, FileOutputStream(applicationSettingsFile))
-        }
+        initializeMocoSettings()
         initChoiceBoxGames(applicationSettings.games.map { FXGame(Game(it)) })
 
         checkBoxStartWithLast.selectedProperty().bindBidirectional(applicationSettings.autoStartWithLastGameProfileProperty)
@@ -222,10 +226,18 @@ class MainController(private val stage: Stage) : Initializable {
         stage.width = 1024.0
         stage.height = 768.0
 
+        choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
+        choiceBoxProfile.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+        buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
+
         buttonGameStart.graphic = imageView(resources, "BUTTON.GAME_START.ICON")
         buttonGameStart.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
-        buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
+
+        buttonGameDelete.graphic = imageView(resources, "BUTTON.GAME_DELETE.ICON")
+        buttonGameDelete.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+
         buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
+        buttonGameSettings.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
         buttonProfileAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
         buttonProfileAdd.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
@@ -402,6 +414,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML lateinit var buttonGameStart: Button
     @FXML lateinit var buttonGameAdd: Button
+    @FXML lateinit var buttonGameDelete: Button
     @FXML lateinit var buttonGameSettings: Button
     @FXML lateinit var buttonProfileAdd: Button
     @FXML lateinit var buttonProfileDelete: Button
@@ -493,6 +506,54 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     @FXML
+    fun onAddGame() {
+        val game = Game("starfield")
+        game.settings.gameDir = Path.of(System.getenv("USERPROFILE"), "Starfield")
+        game.settings.gameExecutable = game.settings.gameDir.resolve("Starfield.exe")
+        game.settings.gameModDir = game.settings.gameDir.resolve("Data")
+        game.settings.savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Starfield", "Saves")
+        game.settings.mocoDataDir = game.settings.mocoDataDir.resolve(game.name)
+        game.save()
+        game.initialize()
+
+        applicationSettings.games.add(game.name)
+        saveMocoSettings()
+
+        val fxGame = FXGame(game)
+        choiceBoxGame.items.add(fxGame)
+
+        val profile = Profile(game, "Default")
+        profile.save()
+        choiceBoxProfile.items.add(FXProfile(profile))
+
+        choiceBoxGame.selectionModel.select(fxGame)
+    }
+
+    @FXML
+    fun onDeleteGame() {
+        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("GAME_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
+        alert.headerText = "Are you sure?"
+        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
+        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
+        if (alert.showAndWait().get() == ButtonType.YES) {
+            choiceBoxProfile.items.clear()
+            val fxGame = choiceBoxGame.value
+            val game = fxGame.game
+            game.delete()
+            choiceBoxGame.items.remove(fxGame)
+            applicationSettings.games.remove(game.name)
+            saveApplicationSettings()
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun saveApplicationSettings() {
+        val fos = FileOutputStream(applicationSettingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(applicationSettings, fos) }
+    }
+
+    @FXML
     fun onButtonGameSettingsPressed() {
         GameSettingsDialog().showAndWait(stage, choiceBoxGame.selectionModel.selectedItem)
     }
@@ -545,7 +606,6 @@ class MainController(private val stage: Stage) : Initializable {
 
             choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
             choiceBoxProfile.selectionModel.select(selectedProfileIndex)
-
         }
     }
 }

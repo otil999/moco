@@ -8,9 +8,7 @@ import java.io.BufferedReader
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.file.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.nameWithoutExtension
+import kotlin.io.path.*
 
 class Game(val name: String) {
     private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile()
@@ -24,12 +22,14 @@ class Game(val name: String) {
 
     @OptIn(ExperimentalSerializationApi::class)
     fun save() {
-        json.encodeToStream(settings, FileOutputStream(settingsFile))
+        val fos = FileOutputStream(settingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
     }
 
     @OptIn(ExperimentalSerializationApi::class)
     fun load() {
-        settings = json.decodeFromStream(FileInputStream(settingsFile))
+        val fis = FileInputStream(settingsFile)
+        AutoCloseable { fis.close() }.use { settings = json.decodeFromStream(fis) }
     }
 
     fun initialize() {
@@ -71,5 +71,15 @@ class Game(val name: String) {
         val process = processBuilder.start()
         process.waitFor()
         BufferedReader(process.inputReader()).readLines().forEach { println(it) }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    fun delete() {
+        availableProfiles().forEach { it.delete() }
+        mocoProfilesDir().deleteRecursively()
+        mocoSavesDir().deleteRecursively()
+        mods.forEach { it.delete() }
+        mocoModsDir().deleteRecursively()
+        settingsFile.delete()
     }
 }
