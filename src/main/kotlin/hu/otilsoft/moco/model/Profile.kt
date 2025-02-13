@@ -1,6 +1,5 @@
 package hu.otilsoft.moco.model
 
-import hu.otilsoft.moco.LoadOrderManager
 import hu.otilsoft.moco.Plugin
 import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -21,7 +20,6 @@ class Profile(private val game: Game, var name: String) {
     var settings = ProfileSettings()
     var conflicts: MutableMap<Mod, Conflict> = mutableMapOf()
 
-    val loadOrderManager = LoadOrderManager(game)
     var plugins: MutableList<Plugin> = mutableListOf()
 
     private fun settingsFile() = game.mocoProfilesDir().resolve("$name.json").toFile()
@@ -32,11 +30,11 @@ class Profile(private val game: Game, var name: String) {
             save()
         }
         load()
-        plugins = loadOrderManager.readPlugins()
+        plugins = game.pluginManager?.read()?.toMutableList() ?: plugins
         getMods().forEach { createConflicts(it) }
     }
 
-    private fun getMods() = settings.mods.mapNotNull {  game.findModByName(it.modName) }
+    private fun getMods() = settings.mods.mapNotNull { game.findModByName(it.modName) }
 
     fun addMod(mod: Mod) {
         settings.mods.add(ProfileMod(mod.settings.name, LocalDateTime.MIN))
@@ -48,7 +46,7 @@ class Profile(private val game: Game, var name: String) {
 //
     fun getModIndex(mod: Mod) = settings.mods.map { it.modName }.indexOf(mod.settings.name)
 
-    private fun createConflicts(mod: Mod) {
+    fun createConflicts(mod: Mod) {
         val conflict = Conflict(mod)
         conflict.findConflicts(getMods())
         conflicts[mod] = conflict
@@ -90,7 +88,7 @@ class Profile(private val game: Game, var name: String) {
 
     fun writePlugins() {
         if (plugins.isNotEmpty()) {
-            loadOrderManager.writePluginsFile(plugins)
+            game.pluginManager?.write(plugins)
         }
     }
 
@@ -102,8 +100,8 @@ class Profile(private val game: Game, var name: String) {
     @OptIn(ExperimentalPathApi::class)
     private fun restoreSaves() {
         val backupSavesDir = game.savesDir().parent.resolve("MocoSavesBackup")
+        game.savesDir().deleteRecursively()
         backupSavesDir.toFile().renameTo(game.savesDir().toFile())
-        backupSavesDir.deleteRecursively()
     }
 
     fun installProfileSaves() {

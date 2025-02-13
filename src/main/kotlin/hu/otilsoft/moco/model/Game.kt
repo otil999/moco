@@ -1,5 +1,7 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.MorrowindPluginsManager
+import hu.otilsoft.moco.PluginManager
 import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
@@ -14,6 +16,7 @@ class Game(val name: String) {
     private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile()
     var settings = GameSettings()
     var mods = mutableSetOf<Mod>()
+    var pluginManager : PluginManager? = null
 
     fun mocoModsDir(): Path = settings.mocoDataDir.resolve("mods")
     fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
@@ -41,6 +44,8 @@ class Game(val name: String) {
             mocoProfilesDir().createDirectories()
         }
         loadMods()
+        // TODO: Set proper plugin manager
+        pluginManager = MorrowindPluginsManager(settings.gameDir.resolve("Morrowind.ini"))
     }
 
     private fun loadMods() {
@@ -66,20 +71,42 @@ class Game(val name: String) {
             .toList()
 
     fun startGame() {
-        val processBuilder = ProcessBuilder(settings.gameExecutable.toString())
+//        val processBuilder = ProcessBuilder(settings.gameExecutable.toString())
+        val processBuilder = ProcessBuilder("C:\\Program Files (x86)\\Steam\\steam.exe", "steam://rungameid/22320")
         processBuilder.directory(settings.gameDir.toFile())
         val process = processBuilder.start()
-        process.waitFor()
+
+        waitForProcess("Morrowind.exe")
+
         BufferedReader(process.inputReader()).readLines().forEach { println(it) }
+    }
+
+    private fun waitForProcess(processName: String) {
+        while (true) {
+            if (ProcessHandle
+                .allProcesses()
+                .map { it.info().command() }
+                .anyMatch { it.isPresent && it.get().contains(processName) }
+            ) {
+                break
+            }
+            Thread.sleep(1000)
+        }
+        while (true) {
+            if (!ProcessHandle
+                    .allProcesses()
+                    .map { it.info().command() }
+                    .anyMatch { it.isPresent && it.get().contains(processName) }
+            ) {
+                break
+            }
+            Thread.sleep(1000)
+        }
     }
 
     @OptIn(ExperimentalPathApi::class)
     fun delete() {
-        availableProfiles().forEach { it.delete() }
-        mocoProfilesDir().deleteRecursively()
-        mocoSavesDir().deleteRecursively()
-        mods.forEach { it.delete() }
-        mocoModsDir().deleteRecursively()
+        mocoModsDir().parent.deleteRecursively()
         settingsFile.delete()
     }
 }

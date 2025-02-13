@@ -28,11 +28,7 @@ import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.name
 
-class InstallMod(
-    private val dialog: Stage,
-    private val game: Game,
-    private val pack: Path
-) : Initializable {
+class InstallMod(private val dialog: Stage, private val game: Game, private val pack: Path) : Initializable {
     private var packageRoot: Path = Path.of("")
     private val packageExtractor = createPackageExtractor(pack)
 
@@ -66,11 +62,15 @@ class InstallMod(
         val treeItemFactory: Callback<TreeView<IncludedFile>, TreeCell<IncludedFile>> = Callback { object : CheckBoxTreeCell<IncludedFile>() {
             private val treeViewContextMenu = ContextMenu()
                 .apply {
-                    items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT")))
-                    onAction = EventHandler {
-                        packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem as CheckBoxTreeItem<IncludedFile>)
-                        treeView.root = treeView.selectionModel.selectedItem
-                    }
+                    items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.MARK_ROOT"))
+                        .apply {
+                            onAction = EventHandler {
+                                packageRoot = getPackageRootPath(treeView.selectionModel.selectedItem as CheckBoxTreeItem<IncludedFile>)
+                                treeView.root = treeView.selectionModel.selectedItem
+                            }
+                        }
+                    )
+//                    items.add(MenuItem(resources.getString("TREEVIEW.CONTEXT_MENU.RENAME")))
                 }
 
             override fun updateItem(value: IncludedFile?, empty: Boolean) {
@@ -87,7 +87,7 @@ class InstallMod(
             }
 
             private fun getPackageRootPath(treeItem: CheckBoxTreeItem<IncludedFile>): Path {
-                val parentsToRoot = emptyList<String>().toMutableList()
+                val parentsToRoot = mutableListOf<String>()
                 var item = treeItem
                 while (item.parent != null) {
                     parentsToRoot.add(0, item.value.displayFile)
@@ -108,13 +108,14 @@ class InstallMod(
                 packageExtractor,
                 game.mocoModsDir().resolve(textFieldModName.text),
                 getExcludedFiles(),
+                packageRoot,
                 printStream,
                 checkBoxAutoClose.isSelected
             ),
             "UnpackTaskRunnerThread"
         ).start()
 
-        return Mod(game, textFieldModName.text, textFieldModVersion.text, pack, contentRoot = packageRoot)
+        return Mod(game, textFieldModName.text, textFieldModVersion.text, pack)
     }
 
     private fun getExcludedFiles(): Set<Path> {
@@ -207,11 +208,12 @@ private class UnpackTask(
     private val packageExtractor: PackageExtractor,
     private val destDir: Path,
     private val excludes: Set<Path>,
+    private val packageRoot: Path,
     private val printStream: PrintStream,
     private val autoClose: Boolean
 ) : Task<Any>() {
     override fun call(): Any {
-        packageExtractor.extract(destDir, excludes, printStream)
+        packageExtractor.extract(destDir, excludes, packageRoot, printStream)
         return Any()
     }
 

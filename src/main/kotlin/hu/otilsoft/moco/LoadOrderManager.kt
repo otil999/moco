@@ -7,8 +7,27 @@ import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.extension
+import kotlin.io.path.nameWithoutExtension
 
-data class Plugin(val name: String, var enabled: Boolean = false)
+
+data class Plugin(val name: String, var enabled: Boolean = false, var managed: Boolean = true)
+
+
+interface PluginManager {
+    fun backup()
+    fun write(plugins: List<Plugin>)
+    fun read(): List<Plugin>
+}
+
+
+abstract class AbstractPluginManager(protected val pluginsFile: Path) : PluginManager {
+    override fun backup() {
+        Files.copy(pluginsFile, pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-${System.currentTimeMillis()}.${pluginsFile.extension}"))
+    }
+}
+
 
 class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
     private val loadOrderFileComments = """
@@ -52,4 +71,73 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
         .filter { line -> !line.startsWith("#") }
         .map { line -> Plugin(line.replace("*", ""), line.startsWith('*')) }
         .toMutableList()
+}
+
+class MorrowindPluginsManager(pluginsFile: Path) : AbstractPluginManager(pluginsFile) {
+    private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
+
+    override fun read(): List<Plugin> {
+        val pluginsFileReader = FileReader(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileReader.close()
+        }.use {
+            val plugins = mutableListOf<Plugin>()
+            var inBlock = false
+            for (line in pluginsFileReader.readLines()) {
+                if (line == "[Game Files]") {
+                    inBlock = true
+                    continue
+                }
+                if (inBlock) {
+                    if (line.startsWith("[")) {
+                        inBlock = false
+                        continue
+                    }
+                    val pluginName = line.split("=")[1]
+                    plugins.add(Plugin(pluginName, true, !unmanagedPluginNames.contains(pluginName)))
+                }
+            }
+            return plugins
+        }
+    }
+
+    override fun write(plugins: List<Plugin>) {
+        backup()
+        val pluginsFileReader = FileReader(pluginsFile.toString())
+        val pluginsFileWriter = FileWriter(pluginsFile.parent.resolve("MorrowindCucc.ini").toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+            pluginsFileReader.close()
+        }.use {
+            var inBlock = false
+            var written = false
+            for (line in pluginsFileReader.readLines()) {
+                if (line == "[Game Files]") {
+                    inBlock = true
+                    pluginsFileWriter.appendLine(line)
+                    continue
+                }
+                if (inBlock) {
+                    if (line.startsWith("[")) {
+                        pluginsFileWriter.appendLine(line)
+                        inBlock = false
+                        continue
+                    }
+                    if (!written) {
+//                        unmanagedPlugins.forEachIndexed { index, plugin -> pluginsFileWriter.appendLine("GameFile${index}=${plugin.name}") }
+//                        val startIndex = unmanagedPlugins.size
+                        val startIndex = 0
+                        plugins
+                            .filter { it.enabled }
+                            .forEachIndexed { index, plugin -> pluginsFileWriter.appendLine("GameFile${startIndex + index}=${plugin.name}") }
+                        written = true
+                    }
+                } else {
+                    pluginsFileWriter.appendLine(line)
+                }
+            }
+        }
+        pluginsFile.parent.resolve("Morrowind.ini").deleteIfExists()
+        pluginsFile.parent.resolve("MorrowindCucc.ini").toFile().renameTo(pluginsFile.parent.resolve("Morrowind.ini").toFile())
+    }
 }

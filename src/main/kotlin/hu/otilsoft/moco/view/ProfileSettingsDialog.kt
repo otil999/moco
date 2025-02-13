@@ -3,9 +3,7 @@ package hu.otilsoft.moco.view
 import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.controller.ProfileSettings
-import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.FXGame
-import hu.otilsoft.moco.model.FXProfile
+import hu.otilsoft.moco.model.Profile
 import javafx.fxml.FXMLLoader
 import javafx.scene.Scene
 import javafx.scene.image.Image
@@ -15,10 +13,10 @@ import java.util.*
 
 
 class ProfileSettingsDialog {
-    fun showAndWait(stage: Stage, fxProfile: FXProfile): DialogResult {
+    fun showAndWait(stage: Stage, profile: Profile): DialogResult {
         val resources = ResourceBundle.getBundle("profile_settings")
         val dialog = Stage()
-        val controller = ProfileSettings(dialog, fxProfile)
+        val controller = ProfileSettings(dialog, profile)
 
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/profile_settings.fxml"), resources)
         fxmlLoader.setController(controller)

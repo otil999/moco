@@ -159,8 +159,9 @@
                            <content>
                               <TableView fx:id="tableLoadOrder" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
                                 <columns>
-                                  <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
                                   <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.INDEX" />
+                                  <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="70.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.MANAGED" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PLUGIN" />
                                 </columns>
                                  <columnResizePolicy>
@@ -168,7 +169,6 @@
                                  </columnResizePolicy>
                               </TableView>
                            </content></ScrollPane>
-                        <ToolBar layoutX="10.0" layoutY="10.0" />
                      </children>
                   </VBox>
                </content>

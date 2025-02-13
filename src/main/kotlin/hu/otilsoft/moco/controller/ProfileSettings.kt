@@ -4,7 +4,7 @@ import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.FXProfile
+import hu.otilsoft.moco.model.Profile
 import javafx.fxml.FXML
 import javafx.fxml.Initializable
 import javafx.scene.control.Button
@@ -15,7 +15,7 @@ import java.net.URL
 import java.util.*
 
 
-class ProfileSettings(val stage: Stage, private val fxProfile: FXProfile) : Initializable {
+class ProfileSettings(val stage: Stage, private val profile: Profile) : Initializable {
     private lateinit var resources: ResourceBundle
     var dialogResult: DialogResult = DialogResult(CANCEL)
 
@@ -27,8 +27,8 @@ class ProfileSettings(val stage: Stage, private val fxProfile: FXProfile) : Init
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         this.resources = resources
 
-        textFieldProfileName.text = fxProfile.nameProperty.value
-        checkBoxProfileSaves.isSelected =  fxProfile.profileSavesProperty.value
+        textFieldProfileName.text = profile.name
+        checkBoxProfileSaves.isSelected =  profile.settings.useProfileSaves
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")

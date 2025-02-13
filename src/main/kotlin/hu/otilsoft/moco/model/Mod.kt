@@ -16,14 +16,13 @@ open class Mod(
     val game: Game,
     name: String,
     version: String = "1.0",
-    pack: Path = Path.of(""),
-    contentRoot: Path = Path.of("")
+    pack: Path = Path.of("")
 ) {
     private val settingsFile = game.mocoModsDir().resolve("$name.json").toFile()
     private val gameTargetPath = game.settings.gameModDir
     val mocoModDestinationPath: Path = game.mocoModsDir().resolve(name)
 
-    var settings = ModSettings(name = name, version = version, origin = pack.toString(), root = contentRoot.toString())
+    var settings = ModSettings(name = name, version = version, origin = pack.toString())
 
     @OptIn(ExperimentalSerializationApi::class)
     fun save() {
@@ -66,6 +65,7 @@ open class Mod(
     }
 
     fun buildContent() {
+        settings.files.clear()
         mocoModDestinationPath.toFile().walk().filter { f -> f.isFile }.forEach { f ->
             val modFile = mocoModDestinationPath.relativize(f.toPath())
             settings.files.add(modFile.toString())
@@ -80,17 +80,13 @@ open class Mod(
             .map { Path.of(it) }
             .forEach {
             try {
-                val root = Path.of(settings.root)
-                val contentFile = gameTargetPath.resolve(root.relativize(it))
+                val contentFile = gameTargetPath.resolve(it)
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
                 if (game.settings.useHardLinks) {
-                    Files.createLink(
-                        gameTargetPath.resolve(root.relativize(it)),
-                        mocoModDestinationPath.resolve(it)
-                    )
+                    Files.createLink(contentFile, mocoModDestinationPath.resolve(it))
                 } else {
-                    Files.copy(mocoModDestinationPath.resolve(it), gameTargetPath.resolve(root.relativize(it)))
+                    Files.copy(mocoModDestinationPath.resolve(it), contentFile)
                 }
             } catch (ex: IOException) {
                 println("Link already exists: $it.")
@@ -101,7 +97,7 @@ open class Mod(
 
     open fun undeploy() {
         settings.files.forEach {
-            val path = gameTargetPath.resolve(Path.of(settings.root).relativize(Path.of(it)))
+            val path = gameTargetPath.resolve(Path.of(it))
             path.deleteIfExists()
             deleteTargetDirsRecursively(path)
         }
