@@ -41,11 +41,11 @@ open class Mod(
     }
 
     private fun findArchives() {
-        settings.archives.addAll(settings.files.filter { it.endsWith("ba2") })
+        settings.archives.addAll(settings.files.filter { it.endsWith("ba2") || it.endsWith("bsa") })
     }
 
     private fun findPlugins() {
-        settings.plugins.addAll(settings.files.filter { it.endsWith("esp") })
+        settings.plugins.addAll(settings.files.filter { it.uppercase().endsWith("ESP") })
     }
 
     // TODO: Copy mod content from a folder

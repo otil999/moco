@@ -107,7 +107,8 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
                 dialog,
                 packageExtractor,
                 game.mocoModsDir().resolve(textFieldModName.text),
-                getExcludedFiles(),
+//                getExcludedFiles(),
+                getIncludedFiles(),
                 packageRoot,
                 printStream,
                 checkBoxAutoClose.isSelected
@@ -123,12 +124,25 @@ class InstallMod(private val dialog: Stage, private val game: Game, private val 
         var i = 0
         while (true) {
             val item = treeView.getTreeItem(i) ?: break
-            if (item.isLeaf && !item.value.includedProperty.value) {
+            if (!item.value.includedProperty.value) {
                 excludedFiles.add(item.value.path)
             }
             i++
         }
         return excludedFiles
+    }
+
+    private fun getIncludedFiles(): Set<Path> {
+        val includedFiles = mutableSetOf<Path>()
+        var i = 0
+        while (true) {
+            val item = treeView.getTreeItem(i) ?: break
+            if (item.isLeaf && item.value.includedProperty.value) {
+                includedFiles.add(item.value.path)
+            }
+            i++
+        }
+        return includedFiles
     }
 
     @FXML
@@ -175,7 +189,7 @@ private class ScanTask(private val packageExtractor: PackageExtractor, private v
 
         val contentLines = packageExtractor.getContent()
         contentLines.forEach {
-            createTree(rootItem, it, it.split().toMutableList())
+            createTree(rootItem, it.split().toMutableList())
         }
 
         Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
@@ -183,14 +197,16 @@ private class ScanTask(private val packageExtractor: PackageExtractor, private v
         return Any()
     }
 
-    private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, path: Path, children: MutableList<String>) {
+    private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, children: MutableList<String>) {
         var rootItem = startItem
+        var myPath: Path? = null
         children.forEach { child ->
+            myPath = myPath?.resolve(child) ?: Path.of(child)
             val foundItem: CheckBoxTreeItem<IncludedFile>? = rootItem.children.find { it.value.displayFile == child } as CheckBoxTreeItem?
             if (foundItem != null) {
                 rootItem = foundItem
             } else {
-                val includedFile = IncludedFile(child, path)
+                val includedFile = IncludedFile(child, myPath!!)
                 val currentItem = CheckBoxTreeItem(includedFile)
                 currentItem.isSelected = true
                 currentItem.selectedProperty().bindBidirectional(includedFile.includedProperty)
@@ -207,13 +223,15 @@ private class UnpackTask(
     private val dialog: Stage,
     private val packageExtractor: PackageExtractor,
     private val destDir: Path,
-    private val excludes: Set<Path>,
+//    private val excludes: Set<Path>,
+    private val includes: Set<Path>,
     private val packageRoot: Path,
     private val printStream: PrintStream,
     private val autoClose: Boolean
 ) : Task<Any>() {
     override fun call(): Any {
-        packageExtractor.extract(destDir, excludes, packageRoot, printStream)
+//        packageExtractor.extract(destDir, excludes, packageRoot, printStream)
+        packageExtractor.extract(destDir, includes, packageRoot, printStream)
         return Any()
     }
 

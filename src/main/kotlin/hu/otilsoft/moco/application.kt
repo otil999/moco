@@ -58,5 +58,9 @@ class ModCoordinatorApplication : Application() {
 
 
 fun main(args: Array<String>) {
+//    val s = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar","Data")
+//    val sf = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar","Data","Video","kutya.bik")
+//    val d = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar")
+//    println(d.resolve(s.relativize(sf)))
     launch(ModCoordinatorApplication::class.java, *args)
 }

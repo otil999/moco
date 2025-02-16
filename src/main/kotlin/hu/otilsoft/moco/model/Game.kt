@@ -1,41 +1,70 @@
 package hu.otilsoft.moco.model
 
-import hu.otilsoft.moco.MorrowindPluginsManager
-import hu.otilsoft.moco.PluginManager
-import hu.otilsoft.moco.json
+import hu.otilsoft.moco.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.BufferedReader
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.FileReader
 import java.nio.file.Path
 import kotlin.io.path.*
+import kotlin.reflect.KClass
 
-class Game(val name: String) {
+
+interface Game {
+    val name: String
+    var settings: GameSettings
+    var pluginManager: PluginManager
+    var mods: MutableSet<Mod>
+
+    fun load()
+    fun save()
+    fun delete()
+    fun initialize()
+
+    fun mocoModsDir(): Path
+    fun mocoProfilesDir(): Path
+    fun mocoSavesDir(): Path
+    fun savesDir(): Path
+
+    fun availableProfiles(): List<Profile>
+    fun findModByName(name: String): Mod?
+    fun launch()
+}
+
+
+abstract class AbstractGame(final override val name: String) : Game {
     private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile()
-    var settings = GameSettings()
-    var mods = mutableSetOf<Mod>()
-    var pluginManager : PluginManager? = null
+    final override var settings = GameSettings()
+    override lateinit var pluginManager: PluginManager
+    override var mods = mutableSetOf<Mod>()
 
-    fun mocoModsDir(): Path = settings.mocoDataDir.resolve("mods")
-    fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
-    fun mocoSavesDir(): Path = settings.mocoDataDir.resolve("saves")
-    fun savesDir() = settings.savesDir
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun save() {
-        val fos = FileOutputStream(settingsFile)
-        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
-    }
+    override fun mocoModsDir(): Path = settings.mocoDataDir.resolve("mods")
+    override fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
+    override fun mocoSavesDir(): Path = settings.mocoDataDir.resolve("saves")
+    override fun savesDir() = settings.savesDir
 
     @OptIn(ExperimentalSerializationApi::class)
-    fun load() {
+    override fun load() {
         val fis = FileInputStream(settingsFile)
         AutoCloseable { fis.close() }.use { settings = json.decodeFromStream(fis) }
     }
 
-    fun initialize() {
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun save() {
+        val fos = FileOutputStream(settingsFile)
+        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    override fun delete() {
+        mocoModsDir().parent.deleteRecursively()
+        settingsFile.delete()
+    }
+
+    override fun initialize() {
         load()
         if (!mocoModsDir().exists()) {
             mocoModsDir().createDirectories()
@@ -43,10 +72,11 @@ class Game(val name: String) {
         if (!mocoProfilesDir().exists()) {
             mocoProfilesDir().createDirectories()
         }
+        pluginManager = createPluginManager()
         loadMods()
-        // TODO: Set proper plugin manager
-        pluginManager = MorrowindPluginsManager(settings.gameDir.resolve("Morrowind.ini"))
     }
+
+    protected abstract fun createPluginManager(): PluginManager
 
     private fun loadMods() {
         mods.addAll(loadModMetadataFiles().map { Mod(this, it.nameWithoutExtension).apply { load() } })
@@ -60,9 +90,9 @@ class Game(val name: String) {
             .map { it.toPath() }
             .toList()
 
-    fun findModByName(name: String): Mod? = mods.find { it.settings.name == name }
+    override fun findModByName(name: String): Mod? = mods.find { it.settings.name == name }
 
-    fun availableProfiles(): List<Profile> =
+    override fun availableProfiles(): List<Profile> =
         mocoProfilesDir()
             .toFile()
             .walk()
@@ -70,43 +100,82 @@ class Game(val name: String) {
             .map { Profile(this, it.nameWithoutExtension) }
             .toList()
 
-    fun startGame() {
-//        val processBuilder = ProcessBuilder(settings.gameExecutable.toString())
-        val processBuilder = ProcessBuilder("C:\\Program Files (x86)\\Steam\\steam.exe", "steam://rungameid/22320")
+    override fun launch() {
+        val processBuilder = ProcessBuilder(settings.launchCommand)
         processBuilder.directory(settings.gameDir.toFile())
-        val process = processBuilder.start()
-
-        waitForProcess("Morrowind.exe")
-
-        BufferedReader(process.inputReader()).readLines().forEach { println(it) }
+        processBuilder.start()
+        if (settings.launcherExecutable != defaultPath) {
+            if (waitForProcess(settings.launcherExecutable.name)) {
+                waitForProcess(settings.gameExecutable.name)
+            }
+        } else {
+            waitForProcess(settings.gameExecutable.name)
+        }
     }
 
-    private fun waitForProcess(processName: String) {
+    private fun waitForProcess(processName: String, retry: Int = 3): Boolean {
+        var retryCounter = 0
         while (true) {
-            if (ProcessHandle
-                .allProcesses()
-                .map { it.info().command() }
-                .anyMatch { it.isPresent && it.get().contains(processName) }
-            ) {
+            if (findProcess(processName)) {
+                break
+            }
+            Thread.sleep(1000)
+            retryCounter++
+            if (retryCounter > retry) {
+                return false
+            }
+        }
+        while (true) {
+            if (!findProcess(processName)) {
                 break
             }
             Thread.sleep(1000)
         }
-        while (true) {
-            if (!ProcessHandle
-                    .allProcesses()
-                    .map { it.info().command() }
-                    .anyMatch { it.isPresent && it.get().contains(processName) }
-            ) {
-                break
-            }
-            Thread.sleep(1000)
-        }
+        return true
     }
 
-    @OptIn(ExperimentalPathApi::class)
-    fun delete() {
-        mocoModsDir().parent.deleteRecursively()
-        settingsFile.delete()
+    private fun findProcess(processName: String) = ProcessHandle
+        .allProcesses()
+        .map { it.info().command() }
+        .anyMatch { it.isPresent && it.get().contains(processName) }
+}
+
+
+class Morrowind : AbstractGame("Morrowind") {
+    init {
+        settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Morrowind")
+        settings.launcherExecutable = settings.gameDir.resolve("Morrowind Launcher.exe")
+        settings.gameExecutable = settings.gameDir.resolve("Morrowind.exe")
+        settings.gameModDir = settings.gameDir.resolve("Data Files")
+        settings.savesDir = settings.gameDir.resolve("Saves")
+        settings.mocoDataDir = Path.of("E:", "Modding", "moco", "morrowind")
+        settings.launchCommand = listOf(
+            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
+            "steam://rungameid/22320"
+        )
     }
+
+    override fun createPluginManager() = MorrowindPluginsManager(settings)
+}
+
+
+class Fallout3 : AbstractGame("Fallout 3") {
+    init {
+        settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")
+        settings.gameExecutable = settings.gameDir.resolve("Fallout3.exe")
+        settings.gameModDir = settings.gameDir.resolve("Data")
+        settings.savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Saves")
+        settings.mocoDataDir = Path.of("E:", "Modding", "moco", "fallout3")
+        settings.launchCommand = listOf(
+            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
+            "steam://rungameid/22370"
+        )
+    }
+
+    override fun createPluginManager() = Fallout3PluginManager()
+}
+
+
+class GameFactory {
+    fun create(kClass: KClass<out Game>) = kClass.constructors.first().call()
 }

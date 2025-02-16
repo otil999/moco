@@ -1,6 +1,7 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
+import hu.otilsoft.moco.model.GameSettings
 import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
@@ -22,7 +23,9 @@ interface PluginManager {
 }
 
 
-abstract class AbstractPluginManager(protected val pluginsFile: Path) : PluginManager {
+abstract class AbstractPluginManager : PluginManager {
+    protected abstract val pluginsFile: Path
+
     override fun backup() {
         Files.copy(pluginsFile, pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-${System.currentTimeMillis()}.${pluginsFile.extension}"))
     }
@@ -73,7 +76,8 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
         .toMutableList()
 }
 
-class MorrowindPluginsManager(pluginsFile: Path) : AbstractPluginManager(pluginsFile) {
+class MorrowindPluginsManager(gameSettings: GameSettings) : AbstractPluginManager() {
+    override val pluginsFile: Path = gameSettings.gameDir.resolve("Morrowind.ini")
     private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
 
     override fun read(): List<Plugin> {
@@ -139,5 +143,46 @@ class MorrowindPluginsManager(pluginsFile: Path) : AbstractPluginManager(plugins
         }
         pluginsFile.parent.resolve("Morrowind.ini").deleteIfExists()
         pluginsFile.parent.resolve("MorrowindCucc.ini").toFile().renameTo(pluginsFile.parent.resolve("Morrowind.ini").toFile())
+    }
+}
+
+
+class Fallout3PluginManager : AbstractPluginManager() {
+    private val pluginsFileHeader = """
+        # This file is used by Fallout 3 to keep track of your downloaded content.
+        # Please do not modify this file.
+    """.trimIndent()
+
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "Plugins.txt")
+
+    private val unmanagedPluginNames = listOf("Fallout3.esm", "Anchorage.esm", "ThePitt.esm", "BrokenSteel.esm", "PointLookout.esm", "Zeta.esm")
+
+    override fun read(): List<Plugin> {
+        val pluginsFileReader = FileReader(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileReader.close()
+        }.use {
+            val plugins = mutableListOf<Plugin>()
+            for (line in pluginsFileReader.readLines()) {
+                if (line.startsWith("#")) {
+                    continue
+                }
+                plugins.add(Plugin(line, true, !unmanagedPluginNames.contains(line)))
+            }
+            return plugins
+        }
+    }
+
+    override fun write(plugins: List<Plugin>) {
+        backup()
+        val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+        }.use {
+            pluginsFileHeader.lines().forEach { pluginsFileWriter.appendLine(it) }
+            plugins
+                .filter { it.enabled }
+                .forEach { pluginsFileWriter.appendLine(it.name) }
+        }
     }
 }

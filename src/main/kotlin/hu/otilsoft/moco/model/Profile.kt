@@ -30,26 +30,49 @@ class Profile(private val game: Game, var name: String) {
             save()
         }
         load()
-        plugins = game.pluginManager?.read()?.toMutableList() ?: plugins
+        plugins = game.pluginManager.read().toMutableList()
         getMods().forEach { createConflicts(it) }
     }
 
     private fun getMods() = settings.mods.mapNotNull { game.findModByName(it.modName) }
 
+    private fun getPluginNames() = plugins.map { it.name }
+
     fun addMod(mod: Mod) {
         settings.mods.add(ProfileMod(mod.settings.name, LocalDateTime.MIN))
         save()
         createConflicts(mod)
+        addModPlugins(mod)
     }
 
-//    fun getModProfile(mod: Mod) = settings.mods.first { it.modName == mod.name }
-//
+    private fun getPluginMod(pluginName: String) = plugins.first { it.name == pluginName }
+
     fun getModIndex(mod: Mod) = settings.mods.map { it.modName }.indexOf(mod.settings.name)
 
     fun createConflicts(mod: Mod) {
         val conflict = Conflict(mod)
         conflict.findConflicts(getMods())
         conflicts[mod] = conflict
+    }
+
+    fun addModPlugins(mod: Mod) {
+        val pluginNames = getPluginNames()
+        mod.settings.masters.forEach { master ->
+            if (!pluginNames.contains(master)) {
+                plugins.add(Plugin(master, managed = true))
+            }
+        }
+        mod.settings.plugins.forEach { plugin ->
+            if (!pluginNames.contains(plugin)) {
+                plugins.add(Plugin(plugin, managed = true))
+            }
+        }
+    }
+
+    fun removeModPlugins(mod: Mod) {
+        mod.settings.plugins.forEach { plugins.remove(getPluginMod(it)) }
+        mod.settings.masters.forEach { plugins.remove(getPluginMod(it)) }
+        game.pluginManager.write(plugins)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -88,7 +111,7 @@ class Profile(private val game: Game, var name: String) {
 
     fun writePlugins() {
         if (plugins.isNotEmpty()) {
-            game.pluginManager?.write(plugins)
+            game.pluginManager.write(plugins)
         }
     }
 
