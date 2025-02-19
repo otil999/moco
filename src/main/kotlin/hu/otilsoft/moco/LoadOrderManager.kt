@@ -147,15 +147,28 @@ class MorrowindPluginsManager(gameSettings: GameSettings) : AbstractPluginManage
 }
 
 
-class Fallout3PluginManager : AbstractPluginManager() {
-    private val pluginsFileHeader = """
-        # This file is used by Fallout 3 to keep track of your downloaded content.
-        # Please do not modify this file.
+open class OblivionPluginManager : AbstractPluginManager() {
+    protected open val pluginsFileHeader = """
+        # This file is used to tell Oblivion which data files to load.
+        # Use the "data files" option in the Oblivion launcher to choose which files
+        # you want.  Please do not modify this file.
     """.trimIndent()
 
-    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "Plugins.txt")
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
-    private val unmanagedPluginNames = listOf("Fallout3.esm", "Anchorage.esm", "ThePitt.esm", "BrokenSteel.esm", "PointLookout.esm", "Zeta.esm")
+    protected open val unmanagedPluginNames = listOf(
+        "Oblivion.esm",
+        "DLCHorseArmor.esp",
+        "DLCMehrunesRazor.esp",
+        "Knights.esp",
+        "DLCShiveringIsles.esp",
+        "DLCVileLair.esp",
+        "DLCFrostcrag.esp",
+        "DLCBattlehornCastle.esp",
+        "DLCSpellTomes.esp",
+        "DLCThievesDen.esp",
+        "DLCOrrery.esp"
+    )
 
     override fun read(): List<Plugin> {
         val pluginsFileReader = FileReader(pluginsFile.toString())
@@ -164,7 +177,7 @@ class Fallout3PluginManager : AbstractPluginManager() {
         }.use {
             val plugins = mutableListOf<Plugin>()
             for (line in pluginsFileReader.readLines()) {
-                if (line.startsWith("#")) {
+                if (line.startsWith("#") || line.isEmpty()) {
                     continue
                 }
                 plugins.add(Plugin(line, true, !unmanagedPluginNames.contains(line)))
@@ -185,4 +198,16 @@ class Fallout3PluginManager : AbstractPluginManager() {
                 .forEach { pluginsFileWriter.appendLine(it.name) }
         }
     }
+}
+
+
+class Fallout3PluginManager : OblivionPluginManager() {
+    override val pluginsFileHeader = """
+        # This file is used by Fallout 3 to keep track of your downloaded content.
+        # Please do not modify this file.
+    """.trimIndent()
+
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "Plugins.txt")
+
+    override val unmanagedPluginNames = listOf("Fallout3.esm", "Anchorage.esm", "ThePitt.esm", "BrokenSteel.esm", "PointLookout.esm", "Zeta.esm")
 }

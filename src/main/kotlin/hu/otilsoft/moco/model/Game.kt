@@ -159,6 +159,24 @@ class Morrowind : AbstractGame("Morrowind") {
 }
 
 
+class Oblivion : AbstractGame("Oblivion") {
+    init {
+        settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Oblivion")
+        settings.gameExecutable = settings.gameDir.resolve("Oblivion.exe")
+        settings.launcherExecutable = settings.gameDir.resolve("OblivionLauncher.exe")
+        settings.gameModDir = settings.gameDir.resolve("Data")
+        settings.savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Saves")
+        settings.mocoDataDir = Path.of("E:", "Modding", "moco", "oblivion")
+        settings.launchCommand = listOf(
+            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
+            "steam://rungameid/22330"
+        )
+    }
+
+    override fun createPluginManager() = OblivionPluginManager()
+}
+
+
 class Fallout3 : AbstractGame("Fallout 3") {
     init {
         settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")

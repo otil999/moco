@@ -5,10 +5,8 @@ import hu.otilsoft.moco.Plugin
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.json
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.view.ConflictDialog
-import hu.otilsoft.moco.view.GameSettingsDialog
+import hu.otilsoft.moco.view.*
 import hu.otilsoft.moco.view.InstallMod
-import hu.otilsoft.moco.view.ProfileSettingsDialog
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
@@ -522,6 +520,10 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onAddGame() {
+        val result = NewGameDialog().showAndWait(stage)
+        if (result.action == OK) {
+        }
+
 //        val game = Game("starfield")
 //        game.settings.gameDir = Path.of(System.getenv("USERPROFILE"), "Starfield")
 //        game.settings.gameExecutable = game.settings.gameDir.resolve("Starfield.exe")
@@ -531,23 +533,23 @@ class MainController(private val stage: Stage) : Initializable {
 //        game.save()
 //        game.initialize()
 
-        val game = Fallout3()
-        game.save()
-        game.initialize()
-
-        val implementation = Implementation(game.name, game::class)
-        applicationSettings.games.add(implementation)
-        saveMocoSettings()
-
-        choiceBoxGame.items.add(implementation)
-
-        val profile = Profile(game, "Default")
-        profile.save()
-        profile.initialize()
-        choiceBoxProfile.items.clear()
-        choiceBoxProfile.items.add(profile)
-
-        choiceBoxGame.selectionModel.select(implementation)
+//        val game = Oblivion()
+//        game.save()
+//        game.initialize()
+//
+//        val implementation = Implementation(game.name, game::class)
+//        applicationSettings.games.add(implementation)
+//        saveMocoSettings()
+//
+//        choiceBoxGame.items.add(implementation)
+//
+//        val profile = Profile(game, "Default")
+//        profile.save()
+//        profile.initialize()
+//        choiceBoxProfile.items.clear()
+//        choiceBoxProfile.items.add(profile)
+//
+//        choiceBoxGame.selectionModel.select(implementation)
     }
 
     @FXML
