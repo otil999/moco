@@ -18,6 +18,7 @@ interface Game {
     var settings: GameSettings
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
+    var gameContentManager: GameContentManager?
 
     fun load()
     fun save()
@@ -40,6 +41,8 @@ abstract class AbstractGame(final override val name: String) : Game {
     final override var settings = GameSettings()
     override lateinit var pluginManager: PluginManager
     override var mods = mutableSetOf<Mod>()
+
+    override var gameContentManager: GameContentManager? = null
 
     override fun mocoModsDir(): Path = settings.mocoDataDir.resolve("mods")
     override fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
@@ -79,7 +82,8 @@ abstract class AbstractGame(final override val name: String) : Game {
     protected abstract fun createPluginManager(): PluginManager
 
     private fun loadMods() {
-        mods.addAll(loadModMetadataFiles().map { Mod(this, it.nameWithoutExtension).apply { load() } })
+        mods.addAll(loadModMetadataFiles().map { Mod.load(gameContentManager!!.modSettingsFile(this, it.name)) })
+//        mods.addAll(loadModMetadataFiles().map { Mod(this, it.nameWithoutExtension).apply { load() } })
     }
 
     private fun loadModMetadataFiles(): List<Path> =
@@ -90,7 +94,7 @@ abstract class AbstractGame(final override val name: String) : Game {
             .map { it.toPath() }
             .toList()
 
-    override fun findModByName(name: String): Mod? = mods.find { it.settings.name == name }
+    override fun findModByName(name: String): Mod? = mods.find { it.name == name }
 
     override fun availableProfiles(): List<Profile> =
         mocoProfilesDir()

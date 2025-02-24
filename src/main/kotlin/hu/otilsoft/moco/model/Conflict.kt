@@ -1,10 +1,16 @@
 package hu.otilsoft.moco.model
 
+import java.nio.file.Path
+
 
 class Conflict(private val mod: Mod) {
-    val winners = mutableMapOf<String, MutableSet<Mod>>()
-    val losers = mutableMapOf<String, MutableSet<Mod>>()
-    val noConflicts = mutableSetOf<String>()
+    val winners = mutableMapOf<Path, MutableSet<Mod>>()
+    val losers = mutableMapOf<Path, MutableSet<Mod>>()
+    val noConflicts = mutableSetOf<Path>()
+
+    fun getWinners() = winners.values.flatten().toSet()
+
+    fun getLosers() = losers.values.flatten().toSet()
 
     fun findConflicts(mods: List<Mod>) {
         populateWinnersLosers(mods)
@@ -20,26 +26,26 @@ class Conflict(private val mod: Mod) {
                 continue
             }
             val otherMod = mods[index]
-            for (path in otherMod.settings.files) {
-                if (mod.settings.files.contains(path)) {
+            for (path in otherMod.files) {
+                if (mod.files.contains(path)) {
                     if (myIndex > index) {
-                        addPathToWinners(path, mod)
+                        addPathToLosers(path, otherMod)
                     } else {
-                        addPathToLosers(path, mod)
+                        addPathToWinners(path, otherMod)
                     }
                 }
             }
         }
     }
 
-    private fun addPathToWinners(path: String, mod: Mod) {
+    private fun addPathToWinners(path: Path, mod: Mod) {
         if (winners[path] == null) {
             winners[path] = mutableSetOf()
         }
         winners[path]!!.add(mod)
     }
 
-    private fun addPathToLosers(path: String, mod: Mod) {
+    private fun addPathToLosers(path: Path, mod: Mod) {
         if (losers[path] == null) {
             losers[path] = mutableSetOf()
         }
@@ -49,7 +55,7 @@ class Conflict(private val mod: Mod) {
     private fun populateNoConflicts() {
         noConflicts.clear()
 
-        val content = mod.settings.files.toMutableSet()
+        val content = mod.files.toMutableSet()
         content.removeAll(winners.keys)
         content.removeAll(losers.keys)
         noConflicts.addAll(content)

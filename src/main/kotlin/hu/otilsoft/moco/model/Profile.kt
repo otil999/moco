@@ -13,13 +13,13 @@ import java.time.LocalDateTime
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.name
 
 
 class Profile(private val game: Game, var name: String) {
     var oldName = name
     var settings = ProfileSettings()
     var conflicts: MutableMap<Mod, Conflict> = mutableMapOf()
-
     var plugins: MutableList<Plugin> = mutableListOf()
 
     private fun settingsFile() = game.mocoProfilesDir().resolve("$name.json").toFile()
@@ -39,7 +39,7 @@ class Profile(private val game: Game, var name: String) {
     private fun getPluginNames() = plugins.map { it.name }
 
     fun addMod(mod: Mod) {
-        settings.mods.add(ProfileMod(mod.settings.name, LocalDateTime.MIN))
+        settings.mods.add(ProfileMod(mod.name, LocalDateTime.MIN))
         save()
         createConflicts(mod)
         addModPlugins(mod)
@@ -47,7 +47,7 @@ class Profile(private val game: Game, var name: String) {
 
     private fun getPluginMod(pluginName: String) = plugins.first { it.name == pluginName }
 
-    fun getModIndex(mod: Mod) = settings.mods.map { it.modName }.indexOf(mod.settings.name)
+    fun getModIndex(mod: Mod) = settings.mods.map { it.modName }.indexOf(mod.name)
 
     fun createConflicts(mod: Mod) {
         val conflict = Conflict(mod)
@@ -57,21 +57,19 @@ class Profile(private val game: Game, var name: String) {
 
     fun addModPlugins(mod: Mod) {
         val pluginNames = getPluginNames()
-        mod.settings.masters.forEach { master ->
-            if (!pluginNames.contains(master)) {
-                plugins.add(Plugin(master, managed = true))
-            }
-        }
-        mod.settings.plugins.forEach { plugin ->
-            if (!pluginNames.contains(plugin)) {
-                plugins.add(Plugin(plugin, managed = true))
-            }
-        }
+        mod.listMasters()
+            .map { master -> master.name }
+            .filter { !pluginNames.contains(it) }
+            .forEach { plugins.add(Plugin(it, managed = true)) }
+        mod.listPlugins()
+            .map { plugin -> plugin.name }
+            .filter { !pluginNames.contains(it) }
+            .forEach { plugins.add(Plugin(it, managed = true)) }
     }
 
     fun removeModPlugins(mod: Mod) {
-        mod.settings.plugins.forEach { plugins.remove(getPluginMod(it)) }
-        mod.settings.masters.forEach { plugins.remove(getPluginMod(it)) }
+        mod.listPlugins().forEach { plugins.remove(getPluginMod(it.name)) }
+        mod.listMasters().forEach { plugins.remove(getPluginMod(it.name)) }
         game.pluginManager.write(plugins)
     }
 
@@ -95,19 +93,19 @@ class Profile(private val game: Game, var name: String) {
     }
 
     fun reorderMods(mods: List<Mod>) {
-        settings.mods = mods.map { ProfileMod(it.settings.name, getModDeployTime(it)) }.toMutableList()
+        settings.mods = mods.map { ProfileMod(it.name, getModDeployTime(it)) }.toMutableList()
         save()
         mods.forEach { createConflicts(it) }
     }
 
     fun listModsInProfile() = settings.mods.mapNotNull { game.findModByName(it.modName) }
 
-    fun getModDeployTime(mod: Mod) = findProfileModByName(mod.settings.name).deployTime
+    fun getModDeployTime(mod: Mod) = findProfileModByName(mod.name).deployTime
     fun setModDeployTime(mod: Mod, deployTime: LocalDateTime) {
-        findProfileModByName(mod.settings.name).deployTime = deployTime
+        findProfileModByName(mod.name).deployTime = deployTime
     }
 
-    private fun findProfileModByName(name: String): ProfileMod = settings.mods.first { it.modName == name }
+    fun findProfileModByName(name: String): ProfileMod = settings.mods.first { it.modName == name }
 
     fun writePlugins() {
         if (plugins.isNotEmpty()) {

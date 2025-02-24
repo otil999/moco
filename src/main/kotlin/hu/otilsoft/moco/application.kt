@@ -1,6 +1,7 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.view.Main
+import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application
 import javafx.application.Application.launch
 import javafx.event.EventHandler
@@ -11,8 +12,10 @@ import javafx.stage.WindowEvent
 import kotlinx.serialization.json.Json
 import java.nio.file.Path
 import java.util.*
+import kotlin.io.path.deleteExisting
 
-val defaultPath = Path.of("/")
+
+val defaultPath: Path = Path.of("/")
 val json = Json() { encodeDefaults = true; prettyPrint = true }
 
 fun imageView(resources: ResourceBundle, id: String): ImageView = ImageView(Image(resources.getString(id)))
@@ -35,6 +38,20 @@ fun Path.split(): List<String> {
     return parts
 }
 
+fun Path.recursiveDelete(listener: (action: UpdateGameContentController.Action, file: String) -> Unit) {
+    this.toFile().listFiles()?.forEach {
+        if (it.isDirectory()) {
+            println("Entering $it...")
+            it.toPath().recursiveDelete(listener)
+        } else {
+            listener(UpdateGameContentController.Action.UNINSTALL, it.toString())
+        }
+        println("Deleting $it...")
+        it.delete()
+    }
+    this.deleteExisting()
+}
+
 class OwnerCenterEventHandler : EventHandler<WindowEvent> {
     override fun handle(windowEvent: WindowEvent) {
         val window = windowEvent.source as Stage
@@ -45,7 +62,7 @@ class OwnerCenterEventHandler : EventHandler<WindowEvent> {
 }
 
 
-data class DialogResult(val action: DialogAction, val data: Map<String, Any> = emptyMap()) {
+data class DialogResult(var action: DialogAction, var data: Map<String, Any> = emptyMap()) {
     enum class DialogAction { OK, CANCEL }
 }
 
@@ -58,9 +75,5 @@ class ModCoordinatorApplication : Application() {
 
 
 fun main(args: Array<String>) {
-//    val s = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar","Data")
-//    val sf = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar","Data","Video","kutya.bik")
-//    val d = Path.of("E:", "Modding","moco","fallout3","mods","MAIN FALLOUT 3 HD INTRO VIDEO - REWORKED VERSION-26355-v1-0-1720342826.rar")
-//    println(d.resolve(s.relativize(sf)))
     launch(ModCoordinatorApplication::class.java, *args)
 }

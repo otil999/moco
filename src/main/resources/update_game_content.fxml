@@ -5,14 +5,15 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.layout.VBox?>
 
-
 <VBox minHeight="-Infinity" minWidth="-Infinity" prefWidth="600.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
    <children>
-      <Label fx:id="labelMod" text="LabelMod">
+      <Label fx:id="labelAction" text="LabelMod">
          <VBox.margin>
-            <Insets bottom="5.0" />
+            <Insets />
          </VBox.margin>
       </Label>
+      <Label fx:id="labelMod" layoutX="15.0" layoutY="15.0" text="LabelMod" />
+      <Label fx:id="labelFile" layoutX="15.0" layoutY="37.0" text="LabelMod" />
       <ProgressBar fx:id="progressBar" prefWidth="600.0" progress="0.0" />
    </children>
    <padding>
