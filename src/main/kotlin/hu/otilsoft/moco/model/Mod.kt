@@ -1,116 +1,43 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.defaultPath
 import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
+import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.IOException
-import java.io.PrintStream
-import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.*
+import java.time.LocalDateTime
 
-open class Mod(
-    val game: Game,
-    name: String,
-    version: String = "1.0",
-    pack: Path = Path.of("")
+
+@Serializable
+class Mod(
+    val name: String,
+    val version: String = "1.0",
+    @Serializable(with = PathSerializer::class) val origin: Path = defaultPath
 ) {
-    private val settingsFile = game.mocoModsDir().resolve("$name.json").toFile()
-    private val gameTargetPath = game.settings.gameModDir
-    val mocoModDestinationPath: Path = game.mocoModsDir().resolve(name)
-
-    var settings = ModSettings(name = name, version = version, origin = pack.toString())
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun save() {
-        val fos = FileOutputStream(settingsFile)
-        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun load() {
-        val fis = FileInputStream(settingsFile)
-        AutoCloseable { fis.close() }.use { settings = json.decodeFromStream(FileInputStream(settingsFile)) }
-    }
-
-    private fun findMasters() {
-        settings.masters.addAll(settings.files.filter { it.endsWith("esm") })
-    }
-
-    private fun findArchives() {
-        settings.archives.addAll(settings.files.filter { it.endsWith("ba2") || it.endsWith("bsa") })
-    }
-
-    private fun findPlugins() {
-        settings.plugins.addAll(settings.files.filter { it.uppercase().endsWith("ESP") })
-    }
-
-    // TODO: Copy mod content from a folder
-    fun copy(printStream: PrintStream = System.out) {
-//        Files.walk(pack).forEach { source -> run {
-//            printStream.print(source)
-//            Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
-//            printStream.println("...done")
-//        } }
-    }
-
-    @OptIn(ExperimentalPathApi::class)
-    fun delete() {
-        undeploy()
-        println(settingsFile.delete())
-        mocoModDestinationPath.deleteRecursively()
-    }
-
-    fun buildContent() {
-        settings.files.clear()
-        mocoModDestinationPath.toFile().walk().filter { f -> f.isFile }.forEach { f ->
-            val modFile = mocoModDestinationPath.relativize(f.toPath())
-            settings.files.add(modFile.toString())
+    companion object {
+        @OptIn(ExperimentalSerializationApi::class)
+        fun save(settingsFile: File, mod: Mod) {
+            val fos = FileOutputStream(settingsFile)
+            AutoCloseable { fos.close() }.use { json.encodeToStream(mod, fos) }
         }
-        findMasters()
-        findPlugins()
-        findArchives()
-    }
 
-    open fun deploy() {
-        settings.files
-            .map { Path.of(it) }
-            .forEach {
-            try {
-                val contentFile = gameTargetPath.resolve(it)
-                contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
-
-                if (game.settings.useHardLinks) {
-                    Files.createLink(contentFile, mocoModDestinationPath.resolve(it))
-                } else {
-                    Files.copy(mocoModDestinationPath.resolve(it), contentFile)
-                }
-            } catch (ex: IOException) {
-                println("Link already exists: $it.")
-            }
-        }
-        save()
-    }
-
-    open fun undeploy() {
-        settings.files.forEach {
-            val path = gameTargetPath.resolve(Path.of(it))
-            path.deleteIfExists()
-            deleteTargetDirsRecursively(path)
-        }
-        save()
-    }
-
-    private fun deleteTargetDirsRecursively(path: Path) {
-        val parent = path.parent
-        if (parent != gameTargetPath) {
-            try {
-                parent.deleteIfExists()
-            } catch (_: IOException) {}
-            deleteTargetDirsRecursively(parent)
+        @OptIn(ExperimentalSerializationApi::class)
+        fun load(settingsFile: File): Mod {
+            val fis = FileInputStream(settingsFile)
+            AutoCloseable { fis.close() }.use { return json.decodeFromStream(fis) }
         }
     }
+
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val registrationTime: LocalDateTime = LocalDateTime.now()
+    val files = mutableListOf<@Serializable(with = PathSerializer::class) Path>()
+
+    fun listMasters() = files.filter { it.endsWith("esm") }
+    fun listArchives() = files.filter { it.endsWith("ba2") || it.endsWith("bsa") }
+    fun listPlugins() = files.filter { it.toString().uppercase().endsWith("ESP") }
 }

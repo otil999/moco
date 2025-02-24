@@ -92,16 +92,3 @@ data class ProfileMod(
 ) {
     fun isDeployed() = deployTime != LocalDateTime.MIN
 }
-
-
-@Serializable
-data class ModSettings(
-    var name: String = "",
-    var origin: String = "",
-    var version: String = "",
-    var files: MutableList<String> = mutableListOf(),
-    var masters: MutableList<String> = mutableListOf(),
-    var plugins: MutableList<String> = mutableListOf(),
-    var archives: MutableList<String> = mutableListOf(),
-    var registrationTime: String = ""
-)
