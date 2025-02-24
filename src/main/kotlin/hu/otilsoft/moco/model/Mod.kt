@@ -14,10 +14,13 @@ import java.time.LocalDateTime
 
 
 @Serializable
-class Mod(
+data class Mod(
     val name: String,
     val version: String = "1.0",
-    @Serializable(with = PathSerializer::class) val origin: Path = defaultPath
+    @Serializable(with = PathSerializer::class) val origin: Path = defaultPath,
+    val files: List<@Serializable(with = PathSerializer::class) Path> = mutableListOf(),
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val registrationTime: LocalDateTime = LocalDateTime.now()
 ) {
     companion object {
         @OptIn(ExperimentalSerializationApi::class)
@@ -32,10 +35,6 @@ class Mod(
             AutoCloseable { fis.close() }.use { return json.decodeFromStream(fis) }
         }
     }
-
-    @Serializable(with = LocalDateTimeSerializer::class)
-    val registrationTime: LocalDateTime = LocalDateTime.now()
-    val files = mutableListOf<@Serializable(with = PathSerializer::class) Path>()
 
     fun listMasters() = files.filter { it.endsWith("esm") }
     fun listArchives() = files.filter { it.endsWith("ba2") || it.endsWith("bsa") }
