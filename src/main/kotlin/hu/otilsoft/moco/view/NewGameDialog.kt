@@ -5,6 +5,7 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.model.SupportedGame
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -44,7 +45,7 @@ class NewGameDialog {
 class NewGameController(val stage: Stage) : Initializable {
     var dialogResult: DialogResult = DialogResult(CANCEL)
 
-    @FXML private lateinit var listGames: ListView<Pair<String, String>>
+    @FXML private lateinit var listGames: ListView<Pair<String, SupportedGame>>
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
 
@@ -54,7 +55,7 @@ class NewGameController(val stage: Stage) : Initializable {
         stage.onShown = OwnerCenterEventHandler()
 
         listGames.cellFactory = Callback {
-            object : ListCell<Pair<String, String>>() {
+            object : ListCell<Pair<String, SupportedGame>>() {
                 private val label = Label()
 
                 init {
@@ -63,7 +64,7 @@ class NewGameController(val stage: Stage) : Initializable {
                     graphic = label
                 }
 
-                override fun updateItem(item: Pair<String, String>?, empty: Boolean) {
+                override fun updateItem(item: Pair<String, SupportedGame>?, empty: Boolean) {
                     super.updateItem(item, empty)
                     if (!empty && item != null) {
                         val graphic = imageView(resources, "${item.second}.ICON")
@@ -75,7 +76,10 @@ class NewGameController(val stage: Stage) : Initializable {
                 }
             }
         }
-        listGames.items.addAll(listOf("The Elder Scrolls III: Morrowind" to "MORROWIND"))
+        listGames.items.addAll(listOf(
+            "The Elder Scrolls III: Morrowind" to SupportedGame.MORROWIND,
+            "The Elder Scrolls IV: Oblivion" to SupportedGame.OBLIVION
+        ))
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
@@ -89,7 +93,7 @@ class NewGameController(val stage: Stage) : Initializable {
     fun onOkPressed() {
         dialogResult = DialogResult(
             OK,
-            mapOf("name" to listGames.selectionModel.selectedItem.second)
+            mapOf("supportedGame" to listGames.selectionModel.selectedItem.second)
         )
         stage.close()
     }
