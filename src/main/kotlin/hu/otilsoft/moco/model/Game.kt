@@ -4,10 +4,8 @@ import hu.otilsoft.moco.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
-import java.io.BufferedReader
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.FileReader
 import java.nio.file.Path
 import kotlin.io.path.*
 import kotlin.reflect.KClass
@@ -15,6 +13,7 @@ import kotlin.reflect.KClass
 
 interface Game {
     val name: String
+    val internalName: String
     var settings: GameSettings
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
@@ -36,8 +35,8 @@ interface Game {
 }
 
 
-abstract class AbstractGame(final override val name: String) : Game {
-    private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${name}.json").toFile()
+abstract class AbstractGame(final override val name: String, final override val internalName: String) : Game {
+    private val settingsFile = Path.of(System.getenv("APPDATA"), "moco-${internalName}.json").toFile()
     final override var settings = GameSettings()
     override lateinit var pluginManager: PluginManager
     override var mods = mutableSetOf<Mod>()
@@ -145,7 +144,7 @@ abstract class AbstractGame(final override val name: String) : Game {
 }
 
 
-class Morrowind : AbstractGame("Morrowind") {
+class Morrowind : AbstractGame("Morrowind", "morrowind") {
     init {
         settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Morrowind")
         settings.launcherExecutable = settings.gameDir.resolve("Morrowind Launcher.exe")
@@ -163,7 +162,7 @@ class Morrowind : AbstractGame("Morrowind") {
 }
 
 
-class Oblivion : AbstractGame("Oblivion") {
+class Oblivion : AbstractGame("Oblivion", "oblivion") {
     init {
         settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Oblivion")
         settings.gameExecutable = settings.gameDir.resolve("Oblivion.exe")
@@ -181,7 +180,7 @@ class Oblivion : AbstractGame("Oblivion") {
 }
 
 
-class Fallout3 : AbstractGame("Fallout 3") {
+class Fallout3 : AbstractGame("Fallout 3", "fallout3") {
     init {
         settings.gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")
         settings.gameExecutable = settings.gameDir.resolve("Fallout3.exe")
