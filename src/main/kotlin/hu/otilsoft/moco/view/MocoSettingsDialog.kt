@@ -1,31 +1,73 @@
 package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.DialogResult
+import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
+import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
+import hu.otilsoft.moco.imageView
+import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
+import javafx.fxml.Initializable
 import javafx.scene.Scene
+import javafx.scene.control.Button
+import javafx.scene.control.CheckBox
 import javafx.scene.image.Image
 import javafx.stage.Modality
 import javafx.stage.Stage
+import java.net.URL
 import java.util.*
 
-class MocoSettingsDialog {
-    fun showAndWait(stage: Stage): DialogResult {
-        val resources = ResourceBundle.getBundle("moco_settings")
-        val dialog = Stage()
-        val controller = hu.otilsoft.moco.controller.MocoSettings(dialog)
 
-        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/moco_settings.fxml"), resources)
+class MocoSettingsDialog {
+    private val dialogName = "moco_settings"
+
+    fun showAndWait(stage: Stage): DialogResult {
+        val dialog = Stage()
+        val controller = MocoSettingsController(dialog)
+        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/$dialogName.fxml"), ResourceBundle.getBundle(dialogName))
         fxmlLoader.setController(controller)
 
         dialog.scene = Scene(fxmlLoader.load())
-        dialog.title = resources.getString("WINDOW.TITLE")
         dialog.initOwner(stage)
         dialog.initModality(Modality.WINDOW_MODAL)
-        dialog.icons.add(Image(resources.getString("WINDOW.ICON")))
-        dialog.onShown = OwnerCenterEventHandler()
         dialog.showAndWait()
 
         return controller.dialogResult
+    }
+}
+
+
+class MocoSettingsController(val stage: Stage) : Initializable {
+    val dialogResult : DialogResult = DialogResult(CANCEL)
+
+    @FXML
+    private lateinit var buttonOk: Button
+    @FXML
+    private lateinit var buttonCancel: Button
+    @FXML
+    private lateinit var checkBoxStartWithLast: CheckBox
+
+    override fun initialize(url: URL, resources: ResourceBundle) {
+        stage.title = resources.getString("WINDOW.TITLE")
+        stage.icons.add(Image(resources.getString("WINDOW.ICON")))
+        stage.onShown = OwnerCenterEventHandler()
+
+        buttonOk.text = resources.getString("BUTTON.OK")
+        buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
+
+        buttonCancel.text = resources.getString("BUTTON.CANCEL")
+        buttonCancel.graphic = imageView(resources, "BUTTON.CANCEL.ICON")
+    }
+
+    @FXML
+    fun onOkPressed() {
+        dialogResult.action = OK
+        dialogResult.data = mapOf("checkBoxStartWithLast" to checkBoxStartWithLast.isSelected)
+        stage.close()
+    }
+
+    @FXML
+    fun onCancelPressed() {
+        stage.close()
     }
 }
