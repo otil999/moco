@@ -53,7 +53,7 @@ class ProfileSettingsController(val stage: Stage, private val profile: Profile) 
         stage.onShown = OwnerCenterEventHandler()
 
         textFieldProfileName.text = profile.name
-        checkBoxProfileSaves.isSelected =  profile.settings.useProfileSaves
+        checkBoxProfileSaves.isSelected =  profile.useProfileSaves
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
