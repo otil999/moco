@@ -80,15 +80,15 @@ class UpdateGameContentController(
                     gameContentManager.undeployMod(fxMod, profile, this::progress)
                     val mod = fxMod.mod
                     val profile = fxMod.profile
-                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
                 }
                 UNINSTALL -> {
                     gameContentManager.undeployMod(fxMod, profile, this::progress)
                     val mod = fxMod.mod
                     val profile = fxMod.profile
-                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
                     gameContentManager.deleteMod(game, profile, fxMod.mod, this::progress)
                 }
             }

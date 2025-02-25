@@ -17,7 +17,8 @@ import java.time.LocalDateTime
 data class Mod(
     val name: String,
     val version: String = "1.0",
-    @Serializable(with = PathSerializer::class) val origin: Path = defaultPath,
+    @Serializable(with = PathSerializer::class)
+    val origin: Path = defaultPath,
     val files: List<@Serializable(with = PathSerializer::class) Path> = mutableListOf(),
     @Serializable(with = LocalDateTimeSerializer::class)
     val registrationTime: LocalDateTime = LocalDateTime.now()

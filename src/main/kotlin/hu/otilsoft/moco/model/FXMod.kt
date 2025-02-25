@@ -20,7 +20,7 @@ class FXMod(val mod: Mod, val profile: Profile) {
     }
 
     fun initialize() {
-        modConflictsProperty.value = profile.conflicts[mod]!!.losers.isNotEmpty() to profile.conflicts[mod]!!.winners.isNotEmpty()
-        deployTimeProperty.value = profile.getModDeployTime(mod)
+//        modConflictsProperty.value = profile.conflicts[mod]!!.losers.isNotEmpty() to profile.conflicts[mod]!!.winners.isNotEmpty()
+//        deployTimeProperty.value = profile.getModDeployTime(mod)
     }
 }

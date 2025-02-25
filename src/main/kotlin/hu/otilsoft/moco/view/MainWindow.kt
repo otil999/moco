@@ -1,10 +1,8 @@
-package hu.otilsoft.moco.controller
+package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.view.*
-import hu.otilsoft.moco.view.InstallModDialog
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
@@ -14,6 +12,7 @@ import javafx.collections.FXCollections
 import javafx.concurrent.Task
 import javafx.event.EventHandler
 import javafx.fxml.FXML
+import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
 import javafx.geometry.Pos
 import javafx.scene.Scene
@@ -40,102 +39,19 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
-import kotlin.reflect.KClass
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.isDirectory
 
-private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
-    EventHandler {
-        val dragBoard = row.startDragAndDrop(TransferMode.MOVE)
-        val content = ClipboardContent()
-        content.putString(row.index.toString())
-        dragBoard.setContent(content)
-    }
 
-private fun createRowDragOverEventHandler(row: TableRow<*>): EventHandler<DragEvent> =
-    EventHandler { event ->
-        val dragBoard = event.dragboard
-        if (dragBoard.hasString()) {
-            val srcIndex = dragBoard.string.toInt()
-            if (row.index != srcIndex && !row.isEmpty) {
-                event.acceptTransferModes(TransferMode.MOVE)
-            }
-        }
-    }
-
-private fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { rowDragged(it, row) }
-
-private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
-    val incomingIndex = event.dragboard.string.toInt()
-    val tableView = row.tableView
-    val tableItems = tableView.items
-    val incomingRow = tableItems[incomingIndex] as T
-    tableItems.remove(incomingRow)
-    tableItems.add(row.index, incomingRow)
-    tableView.selectionModel.select(incomingRow)
-    event.isDropCompleted = true
-}
-
-private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>, profile: Profile) = EventHandler<DragEvent> {
-    rowDragged(it, row)
-    profile.reorderMods(row.tableView.items.map { fxMod -> fxMod.mod })
-}
-
-open class SimpleTableCell : TableCell<Plugin, Any>() {
-    override fun updateItem(item: Any?, empty: Boolean) {
-        super.updateItem(item, empty)
-        text = if (empty) null else item.toString()
-    }
-}
-
-class IndexTableCell : SimpleTableCell() {
-    override fun updateItem(item: Any?, empty: Boolean) {
-        text = if (empty) null else index.toString()
-    }
-}
-
-class ModIndexTableCell : TableCell<FXMod, Int>() {
-    override fun updateItem(item: Int?, empty: Boolean) {
-        text = if (empty) null else index.toString()
-    }
-}
-
-class LocalDateTimeCell : TableCell<FXMod, LocalDateTime>() {
-    override fun updateItem(item: LocalDateTime?, empty: Boolean) {
-        if (empty) {
-            text = null
-        } else {
-            item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(it) }
-        }
-    }
-}
-
-class ConflictTableCell(private val resources: ResourceBundle): TableCell<FXMod, Pair<Boolean, Boolean>>() {
-    private val hbox = HBox()
+class MainWindow(stage: Stage) {
+    private val windowName = "main"
 
     init {
-        hbox.alignment = Pos.CENTER
-        graphic = hbox
-    }
+        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${windowName}.fxml"), ResourceBundle.getBundle(windowName))
+        fxmlLoader.setController(MainController(stage))
 
-    override fun updateItem(item: Pair<Boolean, Boolean>?, empty: Boolean) {
-        super.updateItem(item, empty)
-        hbox.children.clear()
-        if (!empty && item != null) {
-            val label1 = Label()
-            if (!item.first && !item.second) {
-                label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
-                hbox.children.add(label1)
-            } else {
-                if (item.first) {
-                    label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
-                    hbox.children.add(label1)
-                }
-                if (item.second) {
-                    val label2 = Label()
-                    label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOSE.ICON")
-                    hbox.children.add(label2)
-                }
-            }
-        }
+        stage.scene = Scene(fxmlLoader.load())
+        stage.show()
     }
 }
 
@@ -149,6 +65,103 @@ class MainController(private val stage: Stage) : Initializable {
     private val directoryChooser = DirectoryChooser()
     private val gameFactory = GameFactory()
     private var game: Game? = null
+
+    private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
+        EventHandler {
+            val dragBoard = row.startDragAndDrop(TransferMode.MOVE)
+            val content = ClipboardContent()
+            content.putString(row.index.toString())
+            dragBoard.setContent(content)
+        }
+
+    private fun createRowDragOverEventHandler(row: TableRow<*>): EventHandler<DragEvent> =
+        EventHandler { event ->
+            val dragBoard = event.dragboard
+            if (dragBoard.hasString()) {
+                val srcIndex = dragBoard.string.toInt()
+                if (row.index != srcIndex && !row.isEmpty) {
+                    event.acceptTransferModes(TransferMode.MOVE)
+                }
+            }
+        }
+
+    private fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { rowDragged(it, row) }
+
+    private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
+        val incomingIndex = event.dragboard.string.toInt()
+        val tableView = row.tableView
+        val tableItems = tableView.items
+        val incomingRow = tableItems[incomingIndex] as T
+        tableItems.remove(incomingRow)
+        tableItems.add(row.index, incomingRow)
+        tableView.selectionModel.select(incomingRow)
+        event.isDropCompleted = true
+    }
+
+    private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>, profile: Profile) = EventHandler<DragEvent> {
+        rowDragged(it, row)
+//    profile.reorderMods(row.tableView.items.map { fxMod -> fxMod.mod })
+    }
+
+    open class SimpleTableCell : TableCell<Plugin, Any>() {
+        override fun updateItem(item: Any?, empty: Boolean) {
+            super.updateItem(item, empty)
+            text = if (empty) null else item.toString()
+        }
+    }
+
+    class IndexTableCell : SimpleTableCell() {
+        override fun updateItem(item: Any?, empty: Boolean) {
+            text = if (empty) null else index.toString()
+        }
+    }
+
+    class ModIndexTableCell : TableCell<FXMod, Int>() {
+        override fun updateItem(item: Int?, empty: Boolean) {
+            text = if (empty) null else index.toString()
+        }
+    }
+
+    class LocalDateTimeCell : TableCell<FXMod, LocalDateTime>() {
+        override fun updateItem(item: LocalDateTime?, empty: Boolean) {
+            if (empty) {
+                text = null
+            } else {
+                item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(it) }
+            }
+        }
+    }
+
+    class ConflictTableCell(private val resources: ResourceBundle): TableCell<FXMod, Pair<Boolean, Boolean>>() {
+        private val hbox = HBox()
+
+        init {
+            hbox.alignment = Pos.CENTER
+            graphic = hbox
+        }
+
+        override fun updateItem(item: Pair<Boolean, Boolean>?, empty: Boolean) {
+            super.updateItem(item, empty)
+            hbox.children.clear()
+            if (!empty && item != null) {
+                val label1 = Label()
+                if (!item.first && !item.second) {
+                    label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
+                    hbox.children.add(label1)
+                } else {
+                    if (item.first) {
+                        label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
+                        hbox.children.add(label1)
+                    }
+                    if (item.second) {
+                        val label2 = Label()
+                        label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOSE.ICON")
+                        hbox.children.add(label2)
+                    }
+                }
+            }
+        }
+    }
 
     private fun initializeMocoSettings() {
         if (applicationSettingsFile.isFile) {
@@ -209,7 +222,7 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
         choiceBoxGame.items.addAll(applicationSettings.games)
 
-        choiceBoxProfile.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+        choiceBoxProfile.disableProperty().bind(Bindings.isEmpty(choiceBoxProfile.itemsProperty().value))
         choiceBoxProfile.converter = object : StringConverter<Profile>() {
             override fun toString(profile: Profile?): String = profile?.name ?: ""
             override fun fromString(string: String): Profile {
@@ -219,13 +232,13 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxProfile.onAction = EventHandler {
             tableMods.items.addAll(FXCollections.observableArrayList())
             choiceBoxProfile.value?.let {
-                it.initialize()
-                val fxMods = it.listModsInProfile().map { mod -> FXMod(mod, it) }
-                fxMods.forEach { mod -> mod.initialize() }
-                tableMods.items.clear()
-                tableMods.items.addAll(fxMods)
-                tableLoadOrder.items.clear()
-                tableLoadOrder.items.addAll(FXCollections.observableArrayList(it.plugins))
+//                it.initialize()
+//                val fxMods = it.listModsInProfile().map { mod -> FXMod(mod, it) }
+//                fxMods.forEach { mod -> mod.initialize() }
+//                tableMods.items.clear()
+//                tableMods.items.addAll(fxMods)
+//                tableLoadOrder.items.clear()
+//                tableLoadOrder.items.addAll(FXCollections.observableArrayList(it.plugins))
             }
         }
 
@@ -258,24 +271,24 @@ class MainController(private val stage: Stage) : Initializable {
         val checkBoxCellFactory: Callback<TableColumn<Plugin, Boolean>, TableCell<Plugin, Boolean>> = Callback { CheckBoxTableCell() }
         enabledTableColumn.cellFactory = checkBoxCellFactory
         enabledTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, Boolean>, ObservableValue<Boolean>> {
-            data -> SimpleBooleanProperty(data.value.enabled).apply {
-                addListener { _, _, newValue -> data.value.enabled = newValue }
-            }
+                data -> SimpleBooleanProperty(data.value.enabled).apply {
+            addListener { _, _, newValue -> data.value.enabled = newValue }
+        }
         }
 
         val managedTableColumn = tableLoadOrder.columns[2] as TableColumn<Plugin, Boolean>
         managedTableColumn.cellFactory = checkBoxCellFactory
         managedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, Boolean>, ObservableValue<Boolean>> {
-            data -> SimpleBooleanProperty(data.value.managed).apply {
-                addListener { _, _, newValue -> data.value.managed = newValue }
-            }
+                data -> SimpleBooleanProperty(data.value.managed).apply {
+            addListener { _, _, newValue -> data.value.managed = newValue }
+        }
         }
 
         val pluginTableColumn = tableLoadOrder.columns[3] as TableColumn<Plugin, String>
         val stringCellFactory: Callback<TableColumn<Plugin, String>, TableCell<Plugin, String>> = Callback { SimpleTableCell() as TableCell<Plugin, String> }
         pluginTableColumn.cellFactory = stringCellFactory
         pluginTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, String>, ObservableValue<String>> {
-            data -> SimpleStringProperty(data.value.name)
+                data -> SimpleStringProperty(data.value.name)
         }
 
         val modIndexTableColumn = tableMods.columns[0] as TableColumn<FXMod, Int>
@@ -361,8 +374,8 @@ class MainController(private val stage: Stage) : Initializable {
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val modConflicts = choiceBoxProfile.value.conflicts[tableRow.item.mod]!!
-                        ConflictDialog().showAndWait(stage, modConflicts)
+//                        val modConflicts = choiceBoxProfile.value.conflicts[tableRow.item.mod]!!
+//                        ConflictDialog().showAndWait(stage, modConflicts)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 },
@@ -379,9 +392,9 @@ class MainController(private val stage: Stage) : Initializable {
     private fun deployMod(fxMod: FXMod) {
         UpdateGameContentDialog().showAndWait(stage, game!!, choiceBoxProfile.value, fxMod, UpdateGameContentController.Action.DEPLOY, gameContentManager)
 
-        choiceBoxProfile.value.addModPlugins(fxMod.mod)
-        tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(choiceBoxProfile.value.plugins)
+//        choiceBoxProfile.value.addModPlugins(fxMod.mod)
+//        tableLoadOrder.items.clear()
+//        tableLoadOrder.items.addAll(choiceBoxProfile.value.plugins)
     }
 
     private fun undeployMod(fxMod: FXMod) {
@@ -412,8 +425,8 @@ class MainController(private val stage: Stage) : Initializable {
         tableMods.refresh()
 
         game!!.mods.remove(mod)
-        choiceBoxProfile.value.settings.mods.remove(choiceBoxProfile.value.findProfileModByName(mod.name))
-        choiceBoxProfile.value.save()
+//        choiceBoxProfile.value.settings.mods.remove(choiceBoxProfile.value.findProfileModByName(mod.name))
+//        choiceBoxProfile.value.save()
     }
 
     @FXML
@@ -428,11 +441,15 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     lateinit var tableLoadOrder: TableView<Plugin>
 
-    @FXML lateinit var tableMods: TableView<FXMod>
-    @FXML lateinit var choiceBoxProfile: ChoiceBox<Profile>
-    @FXML lateinit var checkBoxUseHardLinks: CheckBox
+    @FXML
+    lateinit var tableMods: TableView<FXMod>
+    @FXML
+    lateinit var choiceBoxProfile: ChoiceBox<Profile>
+    @FXML
+    lateinit var checkBoxUseHardLinks: CheckBox
 
-    @FXML lateinit var choiceBoxGame: ChoiceBox<Implementation>
+    @FXML
+    lateinit var choiceBoxGame: ChoiceBox<Implementation>
 
     @FXML
     lateinit var buttonDeployAllMods: Button
@@ -440,14 +457,22 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     lateinit var buttonUndeployAllMods: Button
 
-    @FXML lateinit var buttonGameStart: Button
-    @FXML lateinit var buttonGameAdd: Button
-    @FXML lateinit var buttonGameDelete: Button
-    @FXML lateinit var buttonGameSettings: Button
-    @FXML lateinit var buttonProfileAdd: Button
-    @FXML lateinit var buttonProfileDelete: Button
-    @FXML lateinit var buttonProfileSettings: Button
-    @FXML lateinit var buttonMocoSettings: Button
+    @FXML
+    lateinit var buttonGameStart: Button
+    @FXML
+    lateinit var buttonGameAdd: Button
+    @FXML
+    lateinit var buttonGameDelete: Button
+    @FXML
+    lateinit var buttonGameSettings: Button
+    @FXML
+    lateinit var buttonProfileAdd: Button
+    @FXML
+    lateinit var buttonProfileDelete: Button
+    @FXML
+    lateinit var buttonProfileSettings: Button
+    @FXML
+    lateinit var buttonMocoSettings: Button
 
     @FXML
     fun onAddPackedModButtonPressed() {
@@ -457,15 +482,15 @@ class MainController(private val stage: Stage) : Initializable {
             val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game!!)
             if (result.action == OK) {
                 val registeredMod: Mod = result.data["mod"] as Mod
-                Mod.save(gameContentManager.modSettingsFile(game!!, registeredMod.name + ".json"), registeredMod)
-                game!!.mods.add(registeredMod)
-                profile.addMod(registeredMod)
-                profile.addModPlugins(registeredMod)
-                val fxMod = FXMod(registeredMod, profile)
-                fxMod.initialize()
-                tableMods.items.add(fxMod)
-                tableLoadOrder.items.clear()
-                tableLoadOrder.items.addAll(profile.plugins)
+//                Mod.save(gameContentManager.modSettingsFile(game!!, registeredMod.name + ".json"), registeredMod)
+//                game!!.mods.add(registeredMod)
+//                profile.addMod(registeredMod)
+//                profile.addModPlugins(registeredMod)
+//                val fxMod = FXMod(registeredMod, profile)
+//                fxMod.initialize()
+//                tableMods.items.add(fxMod)
+//                tableLoadOrder.items.clear()
+//                tableLoadOrder.items.addAll(profile.plugins)
             }
         }
     }
@@ -500,7 +525,7 @@ class MainController(private val stage: Stage) : Initializable {
         val selectedProfile = choiceBoxProfile.value
         selectedProfile.plugins.clear()
         selectedProfile.plugins.addAll(tableLoadOrder.items)
-        selectedProfile.writePlugins()
+//        selectedProfile.writePlugins()
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -544,6 +569,35 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddGame() {
         val result = NewGameDialog().showAndWait(stage)
         if (result.action == OK) {
+            when (result.data["name"]) {
+                "MORROWIND" -> {
+                    game = Morrowind() as Game
+
+                    game!!.settings.mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco", "morrowind")
+                    game!!.settings.gameDir = Path.of(System.getenv("USERPROFILE"), "Morrowind")
+                    game!!.settings.launcherExecutable = game!!.settings.gameDir.resolve("Morrowind Launcher.exe")
+                    game!!.settings.gameExecutable = game!!.settings.gameDir.resolve("Morrowind.exe")
+                    game!!.settings.gameModDir = game!!.settings.gameDir.resolve("Data Files")
+                    game!!.settings.savesDir = game!!.settings.gameDir.resolve("Saves")
+                }
+            }
+
+            game!!.save()
+            game!!.initialize()
+
+            val implementation = Implementation(game!!.name, game!!::class)
+            applicationSettings.games.add(implementation)
+            saveMocoSettings()
+
+            choiceBoxGame.items.add(implementation)
+
+            val profile = Profile("Default")
+//            profile.save()
+//            profile.initialize()
+            choiceBoxProfile.items.clear()
+            choiceBoxProfile.items.add(profile)
+
+            choiceBoxGame.selectionModel.select(implementation)
         }
 
 //        val game = Game("starfield")
@@ -556,22 +610,6 @@ class MainController(private val stage: Stage) : Initializable {
 //        game.initialize()
 
 //        val game = Oblivion()
-//        game.save()
-//        game.initialize()
-//
-//        val implementation = Implementation(game.name, game::class)
-//        applicationSettings.games.add(implementation)
-//        saveMocoSettings()
-//
-//        choiceBoxGame.items.add(implementation)
-//
-//        val profile = Profile(game, "Default")
-//        profile.save()
-//        profile.initialize()
-//        choiceBoxProfile.items.clear()
-//        choiceBoxProfile.items.add(profile)
-//
-//        choiceBoxGame.selectionModel.select(implementation)
     }
 
     @FXML
@@ -619,37 +657,39 @@ class MainController(private val stage: Stage) : Initializable {
 
     private class LaunchGameTask(private val scene: Scene, private val profile: Profile, private val game: Game) : Task<Any>() {
         override fun call(): Any {
-            profile.installProfileSaves()
-            try {
-                game.launch()
-            } catch (ex: Exception) {
-                ex.printStackTrace()
-            }
+//            profile.installProfileSaves()
+//            try {
+//                game.launch()
+//            } catch (ex: Exception) {
+//                ex.printStackTrace()
+//            }
             return Any()
         }
 
         override fun succeeded() {
-            Platform.runLater {
-                profile.backupProfileSaves()
-                scene.root.isDisable = false
-            }
-            println("END")
+//            Platform.runLater {
+//                profile.backupProfileSaves()
+//                scene.root.isDisable = false
+//            }
+//            println("END")
         }
     }
 
     @FXML
     fun onAddProfile() {
-        val profile = Profile(game!!, "New Profile")
+        val profile = Profile("New Profile")
         val result = ProfileSettingsDialog().showAndWait(stage, profile)
         if (result.action == OK) {
             profile.name = result.data["name"] as String
-            profile.settings.useProfileSaves = result.data["profileSaves"] as Boolean
-            profile.save()
+            profile.useProfileSaves = result.data["profileSaves"] as Boolean
+            Profile.save(profileSettingsFile(profile.name), profile)
 
             choiceBoxProfile.items.add(profile)
             choiceBoxProfile.selectionModel.select(profile)
         }
     }
+
+    private fun profileSettingsFile(profileName: String) = game!!.mocoProfilesDir().resolve("$profileName.json").toFile()
 
     @FXML
     fun onDeleteProfile() {
@@ -659,8 +699,17 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
-            choiceBoxProfile.value.delete()
-            choiceBoxProfile.items.remove(choiceBoxProfile.value)
+            val profile = choiceBoxProfile.value
+            choiceBoxProfile.items.remove(profile)
+            deleteProfile(profile)
+        }
+    }
+
+    private fun deleteProfile(profile: Profile) {
+        game!!.mocoProfilesDir().resolve("${profile.name}.json").deleteExisting()
+        val mocoProfileSavesDir = game!!.mocoSavesDir().resolve(profile.name)
+        if (mocoProfileSavesDir.isDirectory()) {
+            mocoProfileSavesDir.recursiveDelete { _, _ -> }
         }
     }
 
@@ -670,10 +719,10 @@ class MainController(private val stage: Stage) : Initializable {
         val selectedProfile = choiceBoxProfile.value
         val result = ProfileSettingsDialog().showAndWait(stage, selectedProfile)
         if (result.action == OK) {
-            selectedProfile.oldName = selectedProfile.name
-            selectedProfile.name = result.data["name"] as String
-            selectedProfile.settings.useProfileSaves = result.data["profileSaves"] as Boolean
-            selectedProfile.save()
+//            selectedProfile.oldName = selectedProfile.name
+//            selectedProfile.name = result.data["name"] as String
+//            selectedProfile.settings.useProfileSaves = result.data["profileSaves"] as Boolean
+//            selectedProfile.save()
 
             choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
             choiceBoxProfile.selectionModel.select(selectedProfileIndex)

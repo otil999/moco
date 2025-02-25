@@ -19,8 +19,6 @@ interface Game {
     var mods: MutableSet<Mod>
     var gameContentManager: GameContentManager?
 
-    fun load()
-    fun save()
     fun delete()
     fun initialize()
 
@@ -47,18 +45,6 @@ abstract class AbstractGame(final override val name: String, final override val 
     override fun mocoProfilesDir(): Path = settings.mocoDataDir.resolve("profiles")
     override fun mocoSavesDir(): Path = settings.mocoDataDir.resolve("saves")
     override fun savesDir() = settings.savesDir
-
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun load() {
-        val fis = FileInputStream(settingsFile)
-        AutoCloseable { fis.close() }.use { settings = json.decodeFromStream(fis) }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    override fun save() {
-        val fos = FileOutputStream(settingsFile)
-        AutoCloseable { fos.close() }.use { json.encodeToStream(settings, fos) }
-    }
 
     @OptIn(ExperimentalPathApi::class)
     override fun delete() {
@@ -100,7 +86,7 @@ abstract class AbstractGame(final override val name: String, final override val 
             .toFile()
             .walk()
             .filter { it.isFile && it.extension == "json" }
-            .map { Profile(this, it.nameWithoutExtension) }
+            .map { Profile(it.nameWithoutExtension) }
             .toList()
 
     override fun launch() {

@@ -1,9 +1,7 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.model.FXMod
-import hu.otilsoft.moco.model.Game
-import hu.otilsoft.moco.model.Mod
-import hu.otilsoft.moco.model.Profile
+import hu.otilsoft.moco.model.*
+import hu.otilsoft.moco.model.Profile.Companion.save
 import hu.otilsoft.moco.view.UpdateGameContentController
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import java.io.IOException
@@ -14,10 +12,12 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.isRegularFile
 
 class GameContentManager(private val game: Game) {
+    // -- MOD CUCC
+
     fun deployMod(fxMod: FXMod, profile: Profile, listener: (Action, String) -> Unit) {
         deployModContent(fxMod, listener)
         fxMod.deployTimeProperty.value = LocalDateTime.now()
-        profile.save()
+        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
     }
 
     private fun deployModContent(fxMod: FXMod, listener: (Action, String) -> Unit) {
@@ -69,17 +69,23 @@ class GameContentManager(private val game: Game) {
         }
 
         fxMod.deployTimeProperty.value = LocalDateTime.MIN
-        profile.setModDeployTime(fxMod.mod, LocalDateTime.MIN)
-        profile.save()
+        profile.setModDeployTime(fxMod.mod, fxMod.deployTimeProperty.value)
+        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
     }
 
-    fun deleteMod(game: Game, profile: Profile, mod: Mod, listener: (UpdateGameContentController.Action, String) -> Unit) {
-        profile.removeModPlugins(mod)
-        profile.writePlugins()
-        profile.reorderMods(profile.listModsInProfile())
-        profile.save()
+    fun deleteMod(game: Game, profile: Profile, mod: Mod, listener: (Action, String) -> Unit) {
+        game.pluginManager.write(profile.plugins)
         game.mocoModsDir().resolve(mod.name).recursiveDelete(listener)
-        modSettingsFile(game, mod.name + ".json").delete()
+        modSettingsFile(game, modSettingsFileName(mod)).delete()
+        profile.removeModPlugins(mod)
+        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+//        reorderMods(profile)
+    }
+
+    fun reorderMods(profile: Profile, mods: List<Mod>) {
+        profile.addMods(mods)
+        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+//        mods.forEach { createConflicts(it) }
     }
 
     fun modLocation(game: Game, mod: Mod) = game.mocoModsDir().resolve(mod.name)
@@ -95,9 +101,34 @@ class GameContentManager(private val game: Game) {
 //        }
 //    }
 
+    fun modSettingsFileName(mod: Mod) = "${mod.name}.json"
     fun modSettingsFile(game: Game, modSettingsFile: String) = game.mocoModsDir().resolve(modSettingsFile).toFile()
 
     fun delete(game: Game, mod: Mod) {
         modSettingsFile(game, mod.name).delete()
+    }
+
+    // -- PROFILE CUCC
+
+    fun profileSettingsFileName(profileName: String) = "$profileName.json"
+    fun profileSettingsFile(game: Game, profileSettingsFile: String) = game.mocoProfilesDir().resolve(profileSettingsFile).toFile()
+
+    fun initializeProfile(game: Game, profile: Profile) {
+        val profileSettingsFile = profileSettingsFile(game, profileSettingsFileName(profile.name))
+        if (!profileSettingsFile.exists()) {
+            Profile.save(profileSettingsFile, profile)
+        }
+//        load()
+//        plugins = game.pluginManager.read().toMutableList()
+//        getMods().forEach { createConflicts(it) }
+    }
+
+    fun loadProfile(game: Game, profileName: String) = Profile.load(profileSettingsFile(game, profileSettingsFileName(profileName)))
+
+    // -- PLUGIN CUCC
+
+    fun removeModPlugins(profile: Profile, mod: Mod) {
+        profile.removeModPlugins(mod)
+        game.pluginManager.write(profile.plugins)
     }
 }
