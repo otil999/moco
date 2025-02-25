@@ -1,6 +1,6 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.view.Main
+import hu.otilsoft.moco.view.MainWindow
 import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application
 import javafx.application.Application.launch
@@ -69,7 +69,7 @@ data class DialogResult(var action: DialogAction, var data: Map<String, Any> = e
 
 class ModCoordinatorApplication : Application() {
     override fun start(primaryStage: Stage) {
-        Main(primaryStage)
+        MainWindow(primaryStage)
     }
 }
 
