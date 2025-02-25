@@ -17,7 +17,6 @@ import javafx.scene.image.Image
 import javafx.stage.DirectoryChooser
 import javafx.stage.Modality
 import javafx.stage.Stage
-import javafx.util.StringConverter
 import java.net.URL
 import java.nio.file.Path
 import java.util.*
@@ -47,13 +46,6 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
     private val directoryChooser = DirectoryChooser()
     val dialogResult: DialogResult = DialogResult(CANCEL)
 
-    inner class PathConverter : StringConverter<Path>() {
-        override fun toString(path: Path) = path.toString()
-        override fun fromString(string: String) = Path.of(string)
-    }
-
-    private val pathConverter = PathConverter()
-
     @FXML private lateinit var textFieldMocoDataDir: TextField
     @FXML private lateinit var textFieldGameDir: TextField
     @FXML private lateinit var textFieldGamePluginsDir: TextField
@@ -66,10 +58,10 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         stage.icons.add(Image(resources.getString("WINDOW.ICON")))
         stage.onShown = OwnerCenterEventHandler()
 
-        textFieldMocoDataDir.text = game.settings.mocoDataDir.toString()
-        textFieldGameDir.text = game.settings.gameDir.toString()
-        textFieldGamePluginsDir.text = game.settings.gameModDir.toString()
-        checkBoxUseHardLinks.isSelected = game.settings.useHardLinks
+        textFieldMocoDataDir.text = game.mocoDataDir.toString()
+        textFieldGameDir.text = game.gameDir.toString()
+        textFieldGamePluginsDir.text = game.gameModDir.toString()
+        checkBoxUseHardLinks.isSelected = game.useHardLinks
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
@@ -89,25 +81,25 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
 
     @FXML
     fun onMocoDataDirChoose() {
-        val mocoDataDir: Path? = chooseDirectory(game.settings.mocoDataDir)
+        val mocoDataDir: Path? = chooseDirectory(game.mocoDataDir)
         if (mocoDataDir != null) {
-            game.settings.mocoDataDir = mocoDataDir
+            game.mocoDataDir = mocoDataDir
         }
     }
 
     @FXML
     fun onGameDirChoose() {
-        val gameDir: Path? = chooseDirectory(game.settings.gameDir)
+        val gameDir: Path? = chooseDirectory(game.gameDir)
         if (gameDir != null) {
-            game.settings.gameDir = gameDir
+            game.gameDir = gameDir
         }
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
-        val gameModDir: Path? = chooseDirectory(game.settings.gameModDir)
+        val gameModDir: Path? = chooseDirectory(game.gameModDir)
         if (gameModDir != null) {
-            game.settings.gameModDir = gameModDir
+            game.gameModDir = gameModDir
         }
     }
 
