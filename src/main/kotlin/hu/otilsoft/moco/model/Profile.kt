@@ -113,12 +113,6 @@ class Profile(
         mod.listPlugins().forEach { plugins.remove(getPluginMod(it.name)) }
         mod.listMasters().forEach { plugins.remove(getPluginMod(it.name)) }
     }
-//
-//    @OptIn(ExperimentalPathApi::class)
-//    fun delete() {
-//        game.mocoSavesDir().resolve(name).deleteRecursively()
-//        settingsFile().delete()
-//    }
 
 //    fun listModsInProfile() = settings.mods.mapNotNull { game.findModByName(it.modName) }
 //

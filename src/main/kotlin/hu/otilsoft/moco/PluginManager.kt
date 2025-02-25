@@ -1,7 +1,6 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
-import hu.otilsoft.moco.model.GameSettings
 import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
@@ -76,8 +75,8 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
         .toMutableList()
 }
 
-class MorrowindPluginsManager(gameSettings: GameSettings) : AbstractPluginManager() {
-    override val pluginsFile: Path = gameSettings.gameDir.resolve("Morrowind.ini")
+class MorrowindPluginsManager(gameDir: Path) : AbstractPluginManager() {
+    override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
     private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
 
     override fun read(): List<Plugin> {

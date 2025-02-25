@@ -1,8 +1,7 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.model.Profile.Companion.save
-import hu.otilsoft.moco.view.UpdateGameContentController
+import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import java.io.IOException
 import java.nio.file.Files
@@ -11,13 +10,14 @@ import java.time.LocalDateTime
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.isRegularFile
 
+
 class GameContentManager(private val game: Game) {
     // -- MOD CUCC
 
     fun deployMod(fxMod: FXMod, profile: Profile, listener: (Action, String) -> Unit) {
         deployModContent(fxMod, listener)
         fxMod.deployTimeProperty.value = LocalDateTime.now()
-        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
     }
 
     private fun deployModContent(fxMod: FXMod, listener: (Action, String) -> Unit) {
@@ -26,10 +26,10 @@ class GameContentManager(private val game: Game) {
         mod.files.forEach {
             listener(Action.DEPLOY, it.toString())
             try {
-                val contentFile = game.settings.gameModDir.resolve(it)
+                val contentFile = game.gameModDir.resolve(it)
                 contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
-                if (game.settings.useHardLinks) {
+                if (game.useHardLinks) {
                     Files.deleteIfExists(contentFile)
                     Files.createLink(contentFile, modSourcePath.resolve(it))
                 } else {
@@ -44,13 +44,13 @@ class GameContentManager(private val game: Game) {
     fun undeployMod(fxMod: FXMod, profile: Profile, listener: (Action, String) -> Unit) {
         val subDirsToDelete = mutableSetOf<Path>()
         fxMod.mod.files.forEach { path ->
-            val sourcePath = game.settings.gameModDir.resolve(path)
+            val sourcePath = game.gameModDir.resolve(path)
             listener(Action.UNDEPLOY, path.toString())
             if (path.isRegularFile()) {
                 try {
                     path.deleteIfExists()
                     var parent = path.parent
-                    while (parent != game.settings.gameModDir) {
+                    while (parent != game.gameModDir) {
                         subDirsToDelete.add(parent)
                         parent = parent.parent
                     }
@@ -70,7 +70,7 @@ class GameContentManager(private val game: Game) {
 
         fxMod.deployTimeProperty.value = LocalDateTime.MIN
         profile.setModDeployTime(fxMod.mod, fxMod.deployTimeProperty.value)
-        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
     }
 
     fun deleteMod(game: Game, profile: Profile, mod: Mod, listener: (Action, String) -> Unit) {
@@ -78,13 +78,13 @@ class GameContentManager(private val game: Game) {
         game.mocoModsDir().resolve(mod.name).recursiveDelete(listener)
         modSettingsFile(game, modSettingsFileName(mod)).delete()
         profile.removeModPlugins(mod)
-        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
 //        reorderMods(profile)
     }
 
     fun reorderMods(profile: Profile, mods: List<Mod>) {
         profile.addMods(mods)
-        Profile.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
 //        mods.forEach { createConflicts(it) }
     }
 
@@ -116,14 +116,14 @@ class GameContentManager(private val game: Game) {
     fun initializeProfile(game: Game, profile: Profile) {
         val profileSettingsFile = profileSettingsFile(game, profileSettingsFileName(profile.name))
         if (!profileSettingsFile.exists()) {
-            Profile.save(profileSettingsFile, profile)
+            serDeser.save(profileSettingsFile, profile)
         }
 //        load()
 //        plugins = game.pluginManager.read().toMutableList()
 //        getMods().forEach { createConflicts(it) }
     }
 
-    fun loadProfile(game: Game, profileName: String) = Profile.load(profileSettingsFile(game, profileSettingsFileName(profileName)))
+    fun loadProfile(game: Game, profileName: String) = serDeser.load<Profile>(profileSettingsFile(game, profileSettingsFileName(profileName)))
 
     // -- PLUGIN CUCC
 

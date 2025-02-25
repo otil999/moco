@@ -31,14 +31,8 @@ class KClassSerializer : KSerializer<KClass<out Game>> {
 @Serializable
 data class ApplicationSettings(
     private var autoStartWithLastGameProfile: Boolean = false,
-    var games: MutableSet<Implementation> = mutableSetOf()
-) {
-    @Transient
-    val autoStartWithLastGameProfileProperty = SimpleBooleanProperty()
-        .apply {
-            addListener { _, _, new -> autoStartWithLastGameProfile = new }
-        }
-}
+    var games: MutableSet<String> = mutableSetOf()
+)
 
 
 @Serializable
@@ -53,19 +47,6 @@ class PathSerializer : KSerializer<Path> {
     override fun deserialize(decoder: Decoder) = Path.of(decoder.decodeString())
     override fun serialize(encoder: Encoder, value: Path) { encoder.encodeString(value.toString()) }
 }
-
-
-@Serializable
-data class GameSettings(
-    @Serializable(with = PathSerializer::class) var mocoDataDir: Path = Path.of(System.getenv("LOCALAPPDATA"), "moco"),
-    @Serializable(with = PathSerializer::class) var gameDir: Path = defaultPath,
-    @Serializable(with = PathSerializer::class) var gameModDir: Path = defaultPath,
-    @Serializable(with = PathSerializer::class) var launcherExecutable: Path = defaultPath,
-    @Serializable(with = PathSerializer::class) var gameExecutable: Path = defaultPath,
-    var launchCommand: List<String> = emptyList(),
-    @Serializable(with = PathSerializer::class) var savesDir: Path = defaultPath,
-    var useHardLinks: Boolean = true,
-)
 
 
 class LocalDateTimeSerializer : KSerializer<LocalDateTime> {
@@ -83,7 +64,11 @@ class LocalDateTimeSerializer : KSerializer<LocalDateTime> {
 }
 
 
-val modelDeSer = object {
+class SerDeser private constructor() {
+    companion object {
+        val serDeser: SerDeser by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { SerDeser() }
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     inline fun <reified T> save(settingsFile: File, model: T) {
         val fos = FileOutputStream(settingsFile)

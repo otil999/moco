@@ -1,5 +1,6 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.model.module
 import hu.otilsoft.moco.view.MainWindow
 import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application
@@ -16,7 +17,11 @@ import kotlin.io.path.deleteExisting
 
 
 val defaultPath: Path = Path.of("/")
-val json = Json() { encodeDefaults = true; prettyPrint = true }
+val json = Json {
+    encodeDefaults = true
+    prettyPrint = true
+    serializersModule = module
+}
 
 fun imageView(resources: ResourceBundle, id: String): ImageView = ImageView(Image(resources.getString(id)))
 

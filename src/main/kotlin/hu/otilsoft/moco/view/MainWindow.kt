@@ -3,6 +3,7 @@ package hu.otilsoft.moco.view
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
+import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
@@ -63,8 +64,7 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var gameContentManager: GameContentManager
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
-    private val gameFactory = GameFactory()
-    private var game: Game? = null
+    private lateinit var game: Game
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -201,18 +201,20 @@ class MainController(private val stage: Stage) : Initializable {
         stage.width = 1024.0
         stage.height = 768.0
 
-        choiceBoxGame.converter = object : StringConverter<Implementation>() {
-            override fun toString(implementation: Implementation?): String = implementation?.name?: ""
-            override fun fromString(string: String): Implementation {
+        choiceBoxGame.converter = object : StringConverter<SupportedGame>() {
+            override fun toString(supportedGame: SupportedGame?): String = supportedGame?.displayName?: ""
+            override fun fromString(string: String): SupportedGame {
                 TODO("Not yet implemented")
             }
         }
         choiceBoxGame.onAction = EventHandler {
             choiceBoxGame.value?.let {
-                game = gameFactory.create(choiceBoxGame.value.implementation)
+                game = serDeser.load<Game>(gameSettingsFile(choiceBoxGame.value.name))
+                println(game!!.gameModDir)
+//                game = gameFactory.create(choiceBoxGame.value.implementation)
                 gameContentManager = GameContentManager(game!!)
                 game!!.gameContentManager = gameContentManager
-                game!!.load()
+//                game!!.load()
                 game!!.initialize()
                 choiceBoxProfile.items.clear()
                 choiceBoxProfile.items.addAll(game!!.availableProfiles())
@@ -220,7 +222,7 @@ class MainController(private val stage: Stage) : Initializable {
             }
         }
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
-        choiceBoxGame.items.addAll(applicationSettings.games)
+        choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.internalNameOf(it) })
 
         choiceBoxProfile.disableProperty().bind(Bindings.isEmpty(choiceBoxProfile.itemsProperty().value))
         choiceBoxProfile.converter = object : StringConverter<Profile>() {
@@ -449,7 +451,7 @@ class MainController(private val stage: Stage) : Initializable {
     lateinit var checkBoxUseHardLinks: CheckBox
 
     @FXML
-    lateinit var choiceBoxGame: ChoiceBox<Implementation>
+    lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
 
     @FXML
     lateinit var buttonDeployAllMods: Button
@@ -536,7 +538,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyGameChanges() {
-        game!!.save()
+//        game!!.save()
     }
 
     @FXML
@@ -569,47 +571,24 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddGame() {
         val result = NewGameDialog().showAndWait(stage)
         if (result.action == OK) {
-            when (result.data["name"]) {
-                "MORROWIND" -> {
-                    game = Morrowind() as Game
+            val supportedGame = result.data["supportedGame"] as SupportedGame
+            game = supportedGame.newInstance()
+            game.setDefaults()
+            serDeser.save(gameSettingsFile(game.internalName), game)
+            game.initialize()
 
-                    game!!.settings.mocoDataDir = Path.of(System.getenv("LOCALAPPDATA"), "moco", "morrowind")
-                    game!!.settings.gameDir = Path.of(System.getenv("USERPROFILE"), "Morrowind")
-                    game!!.settings.launcherExecutable = game!!.settings.gameDir.resolve("Morrowind Launcher.exe")
-                    game!!.settings.gameExecutable = game!!.settings.gameDir.resolve("Morrowind.exe")
-                    game!!.settings.gameModDir = game!!.settings.gameDir.resolve("Data Files")
-                    game!!.settings.savesDir = game!!.settings.gameDir.resolve("Saves")
-                }
-            }
-
-            game!!.save()
-            game!!.initialize()
-
-            val implementation = Implementation(game!!.name, game!!::class)
-            applicationSettings.games.add(implementation)
-            saveMocoSettings()
-
-            choiceBoxGame.items.add(implementation)
+            applicationSettings.games.add(supportedGame.internalName)
+            serDeser.save(applicationSettingsFile, applicationSettings)
 
             val profile = Profile("Default")
-//            profile.save()
-//            profile.initialize()
+            serDeser.save(profileSettingsFile(profile.name), profile)
+//        profile.initialize()
+
+            choiceBoxGame.items.add(supportedGame)
             choiceBoxProfile.items.clear()
             choiceBoxProfile.items.add(profile)
-
-            choiceBoxGame.selectionModel.select(implementation)
+            choiceBoxGame.selectionModel.select(supportedGame)
         }
-
-//        val game = Game("starfield")
-//        game.settings.gameDir = Path.of(System.getenv("USERPROFILE"), "Starfield")
-//        game.settings.gameExecutable = game.settings.gameDir.resolve("Starfield.exe")
-//        game.settings.gameModDir = game.settings.gameDir.resolve("Data")
-//        game.settings.savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Starfield", "Saves")
-//        game.settings.mocoDataDir = game.settings.mocoDataDir.resolve(game.name)
-//        game.save()
-//        game.initialize()
-
-//        val game = Oblivion()
     }
 
     @FXML
@@ -622,30 +601,25 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
             choiceBoxProfile.items.clear()
-            game!!.delete()
-            applicationSettings.games.remove(choiceBoxGame.value)
-            saveApplicationSettings()
             choiceBoxGame.items.remove(choiceBoxGame.value)
             choiceBoxGame.value = null
-        }
-    }
 
-    @OptIn(ExperimentalSerializationApi::class)
-    private fun saveApplicationSettings() {
-        val fos = FileOutputStream(applicationSettingsFile)
-        AutoCloseable { fos.close() }.use { json.encodeToStream(applicationSettings, fos) }
+            game.delete()
+            gameSettingsFile(game.internalName).delete()
+            applicationSettings.games.remove(choiceBoxGame.value.internalName)
+            serDeser.save(applicationSettingsFile, applicationSettings)
+        }
     }
 
     @FXML
     fun onButtonGameSettingsPressed() {
         val result = GameSettingsDialog().showAndWait(stage, game!!)
         if (result.action == OK) {
-            val gameSettings = game!!.settings
-            gameSettings.gameDir = Path.of(result.data["gameDir"] as String)
-            gameSettings.gameModDir = Path.of(result.data["gameModDir"] as String)
-            gameSettings.useHardLinks = result.data["useHardLinks"] as Boolean
-            gameSettings.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
-            game!!.save()
+            game!!.gameDir = Path.of(result.data["gameDir"] as String)
+            game!!.gameModDir = Path.of(result.data["gameModDir"] as String)
+            game!!.useHardLinks = result.data["useHardLinks"] as Boolean
+            game!!.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
+            serDeser.save(gameSettingsFile(game!!.internalName), game)
         }
     }
 
@@ -682,14 +656,15 @@ class MainController(private val stage: Stage) : Initializable {
         if (result.action == OK) {
             profile.name = result.data["name"] as String
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
-            Profile.save(profileSettingsFile(profile.name), profile)
+            serDeser.save(profileSettingsFile(profile.name), profile)
 
             choiceBoxProfile.items.add(profile)
             choiceBoxProfile.selectionModel.select(profile)
         }
     }
 
-    private fun profileSettingsFile(profileName: String) = game!!.mocoProfilesDir().resolve("$profileName.json").toFile()
+    private fun gameSettingsFile(gameName: String) = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
+    private fun profileSettingsFile(profileName: String) = game.mocoProfilesDir().resolve("$profileName.json").toFile()
 
     @FXML
     fun onDeleteProfile() {
@@ -701,28 +676,27 @@ class MainController(private val stage: Stage) : Initializable {
         if (alert.showAndWait().get() == ButtonType.YES) {
             val profile = choiceBoxProfile.value
             choiceBoxProfile.items.remove(profile)
-            deleteProfile(profile)
-        }
-    }
-
-    private fun deleteProfile(profile: Profile) {
-        game!!.mocoProfilesDir().resolve("${profile.name}.json").deleteExisting()
-        val mocoProfileSavesDir = game!!.mocoSavesDir().resolve(profile.name)
-        if (mocoProfileSavesDir.isDirectory()) {
-            mocoProfileSavesDir.recursiveDelete { _, _ -> }
+            profileSettingsFile(profile.name).delete()
+            val mocoProfileSavesDir = game.mocoSavesDir().resolve(profile.name)
+            if (mocoProfileSavesDir.isDirectory()) {
+                mocoProfileSavesDir.recursiveDelete { _, _ -> }
+            }
         }
     }
 
     @FXML
     fun onButtonProfileSettingsPressed() {
-        val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
         val selectedProfile = choiceBoxProfile.value
         val result = ProfileSettingsDialog().showAndWait(stage, selectedProfile)
         if (result.action == OK) {
-//            selectedProfile.oldName = selectedProfile.name
-//            selectedProfile.name = result.data["name"] as String
-//            selectedProfile.settings.useProfileSaves = result.data["profileSaves"] as Boolean
-//            selectedProfile.save()
+            val oldProfileName = selectedProfile.name
+            profileSettingsFile(oldProfileName).delete()
+            val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
+
+            val newProfileName = result.data["name"] as String
+            selectedProfile.name = newProfileName
+            selectedProfile.useProfileSaves = result.data["profileSaves"] as Boolean
+            serDeser.save(profileSettingsFile(newProfileName), selectedProfile)
 
             choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
             choiceBoxProfile.selectionModel.select(selectedProfileIndex)
