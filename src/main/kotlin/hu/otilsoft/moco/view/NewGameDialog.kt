@@ -5,6 +5,7 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
+import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -43,12 +44,9 @@ class NewGameDialog {
 class NewGameController(val stage: Stage) : Initializable {
     var dialogResult: DialogResult = DialogResult(CANCEL)
 
-    @FXML
-    lateinit var listGames: ListView<Pair<String, String>>
-    @FXML
-    lateinit var buttonOk: Button
-    @FXML
-    lateinit var buttonCancel: Button
+    @FXML private lateinit var listGames: ListView<Pair<String, String>>
+    @FXML private lateinit var buttonOk: Button
+    @FXML private lateinit var buttonCancel: Button
 
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         stage.title = resources.getString("WINDOW.TITLE")
@@ -77,11 +75,11 @@ class NewGameController(val stage: Stage) : Initializable {
                 }
             }
         }
-
         listGames.items.addAll(listOf("The Elder Scrolls III: Morrowind" to "MORROWIND"))
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
+        buttonOk.disableProperty().bind(Bindings.isNull(listGames.selectionModel.selectedItemProperty()))
 
         buttonCancel.text = resources.getString("BUTTON.CANCEL")
         buttonCancel.graphic = imageView(resources, "BUTTON.CANCEL.ICON")
@@ -91,7 +89,7 @@ class NewGameController(val stage: Stage) : Initializable {
     fun onOkPressed() {
         dialogResult = DialogResult(
             OK,
-            mapOf("name" to listGames.selectionModel.selectedItem)
+            mapOf("name" to listGames.selectionModel.selectedItem.second)
         )
         stage.close()
     }
