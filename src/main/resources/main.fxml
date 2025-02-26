@@ -69,7 +69,7 @@
             <Button fx:id="buttonProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonProfileSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
          </items>
       </ToolBar>
-      <ToolBar prefHeight="52.0" prefWidth="879.0">
+      <ToolBar fx:id="toolBarModding" prefHeight="52.0" prefWidth="879.0">
          <items>
             <GridPane hgap="5.0" layoutX="10.0" layoutY="10.0">
                <columnConstraints>
@@ -106,7 +106,7 @@
             </GridPane>
          </items>
       </ToolBar>
-      <TabPane maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
+      <TabPane fx:id="tabPane" maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
         <tabs>
           <Tab closable="false" text="%LABEL.MODS">
                <content>

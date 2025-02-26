@@ -31,6 +31,7 @@ import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.FileInputStream
@@ -65,6 +66,26 @@ class MainController(private val stage: Stage) : Initializable {
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
     private lateinit var game: Game
+
+    @FXML private lateinit var buttonAddPackedMod: Button
+    @FXML private lateinit var buttonAddUnpackedMod: Button
+    @FXML private lateinit var buttonApplyLoadOrderChanges: Button
+    @FXML private lateinit var tableLoadOrder: TableView<Plugin>
+    @FXML private lateinit var tableMods: TableView<FXMod>
+    @FXML private lateinit var choiceBoxProfile: ChoiceBox<Profile>
+    @FXML private lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
+    @FXML private lateinit var buttonDeployAllMods: Button
+    @FXML private lateinit var buttonUndeployAllMods: Button
+    @FXML private lateinit var buttonGameStart: Button
+    @FXML private lateinit var buttonGameAdd: Button
+    @FXML private lateinit var buttonGameDelete: Button
+    @FXML private lateinit var buttonGameSettings: Button
+    @FXML private lateinit var buttonProfileAdd: Button
+    @FXML private lateinit var buttonProfileDelete: Button
+    @FXML private lateinit var buttonProfileSettings: Button
+    @FXML private lateinit var buttonMocoSettings: Button
+    @FXML private lateinit var toolBarModding: ToolBar
+    @FXML private lateinit var tabPane: TabPane
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -345,8 +366,9 @@ class MainController(private val stage: Stage) : Initializable {
         buttonApplyLoadOrderChanges.graphic = imageView(resources,"BUTTON.APPLY_LOAD_ORDER_CHANGES.ICON")
         buttonDeployAllMods.graphic = imageView(resources,"BUTTON.DEPLOY_ALL.ICON")
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
-
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
+        toolBarModding.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
+        tabPane.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
 
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
@@ -430,51 +452,6 @@ class MainController(private val stage: Stage) : Initializable {
 //        choiceBoxProfile.value.settings.mods.remove(choiceBoxProfile.value.findProfileModByName(mod.name))
 //        choiceBoxProfile.value.save()
     }
-
-    @FXML
-    lateinit var buttonAddPackedMod: Button
-
-    @FXML
-    lateinit var buttonAddUnpackedMod: Button
-
-    @FXML
-    lateinit var buttonApplyLoadOrderChanges: Button
-
-    @FXML
-    lateinit var tableLoadOrder: TableView<Plugin>
-
-    @FXML
-    lateinit var tableMods: TableView<FXMod>
-    @FXML
-    lateinit var choiceBoxProfile: ChoiceBox<Profile>
-    @FXML
-    lateinit var checkBoxUseHardLinks: CheckBox
-
-    @FXML
-    lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
-
-    @FXML
-    lateinit var buttonDeployAllMods: Button
-
-    @FXML
-    lateinit var buttonUndeployAllMods: Button
-
-    @FXML
-    lateinit var buttonGameStart: Button
-    @FXML
-    lateinit var buttonGameAdd: Button
-    @FXML
-    lateinit var buttonGameDelete: Button
-    @FXML
-    lateinit var buttonGameSettings: Button
-    @FXML
-    lateinit var buttonProfileAdd: Button
-    @FXML
-    lateinit var buttonProfileDelete: Button
-    @FXML
-    lateinit var buttonProfileSettings: Button
-    @FXML
-    lateinit var buttonMocoSettings: Button
 
     @FXML
     fun onAddPackedModButtonPressed() {
@@ -707,4 +684,10 @@ class MainController(private val stage: Stage) : Initializable {
     fun onMocoSettingsPressed() {
         val dialogResult: DialogResult = MocoSettingsDialog().showAndWait(stage)
     }
+
+    @Serializable
+    private data class ApplicationSettings(
+        var autoStartWithLastGameProfile: Boolean = false,
+        var games: MutableSet<String> = mutableSetOf()
+    )
 }
