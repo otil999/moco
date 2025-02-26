@@ -156,7 +156,6 @@ open class OblivionPluginManager : AbstractPluginManager() {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
     protected open val unmanagedPluginNames = listOf(
-        "Oblivion.esm",
         "DLCHorseArmor.esp",
         "DLCMehrunesRazor.esp",
         "Knights.esp",
@@ -180,6 +179,9 @@ open class OblivionPluginManager : AbstractPluginManager() {
                     continue
                 }
                 plugins.add(Plugin(line, true, !unmanagedPluginNames.contains(line)))
+            }
+            if (plugins.isEmpty()) {
+                plugins.addAll(unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) })
             }
             return plugins
         }
