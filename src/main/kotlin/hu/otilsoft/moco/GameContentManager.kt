@@ -6,7 +6,6 @@ import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.isRegularFile
 
@@ -14,14 +13,7 @@ import kotlin.io.path.isRegularFile
 class GameContentManager(private val game: Game) {
     // -- MOD CUCC
 
-    fun deployMod(fxMod: FXMod, profile: Profile, listener: (Action, String) -> Unit) {
-        deployModContent(fxMod, listener)
-        fxMod.deployTimeProperty.value = LocalDateTime.now()
-        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
-    }
-
-    private fun deployModContent(fxMod: FXMod, listener: (Action, String) -> Unit) {
-        val mod = fxMod.mod
+    fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
         val modSourcePath = game.mocoModsDir().resolve(mod.name)
         mod.files.forEach {
             listener(Action.DEPLOY, it.toString())
@@ -41,15 +33,16 @@ class GameContentManager(private val game: Game) {
         }
     }
 
-    fun undeployMod(fxMod: FXMod, profile: Profile, listener: (Action, String) -> Unit) {
+    fun undeployMod(mod: Mod, listener: (Action, String) -> Unit) {
         val subDirsToDelete = mutableSetOf<Path>()
-        fxMod.mod.files.forEach { path ->
+        mod.files.forEach { path ->
+            println(path)
             val sourcePath = game.gameModDir.resolve(path)
             listener(Action.UNDEPLOY, path.toString())
-            if (path.isRegularFile()) {
+            if (sourcePath.isRegularFile()) {
                 try {
-                    path.deleteIfExists()
-                    var parent = path.parent
+                    sourcePath.deleteIfExists()
+                    var parent = sourcePath.parent
                     while (parent != game.gameModDir) {
                         subDirsToDelete.add(parent)
                         parent = parent.parent
@@ -61,25 +54,16 @@ class GameContentManager(private val game: Game) {
         }
         subDirsToDelete.sortedDescending().forEach {
             try {
-                println(it)
                 it.deleteIfExists()
             } catch (ex: IOException) {
                 ex.printStackTrace()
             }
         }
-
-        fxMod.deployTimeProperty.value = LocalDateTime.MIN
-        profile.setModDeployTime(fxMod.mod, fxMod.deployTimeProperty.value)
-        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
     }
 
-    fun deleteMod(game: Game, profile: Profile, mod: Mod, listener: (Action, String) -> Unit) {
-        game.pluginManager.write(profile.plugins)
+    fun deleteMod(mod: Mod, listener: (Action, String) -> Unit) {
+        undeployMod(mod, listener)
         game.mocoModsDir().resolve(mod.name).recursiveDelete(listener)
-        modSettingsFile(game, modSettingsFileName(mod)).delete()
-        profile.removeModPlugins(mod)
-        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
-//        reorderMods(profile)
     }
 
     fun reorderMods(profile: Profile, mods: List<Mod>) {
@@ -128,7 +112,7 @@ class GameContentManager(private val game: Game) {
     // -- PLUGIN CUCC
 
     fun removeModPlugins(profile: Profile, mod: Mod) {
-        profile.removeModPlugins(mod)
+        profile.removePlugins(mod)
         game.pluginManager.write(profile.plugins)
     }
 }

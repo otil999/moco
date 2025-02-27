@@ -1,18 +1,72 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.defaultPath
 import java.nio.file.Path
 
 
-class Conflict(private val mod: Mod) {
-    val winners = mutableMapOf<Path, MutableSet<Mod>>()
-    val losers = mutableMapOf<Path, MutableSet<Mod>>()
-    val noConflicts = mutableSetOf<Path>()
+interface Conflict {
+    fun findConflicts(mods: List<Mod>)
+    fun listWinners(): Map<Path, MutableSet<Mod>>
+    fun listLosers(): Map<Path, MutableSet<Mod>>
+    fun listNoConflicts(): Set<Path>
 
-    fun getWinners() = winners.values.flatten().toSet()
+    fun listLoserMods() = listLosers().values.flatten().toSet()
+    fun listWinnerMods() = listWinners().values.flatten().toSet()
+    fun numOfWinnerMods() = listWinnerMods().size
+    fun numOfLoserMods() = listLoserMods().size
+}
 
-    fun getLosers() = losers.values.flatten().toSet()
 
-    fun findConflicts(mods: List<Mod>) {
+class BriefConflict(private val mod: Mod) : Conflict {
+    private val winners = mutableMapOf<Path, MutableSet<Mod>>()
+    private val losers = mutableMapOf<Path, MutableSet<Mod>>()
+    private val noConflicts = emptySet<Path>()
+
+    override fun findConflicts(mods: List<Mod>) {
+        populateWinnersLosers(mods)
+    }
+
+    private fun populateWinnersLosers(mods: List<Mod>) {
+        val myIndex = mods.indexOf(mod)
+        winners[defaultPath] = mutableSetOf()
+        losers[defaultPath] = mutableSetOf()
+        for (index in mods.indices) {
+            if (mods[index] == mod) {
+                continue
+            }
+            val otherMod = mods[index]
+            for (path in otherMod.files) {
+                if (mod.files.contains(path)) {
+                    if (myIndex > index) {
+                        if (losers[defaultPath]!!.isEmpty()) {
+                            losers[defaultPath]!!.add(otherMod)
+                        }
+                    } else {
+                        if (winners[defaultPath]!!.isEmpty()) {
+                            winners[defaultPath]!!.add(otherMod)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun listLosers() = losers
+    override fun listWinners() = winners
+    override fun listNoConflicts() = noConflicts
+}
+
+
+class DetailedConflict(private val mod: Mod) : Conflict {
+    private val winners = mutableMapOf<Path, MutableSet<Mod>>()
+    private val losers = mutableMapOf<Path, MutableSet<Mod>>()
+    private val noConflicts = mutableSetOf<Path>()
+
+    override fun listWinners() = winners
+    override fun listLosers() = losers
+    override fun listNoConflicts() = noConflicts
+
+    override fun findConflicts(mods: List<Mod>) {
         populateWinnersLosers(mods)
         populateNoConflicts()
     }

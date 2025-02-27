@@ -44,4 +44,6 @@ class Profile(var name: String = "New Profile") {
     fun removePlugins(mod: Mod) = plugins.removeAll(listPlugins(mod))
 
     fun getProfileModByModName(modName: String) = mods.first { it.modName == modName }
+
+    fun indexOf(mod: Mod) = listModNames().indexOf(mod.name)
 }

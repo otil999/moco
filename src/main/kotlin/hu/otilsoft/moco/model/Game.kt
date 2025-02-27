@@ -1,11 +1,14 @@
 package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
+import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.serializer
+import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.io.path.*
 
 
@@ -38,18 +41,32 @@ interface Game {
 
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
-    var gameContentManager: GameContentManager?
 
     fun findModByName(name: String): Mod? = mods.find { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoProfilesDir(): Path = mocoDataDir.resolve("profiles")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
+    fun modSettingsFile(modName: String) = mocoModsDir().resolve("$modName.json").toFile()
+    fun profileSettingsFile(profileName: String) = mocoProfilesDir().resolve("$profileName.json").toFile()
 
     fun setDefaults()
     fun initialize()
-    fun availableProfiles(): List<Profile>
+    fun availableProfileNames(): Set<String>
     fun launch()
     fun delete()
+
+    fun listModsInProfile(profile: Profile): List<Mod> {
+        val gameModNames = mods.map { it.name }
+        return profile
+            .listModNames()
+            .filter { gameModNames.contains(it) }
+            .mapNotNull { findModByName(it) }
+    }
+
+    fun profileModsSublistFromMod(profile: Profile, mod: Mod): List<Mod> {
+        val profileMods = listModsInProfile(profile)
+        return profileMods.subList(profile.indexOf(mod) + 1, profileMods.size)
+    }
 }
 
 
@@ -86,9 +103,6 @@ abstract class AbstractGame(
     @Transient
     override var mods = mutableSetOf<Mod>()
 
-    @Transient
-    override var gameContentManager: GameContentManager? = null
-
     @OptIn(ExperimentalPathApi::class)
     override fun delete() {
         mocoDataDir.deleteRecursively()
@@ -108,7 +122,7 @@ abstract class AbstractGame(
     protected abstract fun createPluginManager(): PluginManager
 
     private fun loadMods() {
-        mods.addAll(loadModMetadataFiles().map { Mod.load(gameContentManager!!.modSettingsFile(this, it.name)) })
+        mods.addAll(loadModMetadataFiles().map { serDeser.load(modSettingsFile(it.nameWithoutExtension)) })
     }
 
     private fun loadModMetadataFiles(): List<Path> =
@@ -119,13 +133,13 @@ abstract class AbstractGame(
             .map { it.toPath() }
             .toList()
 
-    override fun availableProfiles(): List<Profile> =
+    override fun availableProfileNames(): Set<String> =
         mocoProfilesDir()
             .toFile()
             .walk()
             .filter { it.isFile && it.extension == "json" }
-            .map { Profile(it.nameWithoutExtension) }
-            .toList()
+            .map { it.nameWithoutExtension }
+            .toSet()
 
     override fun launch() {
         val processBuilder = ProcessBuilder(launchCommand)

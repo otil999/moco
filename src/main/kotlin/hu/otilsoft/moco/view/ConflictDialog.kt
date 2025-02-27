@@ -49,11 +49,11 @@ class ConflictController(private val dialog: Stage, private val modConflict: hu.
         dialog.initModality(Modality.WINDOW_MODAL)
         buttonClose.graphic = imageView(resources,"ICON.TRUE")
 
-        modConflict.winners
+        modConflict.listWinners()
             .forEach { listViewLosers.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        modConflict.losers
+        modConflict.listLosers()
             .forEach { listViewWinners.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        modConflict.noConflicts
+        modConflict.listNoConflicts()
             .forEach { listViewNoConflicts.items.add(it.toString()) }
 
         titledPaneWinners.isExpanded = listViewWinners.items.isNotEmpty()

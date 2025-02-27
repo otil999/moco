@@ -6,7 +6,7 @@ import javafx.beans.property.SimpleStringProperty
 import java.time.LocalDateTime
 
 
-class FXMod(val mod: Mod, val profile: Profile) {
+class FXMod(val mod: Mod, profileMod: ProfileMod, conflict: Conflict) {
     val deployedProperty = SimpleBooleanProperty()
     val modConflictsProperty = SimpleObjectProperty(false to false)
     val modNameProperty = SimpleStringProperty(mod.name)
@@ -15,12 +15,19 @@ class FXMod(val mod: Mod, val profile: Profile) {
     val deployTimeProperty = SimpleObjectProperty(LocalDateTime.MIN).apply {
         addListener { _, _, new ->
             deployedProperty.value = new != LocalDateTime.MIN
-            profile.setModDeployTime(mod, new)
+            profileMod.deployTime = new
         }
     }
 
-    fun initialize() {
-//        modConflictsProperty.value = profile.conflicts[mod]!!.losers.isNotEmpty() to profile.conflicts[mod]!!.winners.isNotEmpty()
-//        deployTimeProperty.value = profile.getModDeployTime(mod)
+    init {
+        updateConflict(conflict)
+        deployTimeProperty.value = profileMod.deployTime
+    }
+
+    fun updateConflict(conflict: Conflict) {
+        println(mod.name)
+        conflict.listLoserMods().forEach { println("L:${it.name}") }
+        conflict.listWinnerMods().forEach { println("W:${it.name}") }
+        modConflictsProperty.value = (conflict.numOfLoserMods() > 0) to (conflict.numOfWinnerMods() > 0)
     }
 }

@@ -1,17 +1,20 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
+import kotlinx.serialization.Serializable
 import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
 
 
+@Serializable
 data class Plugin(val name: String, var enabled: Boolean = false, var managed: Boolean = true)
 
 
@@ -19,6 +22,7 @@ interface PluginManager {
     fun backup()
     fun write(plugins: List<Plugin>)
     fun read(): List<Plugin>
+    fun defaults(): List<Plugin>
 }
 
 
@@ -26,7 +30,11 @@ abstract class AbstractPluginManager : PluginManager {
     protected abstract val pluginsFile: Path
 
     override fun backup() {
-        Files.copy(pluginsFile, pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-${System.currentTimeMillis()}.${pluginsFile.extension}"))
+        Files.copy(
+            pluginsFile,
+            pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-MocoBackup.${pluginsFile.extension}"),
+            StandardCopyOption.REPLACE_EXISTING
+        )
     }
 }
 
@@ -78,6 +86,8 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
 class MorrowindPluginsManager(gameDir: Path) : AbstractPluginManager() {
     override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
     private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
+
+    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
 
     override fun read(): List<Plugin> {
         val pluginsFileReader = FileReader(pluginsFile.toString())
@@ -168,6 +178,8 @@ open class OblivionPluginManager : AbstractPluginManager() {
         "DLCOrrery.esp"
     )
 
+    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
+
     override fun read(): List<Plugin> {
         val pluginsFileReader = FileReader(pluginsFile.toString())
         AutoCloseable {
@@ -179,9 +191,6 @@ open class OblivionPluginManager : AbstractPluginManager() {
                     continue
                 }
                 plugins.add(Plugin(line, true, !unmanagedPluginNames.contains(line)))
-            }
-            if (plugins.isEmpty()) {
-                plugins.addAll(unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) })
             }
             return plugins
         }

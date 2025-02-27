@@ -7,6 +7,7 @@ import hu.otilsoft.moco.model.FXMod
 import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.model.Profile
+import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
 import javafx.concurrent.Task
@@ -20,13 +21,21 @@ import javafx.scene.image.Image
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.net.URL
+import java.time.LocalDateTime
 import java.util.*
 
 
 class UpdateGameContentDialog {
     private val dialogName = "update_game_content"
 
-    fun showAndWait(stage: Stage, game: Game, profile: Profile, fxMod: FXMod, action: UpdateGameContentController.Action, gameContentManager: GameContentManager): DialogResult {
+    fun showAndWait(
+        stage: Stage,
+        game: Game,
+        profile: Profile,
+        fxMod: FXMod,
+        action: UpdateGameContentController.Action,
+        gameContentManager: GameContentManager
+    ): DialogResult {
         val resources = ResourceBundle.getBundle(dialogName)
         val dialog = Stage()
         val controller = UpdateGameContentController(dialog, game, profile, fxMod, action, gameContentManager)
@@ -74,34 +83,23 @@ class UpdateGameContentController(
         private var counter = 0
 
         override fun call(): Any {
+            val mod = fxMod.mod
             when (action) {
-                DEPLOY -> gameContentManager.deployMod(fxMod, profile, this::progress)
-                UNDEPLOY -> {
-                    gameContentManager.undeployMod(fxMod, profile, this::progress)
-                    val mod = fxMod.mod
-                    val profile = fxMod.profile
-//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
-                }
-                UNINSTALL -> {
-                    gameContentManager.undeployMod(fxMod, profile, this::progress)
-                    val mod = fxMod.mod
-                    val profile = fxMod.profile
-//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
-                    gameContentManager.deleteMod(game, profile, fxMod.mod, this::progress)
-                }
+                DEPLOY -> gameContentManager.deployMod(mod, this::progress)
+                UNDEPLOY -> gameContentManager.undeployMod(mod, this::progress)
+                UNINSTALL -> gameContentManager.deleteMod(mod, this::progress)
             }
             return Any()
         }
 
         private fun deployConflictingMod(mod: Mod) {
-            counter = 0
-            Platform.runLater { labelMod.text = "${resources.getString("LABEL.MOD")}: ${mod.name}" }
-            gameContentManager.deployMod(fxMod, profile, this::progress)
+//            counter = 0
+//            Platform.runLater { labelMod.text = "${resources.getString("LABEL.MOD")}: ${mod.name}" }
+//            gameContentManager.deployMod(fxMod.mod, profile, this::progress)
         }
 
         private fun progress(action: Action, file: String) {
+            println(file)
             val actionKey = "LABEL.ACTION_$action"
             val progress = counter++.toDouble() / fxMod.mod.files.size
             Platform.runLater {
@@ -109,6 +107,11 @@ class UpdateGameContentController(
                 labelAction.text = "${resources.getString("LABEL.ACTION")}: ${resources.getString(actionKey)}"
                 labelFile.text = "${resources.getString("LABEL.FILE")}: $file"
             }
+        }
+
+        override fun failed() {
+            println("MI AZ ISTEN FASZA")
+            this.exception.printStackTrace()
         }
 
         override fun succeeded() {

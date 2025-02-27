@@ -32,6 +32,7 @@ import javafx.util.Callback
 import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
 import java.io.FileInputStream
@@ -43,6 +44,7 @@ import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.isDirectory
+import kotlin.io.path.name
 
 
 class MainWindow(stage: Stage) {
@@ -60,19 +62,23 @@ class MainWindow(stage: Stage) {
 
 class MainController(private val stage: Stage) : Initializable {
     private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco.json").toFile()
+    private val fileChooser = FileChooser()
+    private val directoryChooser = DirectoryChooser()
+    private val conflictManager = ConflictManager()
+//    private var conflicts: MutableMap<Mod, Conflict> = mutableMapOf()
+
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
     private lateinit var gameContentManager: GameContentManager
-    private val fileChooser = FileChooser()
-    private val directoryChooser = DirectoryChooser()
     private lateinit var game: Game
+    private lateinit var profile: Profile
 
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
     @FXML private lateinit var buttonApplyLoadOrderChanges: Button
     @FXML private lateinit var tableLoadOrder: TableView<Plugin>
     @FXML private lateinit var tableMods: TableView<FXMod>
-    @FXML private lateinit var choiceBoxProfile: ChoiceBox<Profile>
+    @FXML private lateinit var choiceBoxProfile: ChoiceBox<String>
     @FXML private lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
     @FXML private lateinit var buttonDeployAllMods: Button
     @FXML private lateinit var buttonUndeployAllMods: Button
@@ -86,6 +92,8 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonMocoSettings: Button
     @FXML private lateinit var toolBarModding: ToolBar
     @FXML private lateinit var tabPane: TabPane
+
+    fun gameSettingsFile(gameName: String) = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -112,16 +120,33 @@ class MainController(private val stage: Stage) : Initializable {
         val incomingIndex = event.dragboard.string.toInt()
         val tableView = row.tableView
         val tableItems = tableView.items
-        val incomingRow = tableItems[incomingIndex] as T
+        val incomingRow = tableItems[incomingIndex]
         tableItems.remove(incomingRow)
         tableItems.add(row.index, incomingRow)
         tableView.selectionModel.select(incomingRow)
+
         event.isDropCompleted = true
     }
 
-    private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>, profile: Profile) = EventHandler<DragEvent> {
+    private fun createModRowDragDroppedEventHandler(row: TableRow<FXMod>) = EventHandler<DragEvent> {
         rowDragged(it, row)
-//    profile.reorderMods(row.tableView.items.map { fxMod -> fxMod.mod })
+
+        val incomingIndex = it.dragboard.string.toInt()
+        val profileMod = profile.mods[incomingIndex]
+        profile.mods.removeAt(incomingIndex)
+        profile.mods.add(row.index, profileMod)
+        serDeser.save(game.profileSettingsFile(profile.name), profile)
+
+        val movedMod = game.findModByName(profileMod.modName)!!
+        val conflict = conflictManager.createBriefConflicts(movedMod, game.listModsInProfile(profile))
+        row.tableView.items[row.index].updateConflict(conflict)
+
+        var i = row.index + 1
+        for (affectedMod in game.profileModsSublistFromMod(profile, movedMod)) {
+            val newConflict = conflictManager.createBriefConflicts(affectedMod, game.listModsInProfile(profile))
+            row.tableView.items[i].updateConflict(newConflict)
+            i++
+        }
     }
 
     open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -186,23 +211,11 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun initializeMocoSettings() {
         if (applicationSettingsFile.isFile) {
-            loadMocoSettings()
+            applicationSettings = serDeser.load<ApplicationSettings>(applicationSettingsFile)
         } else {
             applicationSettings = ApplicationSettings()
-            saveMocoSettings()
+            serDeser.save(applicationSettingsFile, applicationSettings)
         }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    private fun loadMocoSettings() {
-        val fis = FileInputStream(applicationSettingsFile)
-        AutoCloseable { fis.close() }.use { applicationSettings = json.decodeFromStream(fis) }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    private fun saveMocoSettings() {
-        val fos = FileOutputStream(applicationSettingsFile)
-        AutoCloseable { fos.close() }.use { json.encodeToStream(applicationSettings, fos) }
     }
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
@@ -229,40 +242,16 @@ class MainController(private val stage: Stage) : Initializable {
             }
         }
         choiceBoxGame.onAction = EventHandler {
-            choiceBoxGame.value?.let {
-                game = serDeser.load<Game>(gameSettingsFile(choiceBoxGame.value.name))
-                println(game!!.gameModDir)
-//                game = gameFactory.create(choiceBoxGame.value.implementation)
-                gameContentManager = GameContentManager(game!!)
-                game!!.gameContentManager = gameContentManager
-//                game!!.load()
-                game!!.initialize()
-                choiceBoxProfile.items.clear()
-                choiceBoxProfile.items.addAll(game!!.availableProfiles())
-                choiceBoxProfile.selectionModel.select(0)
-            }
+            val selectedGame = choiceBoxGame.value
+            selectedGame?.let { onGameSelected(selectedGame) }
         }
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
         choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.internalNameOf(it) })
 
         choiceBoxProfile.disableProperty().bind(Bindings.isEmpty(choiceBoxProfile.itemsProperty().value))
-        choiceBoxProfile.converter = object : StringConverter<Profile>() {
-            override fun toString(profile: Profile?): String = profile?.name ?: ""
-            override fun fromString(string: String): Profile {
-                TODO("Not yet implemented")
-            }
-        }
         choiceBoxProfile.onAction = EventHandler {
-            tableMods.items.addAll(FXCollections.observableArrayList())
-            choiceBoxProfile.value?.let {
-//                it.initialize()
-//                val fxMods = it.listModsInProfile().map { mod -> FXMod(mod, it) }
-//                fxMods.forEach { mod -> mod.initialize() }
-//                tableMods.items.clear()
-//                tableMods.items.addAll(fxMods)
-//                tableLoadOrder.items.clear()
-//                tableLoadOrder.items.addAll(FXCollections.observableArrayList(it.plugins))
-            }
+            val selectedProfileName = choiceBoxProfile.value
+            selectedProfileName?.let { onProfileSelected(selectedProfileName) }
         }
 
         buttonMocoSettings.graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
@@ -355,7 +344,7 @@ class MainController(private val stage: Stage) : Initializable {
             }.apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
-                onDragDropped = createModRowDragDroppedEventHandler(this, choiceBoxProfile.selectionModel.selectedItem)
+                onDragDropped = createModRowDragDroppedEventHandler(this)
             }
         }
         tableMods.isEditable = false
@@ -396,15 +385,14 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNDEPLOY")).apply {
                     onAction = EventHandler { _ -> undeployMod(tableRow.item) }
                 },
-                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
-                    onAction = EventHandler { _ -> run {
-//                        val modConflicts = choiceBoxProfile.value.conflicts[tableRow.item.mod]!!
-//                        ConflictDialog().showAndWait(stage, modConflicts)
-                    } }
-                    graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
-                },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNINSTALL")).apply {
                     onAction = EventHandler { _ -> uninstallMod(tableRow.item) }
+                },
+                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
+//                    onAction = EventHandler { _ -> run {
+//                        conflicts[tableRow.item.mod]?.let { ConflictDialog().showAndWait(stage, it) }
+//                    } }
+                    graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 }
             )
         }
@@ -413,65 +401,252 @@ class MainController(private val stage: Stage) : Initializable {
         )
     }
 
-    private fun deployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game!!, choiceBoxProfile.value, fxMod, UpdateGameContentController.Action.DEPLOY, gameContentManager)
+    // -- GAME MANAGEMENT
 
-//        choiceBoxProfile.value.addModPlugins(fxMod.mod)
-//        tableLoadOrder.items.clear()
-//        tableLoadOrder.items.addAll(choiceBoxProfile.value.plugins)
+    private fun onGameSelected(supportedGame: SupportedGame) {
+        game = serDeser.load<Game>(gameSettingsFile(supportedGame.name))
+        gameContentManager = GameContentManager(game)
+        game.initialize()
+        choiceBoxProfile.items.clear()
+        choiceBoxProfile.items.addAll(game.availableProfileNames())
+        choiceBoxProfile.selectionModel.select(0)
     }
 
-    private fun undeployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game!!, choiceBoxProfile.value, fxMod, UpdateGameContentController.Action.UNDEPLOY, gameContentManager)
+    @FXML
+    fun onAddGame() {
+        val result = NewGameDialog().showAndWait(stage)
+        if (result.action == OK) {
+            val supportedGame = result.data["supportedGame"] as SupportedGame
+            game = supportedGame.newInstance()
+            game.setDefaults()
+            serDeser.save(gameSettingsFile(game.internalName), game)
+            game.initialize()
 
-        val mod = fxMod.mod
-        val modPlugins = mod.listPlugins().map { Plugin(it.toString()) }
-        tableLoadOrder.items.removeAll(modPlugins)
-        val modMasters = mod.listMasters().map { Plugin(it.toString()) }
-        tableLoadOrder.items.removeAll(modMasters)
+            applicationSettings.games.add(supportedGame.internalName)
+            serDeser.save(applicationSettingsFile, applicationSettings)
 
-        choiceBoxProfile.value.removeModPlugins(fxMod.mod)
+            val profile = Profile("Default")
+            serDeser.save(game.profileSettingsFile(profile.name), profile)
+
+            choiceBoxGame.items.add(supportedGame)
+            choiceBoxProfile.items.clear()
+            choiceBoxProfile.items.add(profile.name)
+            choiceBoxGame.selectionModel.select(supportedGame)
+        }
+    }
+
+    @FXML
+    fun onDeleteGame() {
+        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("GAME_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
+        alert.initOwner(stage)
+        alert.headerText = "Are you sure?"
+        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
+        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
+        if (alert.showAndWait().get() == ButtonType.YES) {
+            choiceBoxProfile.items.clear()
+            choiceBoxGame.items.remove(choiceBoxGame.value)
+            choiceBoxGame.value = null
+
+            game.delete()
+            gameSettingsFile(game.internalName).delete()
+            applicationSettings.games.remove(choiceBoxGame.value.internalName)
+            serDeser.save(applicationSettingsFile, applicationSettings)
+        }
+    }
+
+    @FXML
+    fun onButtonGameSettingsPressed() {
+        val result = GameSettingsDialog().showAndWait(stage, game)
+        if (result.action == OK) {
+            game.gameDir = Path.of(result.data["gameDir"] as String)
+            game.gameModDir = Path.of(result.data["gameModDir"] as String)
+            game.useHardLinks = result.data["useHardLinks"] as Boolean
+            game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
+            serDeser.save(gameSettingsFile(game.internalName), game)
+        }
+    }
+
+    @FXML
+    fun onStartGame() {
+        stage.scene.root.isDisable = true
+        Thread(LaunchGameTask(stage.scene, profile, game)).start()
+    }
+
+    private class LaunchGameTask(private val scene: Scene, private val profile: Profile, private val game: Game) : Task<Any>() {
+        private val saveGameManager = SaveGameManager(game, profile)
+
+        override fun call(): Any {
+            try {
+                saveGameManager.installSaves()
+                game.launch()
+            } catch (ex: Exception) {
+                ex.printStackTrace()
+            }
+            return Any()
+        }
+
+        override fun succeeded() {
+            saveGameManager.backupSaves()
+            Platform.runLater {
+                scene.root.isDisable = false
+            }
+        }
+    }
+
+    // -- PROFILE MANAGEMENT
+
+    private fun onProfileSelected(profileName: String) {
+        profile = serDeser.load(game.profileSettingsFile(profileName))
+        val conflicts = conflictManager.createAllBriefConflicts(game.listModsInProfile(profile)).toMutableMap()
+        tableMods.items.clear()
+        for (profileMod in profile.mods) {
+            val mod = game.findModByName(profileMod.modName)
+            mod?.let {
+                tableMods.items.addAll(FXMod(mod, profileMod, conflicts[mod] ?: BriefConflict(mod)))
+            }
+        }
         tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(choiceBoxProfile.value.plugins)
+        tableLoadOrder.items.addAll(profile.plugins)
     }
 
-    private fun uninstallMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game!!, choiceBoxProfile.value, fxMod, UpdateGameContentController.Action.UNINSTALL, gameContentManager)
+    @FXML
+    fun onAddProfile() {
+        val profile = Profile()
+        val result = ProfileSettingsDialog().showAndWait(stage, profile)
+        if (result.action == OK) {
+            profile.name = result.data["name"] as String
+            profile.useProfileSaves = result.data["profileSaves"] as Boolean
+            profile.plugins.addAll(game.pluginManager.defaults())
+            serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        val mod = fxMod.mod
-        val modPlugins = mod.listPlugins().map { Plugin(it.toString()) }
-        tableLoadOrder.items.removeAll(modPlugins)
-        val modMasters = mod.listMasters().map { Plugin(it.toString()) }
-        tableLoadOrder.items.removeAll(modMasters)
-        tableLoadOrder.refresh()
-
-        tableMods.items.remove(fxMod)
-        tableMods.refresh()
-
-        game!!.mods.remove(mod)
-//        choiceBoxProfile.value.settings.mods.remove(choiceBoxProfile.value.findProfileModByName(mod.name))
-//        choiceBoxProfile.value.save()
+            choiceBoxProfile.items.add(profile.name)
+            choiceBoxProfile.selectionModel.select(profile.name)
+        }
     }
+
+    @FXML
+    fun onDeleteProfile() {
+        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("PROFILE_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
+        alert.headerText = "Are you sure?"
+        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
+        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
+        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
+        if (alert.showAndWait().get() == ButtonType.YES) {
+            choiceBoxProfile.items.remove(profile.name)
+            game.profileSettingsFile(profile.name).delete()
+            val mocoProfileSavesDir = game.mocoSavesDir().resolve(profile.name)
+            if (mocoProfileSavesDir.isDirectory()) {
+                mocoProfileSavesDir.recursiveDelete { _, _ -> }
+            }
+            if (choiceBoxProfile.items.isNotEmpty()) {
+                choiceBoxProfile.selectionModel.select(0)
+            }
+        }
+    }
+
+    @FXML
+    fun onButtonProfileSettingsPressed() {
+        val result = ProfileSettingsDialog().showAndWait(stage, profile)
+        if (result.action == OK) {
+            val oldProfileName = profile.name
+            game.profileSettingsFile(oldProfileName).delete()
+            val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
+
+            val newProfileName = result.data["name"] as String
+            profile.name = newProfileName
+            profile.useProfileSaves = result.data["profileSaves"] as Boolean
+            serDeser.save(game.profileSettingsFile(newProfileName), profile)
+
+            choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
+            choiceBoxProfile.selectionModel.select(selectedProfileIndex)
+        }
+    }
+
+    // -- MOD MANAGEMENT
 
     @FXML
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
-        if (selectedFile != null) {
-            val profile = choiceBoxProfile.value
-            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game!!)
+        selectedFile?.let {
+            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
             if (result.action == OK) {
-                val registeredMod: Mod = result.data["mod"] as Mod
-//                Mod.save(gameContentManager.modSettingsFile(game!!, registeredMod.name + ".json"), registeredMod)
-//                game!!.mods.add(registeredMod)
-//                profile.addMod(registeredMod)
-//                profile.addModPlugins(registeredMod)
-//                val fxMod = FXMod(registeredMod, profile)
-//                fxMod.initialize()
-//                tableMods.items.add(fxMod)
-//                tableLoadOrder.items.clear()
-//                tableLoadOrder.items.addAll(profile.plugins)
+                val registeredMod = result.data["mod"] as Mod
+                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
+                game.mods.add(registeredMod)
+
+                profile.addMod(registeredMod)
+                serDeser.save(game.profileSettingsFile(profile.name), profile)
+
+                val profileMods = game.listModsInProfile(profile)
+                val conflict = conflictManager.createBriefConflicts(registeredMod, profileMods)
+
+                tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name), conflict))
+                tableLoadOrder.items.addAll(profile.listPlugins(registeredMod))
             }
         }
+    }
+
+    private fun deployMod(fxMod: FXMod) {
+        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.DEPLOY, gameContentManager)
+        fxMod.deployTimeProperty.value = LocalDateTime.now()
+        val mod = fxMod.mod
+        profile.addPlugins(mod)
+        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        tableLoadOrder.items.addAll(profile.listPlugins(mod))
+    }
+
+    private fun undeployMod(fxMod: FXMod) {
+        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.UNDEPLOY, gameContentManager)
+        fxMod.deployTimeProperty.value = LocalDateTime.MIN
+        val mod = fxMod.mod
+        tableLoadOrder.items.removeAll(profile.listPlugins(mod))
+        profile.removePlugins(mod)
+        serDeser.save(game.profileSettingsFile(profile.name), profile)
+//                    val mod = fxMod.mod
+//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
+//        val mod = fxMod.mod
+//        val modPlugins = mod.listPlugins().map { Plugin(it.toString()) }
+//        tableLoadOrder.items.removeAll(modPlugins)
+//        val modMasters = mod.listMasters().map { Plugin(it.toString()) }
+//        tableLoadOrder.items.removeAll(modMasters)
+//        tableLoadOrder.items.clear()
+//        tableLoadOrder.items.addAll(profile.plugins)
+    }
+
+    private fun uninstallMod(fxMod: FXMod) {
+        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.UNINSTALL, gameContentManager)
+        val mod = fxMod.mod
+        profile.removeMod(mod)
+        serDeser.save(game.profileSettingsFile(profile.name), profile)
+
+        game.mods.remove(mod)
+        game.modSettingsFile(mod.name).delete()
+
+        tableMods.items.remove(fxMod)
+
+//        game.pluginManager.write(profile.plugins)
+//
+//        modSettingsFile(game, modSettingsFileName(mod)).delete()
+//        profile.removePlugins(mod)
+//        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
+//        reorderMods(profile)
+
+//                    val mod = fxMod.mod
+//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
+//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
+
+//        val mod = fxMod.mod
+//        val modPlugins = mod.listPluginNames().map { Plugin(it) }
+//        tableLoadOrder.items.removeAll(modPlugins)
+//        tableLoadOrder.refresh()
+//
+//        tableMods.items.remove(fxMod)
+//        tableMods.refresh()
+//
+//        profile.mods.remove(profile.findProfileModByName(mod.name))
+//        serDeser.save(game.profileSettingsFile(profile.name), profile)
     }
 
     @FXML
@@ -499,12 +674,14 @@ class MainController(private val stage: Stage) : Initializable {
 //        }
     }
 
+    // -- MANAGING PLUGINS
+
     @FXML
     fun onApplyLoadOrderChanges() {
-        val selectedProfile = choiceBoxProfile.value
-        selectedProfile.plugins.clear()
-        selectedProfile.plugins.addAll(tableLoadOrder.items)
-//        selectedProfile.writePlugins()
+        profile.plugins.clear()
+        profile.plugins.addAll(tableLoadOrder.items)
+        game.pluginManager.write(profile.plugins)
+        serDeser.save(game.profileSettingsFile(profile.name), profile)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
@@ -545,145 +722,11 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     @FXML
-    fun onAddGame() {
-        val result = NewGameDialog().showAndWait(stage)
-        if (result.action == OK) {
-            val supportedGame = result.data["supportedGame"] as SupportedGame
-            game = supportedGame.newInstance()
-            game.setDefaults()
-            serDeser.save(gameSettingsFile(game.internalName), game)
-            game.initialize()
-
-            applicationSettings.games.add(supportedGame.internalName)
-            serDeser.save(applicationSettingsFile, applicationSettings)
-
-            val profile = Profile("Default")
-            serDeser.save(profileSettingsFile(profile.name), profile)
-//        profile.initialize()
-
-            choiceBoxGame.items.add(supportedGame)
-            choiceBoxProfile.items.clear()
-            choiceBoxProfile.items.add(profile)
-            choiceBoxGame.selectionModel.select(supportedGame)
-        }
-    }
-
-    @FXML
-    fun onDeleteGame() {
-        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("GAME_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
-        alert.initOwner(stage)
-        alert.headerText = "Are you sure?"
-        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
-        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
-        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
-        if (alert.showAndWait().get() == ButtonType.YES) {
-            choiceBoxProfile.items.clear()
-            choiceBoxGame.items.remove(choiceBoxGame.value)
-            choiceBoxGame.value = null
-
-            game.delete()
-            gameSettingsFile(game.internalName).delete()
-            applicationSettings.games.remove(choiceBoxGame.value.internalName)
-            serDeser.save(applicationSettingsFile, applicationSettings)
-        }
-    }
-
-    @FXML
-    fun onButtonGameSettingsPressed() {
-        val result = GameSettingsDialog().showAndWait(stage, game!!)
-        if (result.action == OK) {
-            game!!.gameDir = Path.of(result.data["gameDir"] as String)
-            game!!.gameModDir = Path.of(result.data["gameModDir"] as String)
-            game!!.useHardLinks = result.data["useHardLinks"] as Boolean
-            game!!.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
-            serDeser.save(gameSettingsFile(game!!.internalName), game)
-        }
-    }
-
-    @FXML
-    fun onStartGame() {
-        stage.scene.root.isDisable = true
-        Thread(LaunchGameTask(stage.scene, choiceBoxProfile.value, game!!)).start()
-    }
-
-    private class LaunchGameTask(private val scene: Scene, private val profile: Profile, private val game: Game) : Task<Any>() {
-        override fun call(): Any {
-//            profile.installProfileSaves()
-//            try {
-//                game.launch()
-//            } catch (ex: Exception) {
-//                ex.printStackTrace()
-//            }
-            return Any()
-        }
-
-        override fun succeeded() {
-//            Platform.runLater {
-//                profile.backupProfileSaves()
-//                scene.root.isDisable = false
-//            }
-//            println("END")
-        }
-    }
-
-    @FXML
-    fun onAddProfile() {
-        val profile = Profile("New Profile")
-        val result = ProfileSettingsDialog().showAndWait(stage, profile)
-        if (result.action == OK) {
-            profile.name = result.data["name"] as String
-            profile.useProfileSaves = result.data["profileSaves"] as Boolean
-            serDeser.save(profileSettingsFile(profile.name), profile)
-
-            choiceBoxProfile.items.add(profile)
-            choiceBoxProfile.selectionModel.select(profile)
-        }
-    }
-
-    private fun gameSettingsFile(gameName: String) = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
-    private fun profileSettingsFile(profileName: String) = game.mocoProfilesDir().resolve("$profileName.json").toFile()
-
-    @FXML
-    fun onDeleteProfile() {
-        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("PROFILE_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
-        alert.headerText = "Are you sure?"
-        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
-        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
-        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
-        if (alert.showAndWait().get() == ButtonType.YES) {
-            val profile = choiceBoxProfile.value
-            choiceBoxProfile.items.remove(profile)
-            profileSettingsFile(profile.name).delete()
-            val mocoProfileSavesDir = game.mocoSavesDir().resolve(profile.name)
-            if (mocoProfileSavesDir.isDirectory()) {
-                mocoProfileSavesDir.recursiveDelete { _, _ -> }
-            }
-        }
-    }
-
-    @FXML
-    fun onButtonProfileSettingsPressed() {
-        val selectedProfile = choiceBoxProfile.value
-        val result = ProfileSettingsDialog().showAndWait(stage, selectedProfile)
-        if (result.action == OK) {
-            val oldProfileName = selectedProfile.name
-            profileSettingsFile(oldProfileName).delete()
-            val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
-
-            val newProfileName = result.data["name"] as String
-            selectedProfile.name = newProfileName
-            selectedProfile.useProfileSaves = result.data["profileSaves"] as Boolean
-            serDeser.save(profileSettingsFile(newProfileName), selectedProfile)
-
-            choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
-            choiceBoxProfile.selectionModel.select(selectedProfileIndex)
-        }
-    }
-
-    @FXML
     fun onMocoSettingsPressed() {
         val dialogResult: DialogResult = MocoSettingsDialog().showAndWait(stage)
     }
+
+    // -- CONFLICT MANAGEMENT
 
     @Serializable
     private data class ApplicationSettings(
