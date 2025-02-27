@@ -2,6 +2,7 @@ package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.model.Conflict
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -13,12 +14,10 @@ import javafx.stage.Modality
 import javafx.stage.Stage
 import java.net.URL
 import java.util.*
-import kotlin.io.path.name
-import hu.otilsoft.moco.model.Conflict as ModConflict
 
 
 class ConflictDialog {
-    fun showAndWait(stage: Stage, conflict: ModConflict) {
+    fun showAndWait(stage: Stage, conflict: Conflict) {
         val resources = ResourceBundle.getBundle("conflicts")
         val dialog = Stage()
         val controller = ConflictController(dialog, conflict)
@@ -34,7 +33,7 @@ class ConflictDialog {
 }
 
 
-class ConflictController(private val dialog: Stage, private val modConflict: hu.otilsoft.moco.model.Conflict) : Initializable {
+class ConflictController(private val dialog: Stage, private val conflict: Conflict) : Initializable {
     @FXML lateinit var buttonClose: Button
     @FXML lateinit var listViewWinners: ListView<String>
     @FXML lateinit var listViewLosers: ListView<String>
@@ -49,11 +48,11 @@ class ConflictController(private val dialog: Stage, private val modConflict: hu.
         dialog.initModality(Modality.WINDOW_MODAL)
         buttonClose.graphic = imageView(resources,"ICON.TRUE")
 
-        modConflict.listWinners()
+        conflict.listWinners()
             .forEach { listViewLosers.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        modConflict.listLosers()
+        conflict.listLosers()
             .forEach { listViewWinners.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        modConflict.listNoConflicts()
+        conflict.listNoConflicts()
             .forEach { listViewNoConflicts.items.add(it.toString()) }
 
         titledPaneWinners.isExpanded = listViewWinners.items.isNotEmpty()

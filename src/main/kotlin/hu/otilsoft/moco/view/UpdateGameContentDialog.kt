@@ -1,13 +1,10 @@
 package hu.otilsoft.moco.view
 
+import hu.otilsoft.moco.ContentManager
 import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
-import hu.otilsoft.moco.GameContentManager
 import hu.otilsoft.moco.model.FXMod
-import hu.otilsoft.moco.model.Game
-import hu.otilsoft.moco.model.Mod
-import hu.otilsoft.moco.model.Profile
-import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
 import javafx.concurrent.Task
@@ -21,24 +18,16 @@ import javafx.scene.image.Image
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.net.URL
-import java.time.LocalDateTime
 import java.util.*
 
 
 class UpdateGameContentDialog {
     private val dialogName = "update_game_content"
 
-    fun showAndWait(
-        stage: Stage,
-        game: Game,
-        profile: Profile,
-        fxMod: FXMod,
-        action: UpdateGameContentController.Action,
-        gameContentManager: GameContentManager
-    ): DialogResult {
+    fun showAndWait(stage: Stage, fxMod: FXMod, action: Action, contentManager: ContentManager): DialogResult {
         val resources = ResourceBundle.getBundle(dialogName)
         val dialog = Stage()
-        val controller = UpdateGameContentController(dialog, game, profile, fxMod, action, gameContentManager)
+        val controller = UpdateGameContentController(dialog, fxMod, action, contentManager)
 
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), resources)
         fxmlLoader.setController(controller)
@@ -55,11 +44,9 @@ class UpdateGameContentDialog {
 
 class UpdateGameContentController(
     private val stage: Stage,
-    private val game: Game,
-    private val profile: Profile,
     private val fxMod: FXMod,
     private val action: Action,
-    private val gameContentManager: GameContentManager
+    private val contentManager: ContentManager
 ) : Initializable {
     val dialogResult: DialogResult = DialogResult(CANCEL)
     private lateinit var resources: ResourceBundle
@@ -85,21 +72,14 @@ class UpdateGameContentController(
         override fun call(): Any {
             val mod = fxMod.mod
             when (action) {
-                DEPLOY -> gameContentManager.deployMod(mod, this::progress)
-                UNDEPLOY -> gameContentManager.undeployMod(mod, this::progress)
-                UNINSTALL -> gameContentManager.deleteMod(mod, this::progress)
+                DEPLOY -> contentManager.deployMod(mod, this::progress)
+                UNDEPLOY -> contentManager.undeployMod(mod, this::progress)
+                UNINSTALL -> contentManager.deleteMod(mod, this::progress)
             }
             return Any()
         }
 
-        private fun deployConflictingMod(mod: Mod) {
-//            counter = 0
-//            Platform.runLater { labelMod.text = "${resources.getString("LABEL.MOD")}: ${mod.name}" }
-//            gameContentManager.deployMod(fxMod.mod, profile, this::progress)
-        }
-
         private fun progress(action: Action, file: String) {
-            println(file)
             val actionKey = "LABEL.ACTION_$action"
             val progress = counter++.toDouble() / fxMod.mod.files.size
             Platform.runLater {

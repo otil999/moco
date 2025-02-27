@@ -1,14 +1,13 @@
 package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
-import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.serializer
-import java.nio.file.Files
+import java.io.File
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import kotlin.io.path.*
 
 
@@ -46,8 +45,8 @@ interface Game {
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoProfilesDir(): Path = mocoDataDir.resolve("profiles")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
-    fun modSettingsFile(modName: String) = mocoModsDir().resolve("$modName.json").toFile()
-    fun profileSettingsFile(profileName: String) = mocoProfilesDir().resolve("$profileName.json").toFile()
+    fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
+    fun profileSettingsFile(profileName: String): File = mocoProfilesDir().resolve("$profileName.json").toFile()
 
     fun setDefaults()
     fun initialize()

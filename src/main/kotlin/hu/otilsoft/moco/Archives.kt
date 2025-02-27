@@ -111,8 +111,8 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
 class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
 //    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
-//    private val archiver = Path.of("d:\\7za.exe").toString()
-    private val archiver = "e:\\Applications\\7za.exe"
+    private val archiver = Path.of("d:\\7za.exe").toString()
+//    private val archiver = "e:\\Applications\\7za.exe"
     private val pathPrefix = "Path = "
     override var listCliCommand = arrayOf(archiver, "l", "-ba", "-slt", pack.toString())
 

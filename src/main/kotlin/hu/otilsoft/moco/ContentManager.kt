@@ -1,7 +1,7 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import java.io.IOException
 import java.nio.file.Files
@@ -10,8 +10,8 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.isRegularFile
 
 
-class GameContentManager(private val game: Game) {
-    // -- MOD CUCC
+class ContentManager(val game: Game) {
+    fun modLocation(mod: Mod): Path = game.mocoModsDir().resolve(mod.name)
 
     fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
         val modSourcePath = game.mocoModsDir().resolve(mod.name)
@@ -66,13 +66,18 @@ class GameContentManager(private val game: Game) {
         game.mocoModsDir().resolve(mod.name).recursiveDelete(listener)
     }
 
-    fun reorderMods(profile: Profile, mods: List<Mod>) {
-        profile.addMods(mods)
-        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
-//        mods.forEach { createConflicts(it) }
+    fun buildModContent(mod: Mod) {
+        val location = modLocation(mod)
+        mod.files.clear()
+        mod.files.addAll(location
+            .toFile()
+            .walk()
+            .filter { it.isFile }
+            .map { location.relativize(it.toPath()) }
+            .toList()
+        )
+        serDeser.save(game.modSettingsFile(mod.name), mod)
     }
-
-    fun modLocation(game: Game, mod: Mod) = game.mocoModsDir().resolve(mod.name)
 
     // TODO: Copy mod content from a folder
 //    fun copy(printStream: PrintStream = System.out) {
@@ -84,35 +89,4 @@ class GameContentManager(private val game: Game) {
 //            }
 //        }
 //    }
-
-    fun modSettingsFileName(mod: Mod) = "${mod.name}.json"
-    fun modSettingsFile(game: Game, modSettingsFile: String) = game.mocoModsDir().resolve(modSettingsFile).toFile()
-
-    fun delete(game: Game, mod: Mod) {
-        modSettingsFile(game, mod.name).delete()
-    }
-
-    // -- PROFILE CUCC
-
-    fun profileSettingsFileName(profileName: String) = "$profileName.json"
-    fun profileSettingsFile(game: Game, profileSettingsFile: String) = game.mocoProfilesDir().resolve(profileSettingsFile).toFile()
-
-    fun initializeProfile(game: Game, profile: Profile) {
-        val profileSettingsFile = profileSettingsFile(game, profileSettingsFileName(profile.name))
-        if (!profileSettingsFile.exists()) {
-            serDeser.save(profileSettingsFile, profile)
-        }
-//        load()
-//        plugins = game.pluginManager.read().toMutableList()
-//        getMods().forEach { createConflicts(it) }
-    }
-
-    fun loadProfile(game: Game, profileName: String) = serDeser.load<Profile>(profileSettingsFile(game, profileSettingsFileName(profileName)))
-
-    // -- PLUGIN CUCC
-
-    fun removeModPlugins(profile: Profile, mod: Mod) {
-        profile.removePlugins(mod)
-        game.pluginManager.write(profile.plugins)
-    }
 }

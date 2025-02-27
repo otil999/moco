@@ -34,11 +34,11 @@ import kotlin.io.path.name
 class InstallModDialog {
     private val dialogName = "install_mod"
 
-    fun showAndWait(stage: Stage, selectedFile: Path, game: Game): DialogResult {
+    fun showAndWait(stage: Stage, selectedFile: Path, contentManager: ContentManager): DialogResult {
         val resources = ResourceBundle.getBundle(dialogName)
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), resources)
         val dialog = Stage()
-        val controller = InstallModController(dialog, game, selectedFile)
+        val controller = InstallModController(dialog, contentManager, selectedFile)
         fxmlLoader.setController(controller)
 
         dialog.initOwner(stage)
@@ -51,7 +51,7 @@ class InstallModDialog {
 }
 
 
-class InstallModController(private val dialog: Stage, private val game: Game, private val pack: Path) : Initializable {
+class InstallModController(private val dialog: Stage, private val contentManager: ContentManager, private val pack: Path) : Initializable {
     val dialogResult = DialogResult(CANCEL)
     private var packageRoot: Path = defaultPath
     private val packageExtractor = createPackageExtractor(pack)
@@ -153,7 +153,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
     @FXML
     fun onInstall() {
         val logView = createLogView()
-        extractPackage(game, PrintStream(TextAreaContentOutputStream(logView)))
+        extractPackage(contentManager.game, PrintStream(TextAreaContentOutputStream(logView)))
     }
 
     private fun createLogView(): ListView<String> {
@@ -230,13 +230,8 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
         }
 
         override fun succeeded() {
-            val extractedContent = destDir
-                .toFile()
-                .walk()
-                .filter { it.isFile }
-                .map { destDir.relativize(it.toPath()) }
-                .toList()
-            val mod = Mod(textFieldModName.text, textFieldModVersion.text, pack, extractedContent)
+            val mod = Mod(textFieldModName.text, textFieldModVersion.text, pack)
+            contentManager.buildModContent(mod)
             dialogResult.data = mapOf("mod" to mod)
             dialogResult.action = OK
 
@@ -270,11 +265,10 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             }
         }
     }
+
+    data class IncludedFile(
+        val displayFile: String,
+        val path: Path = Path.of(displayFile),
+        val includedProperty: SimpleBooleanProperty = SimpleBooleanProperty(true)
+    )
 }
-
-
-data class IncludedFile(
-    val displayFile: String,
-    val path: Path = Path.of(displayFile),
-    val includedProperty: SimpleBooleanProperty = SimpleBooleanProperty(true)
-)

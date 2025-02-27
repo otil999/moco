@@ -1,6 +1,5 @@
-package hu.otilsoft.moco.model
+package hu.otilsoft.moco
 
-import hu.otilsoft.moco.json
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer

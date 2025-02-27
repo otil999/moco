@@ -81,26 +81,17 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
 
     @FXML
     fun onMocoDataDirChoose() {
-        val mocoDataDir: Path? = chooseDirectory(game.mocoDataDir)
-        if (mocoDataDir != null) {
-            game.mocoDataDir = mocoDataDir
-        }
+        chooseDirectory(game.mocoDataDir)?.let { game.mocoDataDir = it }
     }
 
     @FXML
     fun onGameDirChoose() {
-        val gameDir: Path? = chooseDirectory(game.gameDir)
-        if (gameDir != null) {
-            game.gameDir = gameDir
-        }
+        chooseDirectory(game.gameDir)?.let { game.gameDir = it }
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
-        val gameModDir: Path? = chooseDirectory(game.gameModDir)
-        if (gameModDir != null) {
-            game.gameModDir = gameModDir
-        }
+        chooseDirectory(game.gameModDir)?.let { game.gameModDir = it }
     }
 
     @FXML

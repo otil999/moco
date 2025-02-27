@@ -3,13 +3,12 @@ package hu.otilsoft.moco.view
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
-import hu.otilsoft.moco.model.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
-import javafx.collections.FXCollections
 import javafx.concurrent.Task
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -32,19 +31,15 @@ import javafx.util.Callback
 import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
-import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
-import java.io.FileInputStream
+import java.io.File
 import java.io.FileOutputStream
 import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
-import kotlin.io.path.deleteExisting
 import kotlin.io.path.isDirectory
-import kotlin.io.path.name
 
 
 class MainWindow(stage: Stage) {
@@ -65,11 +60,10 @@ class MainController(private val stage: Stage) : Initializable {
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
     private val conflictManager = ConflictManager()
-//    private var conflicts: MutableMap<Mod, Conflict> = mutableMapOf()
 
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
-    private lateinit var gameContentManager: GameContentManager
+    private lateinit var contentManager: ContentManager
     private lateinit var game: Game
     private lateinit var profile: Profile
 
@@ -93,7 +87,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var toolBarModding: ToolBar
     @FXML private lateinit var tabPane: TabPane
 
-    fun gameSettingsFile(gameName: String) = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
+    private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -137,16 +131,7 @@ class MainController(private val stage: Stage) : Initializable {
         profile.mods.add(row.index, profileMod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        val movedMod = game.findModByName(profileMod.modName)!!
-        val conflict = conflictManager.createBriefConflicts(movedMod, game.listModsInProfile(profile))
-        row.tableView.items[row.index].updateConflict(conflict)
-
-        var i = row.index + 1
-        for (affectedMod in game.profileModsSublistFromMod(profile, movedMod)) {
-            val newConflict = conflictManager.createBriefConflicts(affectedMod, game.listModsInProfile(profile))
-            row.tableView.items[i].updateConflict(newConflict)
-            i++
-        }
+        updateAllConflicts()
     }
 
     open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -282,18 +267,18 @@ class MainController(private val stage: Stage) : Initializable {
         val enabledTableColumn = tableLoadOrder.columns[1] as TableColumn<Plugin, Boolean>
         val checkBoxCellFactory: Callback<TableColumn<Plugin, Boolean>, TableCell<Plugin, Boolean>> = Callback { CheckBoxTableCell() }
         enabledTableColumn.cellFactory = checkBoxCellFactory
-        enabledTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, Boolean>, ObservableValue<Boolean>> {
-                data -> SimpleBooleanProperty(data.value.enabled).apply {
-            addListener { _, _, newValue -> data.value.enabled = newValue }
-        }
+        enabledTableColumn.cellValueFactory = Callback { data ->
+            SimpleBooleanProperty(data.value.enabled).apply {
+                addListener { _, _, newValue -> data.value.enabled = newValue }
+            }
         }
 
         val managedTableColumn = tableLoadOrder.columns[2] as TableColumn<Plugin, Boolean>
         managedTableColumn.cellFactory = checkBoxCellFactory
-        managedTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, Boolean>, ObservableValue<Boolean>> {
-                data -> SimpleBooleanProperty(data.value.managed).apply {
-            addListener { _, _, newValue -> data.value.managed = newValue }
-        }
+        managedTableColumn.cellValueFactory = Callback { data ->
+            SimpleBooleanProperty(data.value.managed).apply {
+                addListener { _, _, newValue -> data.value.managed = newValue }
+            }
         }
 
         val pluginTableColumn = tableLoadOrder.columns[3] as TableColumn<Plugin, String>
@@ -328,7 +313,7 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
         modDeployTimeTableColumn.cellValueFactory = Callback { it.value.deployTimeProperty }
 
-        tableLoadOrder.rowFactory = Callback<TableView<Plugin>, TableRow<Plugin>> {
+        tableLoadOrder.rowFactory = Callback {
             TableRow<Plugin>().apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
@@ -338,7 +323,7 @@ class MainController(private val stage: Stage) : Initializable {
 
         tableLoadOrder.isEditable = true
 
-        tableMods.rowFactory = Callback<TableView<FXMod>, TableRow<FXMod>> {
+        tableMods.rowFactory = Callback {
             TableRow<FXMod>().also {
                 createTableRowContextMenu(it, resources)
             }.apply {
@@ -368,15 +353,15 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        ProcessBuilder().command(*arrayOf("explorer.exe", gameContentManager.modLocation(game!!, mod).toString())).start()
+                        val location = contentManager.modLocation(mod)
+                        ProcessBuilder().command(*arrayOf("explorer.exe", location.toString())).start()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.REBUILD_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
-//                        val mod = tableRow.item.mod
-//                        mod.buildContent()
-//                        mod.save()
-//                        choiceBoxProfile.value.createConflicts(mod)
+                        val mod = tableRow.item.mod
+                        contentManager.buildModContent(mod)
+                        updateAllConflicts()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.DEPLOY")).apply {
@@ -389,9 +374,11 @@ class MainController(private val stage: Stage) : Initializable {
                     onAction = EventHandler { _ -> uninstallMod(tableRow.item) }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
-//                    onAction = EventHandler { _ -> run {
-//                        conflicts[tableRow.item.mod]?.let { ConflictDialog().showAndWait(stage, it) }
-//                    } }
+                    onAction = EventHandler { _ -> run {
+                        val modsInProfile = game.listModsInProfile(profile)
+                        val conflict = conflictManager.createDetailedConflicts(tableRow.item.mod, modsInProfile)
+                        ConflictDialog().showAndWait(stage, conflict)
+                    } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
                 }
             )
@@ -405,7 +392,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun onGameSelected(supportedGame: SupportedGame) {
         game = serDeser.load<Game>(gameSettingsFile(supportedGame.name))
-        gameContentManager = GameContentManager(game)
+        contentManager = ContentManager(game)
         game.initialize()
         choiceBoxProfile.items.clear()
         choiceBoxProfile.items.addAll(game.availableProfileNames())
@@ -498,14 +485,14 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun onProfileSelected(profileName: String) {
         profile = serDeser.load(game.profileSettingsFile(profileName))
-        val conflicts = conflictManager.createAllBriefConflicts(game.listModsInProfile(profile)).toMutableMap()
-        tableMods.items.clear()
-        for (profileMod in profile.mods) {
-            val mod = game.findModByName(profileMod.modName)
-            mod?.let {
-                tableMods.items.addAll(FXMod(mod, profileMod, conflicts[mod] ?: BriefConflict(mod)))
-            }
+        val profileMods = game.listModsInProfile(profile)
+        val conflicts = conflictManager.createAllBriefConflicts(profileMods).toMutableMap()
+        val fxMods = profileMods.map {
+            FXMod(it, profile.getProfileModByModName(it.name)).apply { updateConflict(conflicts[it] ?: BriefConflict(it)) }
         }
+
+        tableMods.items.clear()
+        tableMods.items.addAll(fxMods)
         tableLoadOrder.items.clear()
         tableLoadOrder.items.addAll(profile.plugins)
     }
@@ -569,7 +556,7 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         selectedFile?.let {
-            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
+            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), contentManager)
             if (result.action == OK) {
                 val registeredMod = result.data["mod"] as Mod
                 serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
@@ -578,17 +565,15 @@ class MainController(private val stage: Stage) : Initializable {
                 profile.addMod(registeredMod)
                 serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-                val profileMods = game.listModsInProfile(profile)
-                val conflict = conflictManager.createBriefConflicts(registeredMod, profileMods)
+                tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name)))
 
-                tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name), conflict))
-                tableLoadOrder.items.addAll(profile.listPlugins(registeredMod))
+                updateAllConflicts()
             }
         }
     }
 
     private fun deployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.DEPLOY, gameContentManager)
+        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.DEPLOY, contentManager)
         fxMod.deployTimeProperty.value = LocalDateTime.now()
         val mod = fxMod.mod
         profile.addPlugins(mod)
@@ -597,26 +582,16 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun undeployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.UNDEPLOY, gameContentManager)
+        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.UNDEPLOY, contentManager)
         fxMod.deployTimeProperty.value = LocalDateTime.MIN
         val mod = fxMod.mod
         tableLoadOrder.items.removeAll(profile.listPlugins(mod))
         profile.removePlugins(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
-//                    val mod = fxMod.mod
-//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
-//        val mod = fxMod.mod
-//        val modPlugins = mod.listPlugins().map { Plugin(it.toString()) }
-//        tableLoadOrder.items.removeAll(modPlugins)
-//        val modMasters = mod.listMasters().map { Plugin(it.toString()) }
-//        tableLoadOrder.items.removeAll(modMasters)
-//        tableLoadOrder.items.clear()
-//        tableLoadOrder.items.addAll(profile.plugins)
     }
 
     private fun uninstallMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, game, profile, fxMod, UpdateGameContentController.Action.UNINSTALL, gameContentManager)
+        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.UNINSTALL, contentManager)
         val mod = fxMod.mod
         profile.removeMod(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
@@ -626,27 +601,7 @@ class MainController(private val stage: Stage) : Initializable {
 
         tableMods.items.remove(fxMod)
 
-//        game.pluginManager.write(profile.plugins)
-//
-//        modSettingsFile(game, modSettingsFileName(mod)).delete()
-//        profile.removePlugins(mod)
-//        serDeser.save(profileSettingsFile(game, profileSettingsFileName(profile.name)), profile)
-//        reorderMods(profile)
-
-//                    val mod = fxMod.mod
-//                    profile.conflicts[mod]?.getLosers()?.forEach { deployConflictingMod(it) }
-//                    profile.conflicts[mod]?.getWinners()?.forEach { deployConflictingMod(it) }
-
-//        val mod = fxMod.mod
-//        val modPlugins = mod.listPluginNames().map { Plugin(it) }
-//        tableLoadOrder.items.removeAll(modPlugins)
-//        tableLoadOrder.refresh()
-//
-//        tableMods.items.remove(fxMod)
-//        tableMods.refresh()
-//
-//        profile.mods.remove(profile.findProfileModByName(mod.name))
-//        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        updateAllConflicts()
     }
 
     @FXML
@@ -727,6 +682,14 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     // -- CONFLICT MANAGEMENT
+
+    private fun updateAllConflicts() {
+        val modsInProfile = game.listModsInProfile(profile)
+        val conflicts = conflictManager.createAllBriefConflicts(modsInProfile)
+        modsInProfile.forEachIndexed { index, mod ->
+            conflicts[mod]?.let { conflict -> tableMods.items[index].updateConflict(conflict) }
+        }
+    }
 
     @Serializable
     private data class ApplicationSettings(

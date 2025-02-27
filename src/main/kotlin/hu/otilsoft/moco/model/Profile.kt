@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.LocalDateTimeSerializer
 import hu.otilsoft.moco.Plugin
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime

@@ -8,6 +8,7 @@ import javafx.scene.layout.GridPane
 import javafx.scene.layout.Priority
 import javafx.stage.Stage
 
+
 class ExceptionDialog {
     fun showAndWait(owner: Stage, exception: Exception) {
         val alert = Alert(AlertType.ERROR, exception.message).apply {

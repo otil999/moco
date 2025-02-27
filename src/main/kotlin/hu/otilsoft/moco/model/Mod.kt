@@ -1,5 +1,7 @@
 package hu.otilsoft.moco.model
 
+import hu.otilsoft.moco.LocalDateTimeSerializer
+import hu.otilsoft.moco.PathSerializer
 import hu.otilsoft.moco.defaultPath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -12,18 +14,21 @@ import kotlin.io.path.name
 data class Mod(
     val name: String,
     val version: String = "1.0",
+
     @Serializable(with = PathSerializer::class)
     val origin: Path = defaultPath,
-    val files: List<@Serializable(with = PathSerializer::class) Path> = mutableListOf(),
+    val files: MutableList<@Serializable(with = PathSerializer::class) Path> = mutableListOf(),
+
     @Serializable(with = LocalDateTimeSerializer::class)
     val registrationTime: LocalDateTime = LocalDateTime.now()
 ) {
     @Transient
+    @get:Synchronized
     private val pluginNames: MutableSet<String> = mutableSetOf()
 
-    fun listMasters() = files.filter { it.endsWith("esm") }
-    fun listArchives() = files.filter { it.endsWith("ba2") || it.endsWith("bsa") }
-    fun listPlugins() = files.filter { it.toString().uppercase().endsWith("ESP") }
+    private fun listMasters(): List<Path> = files.filter { it.endsWith("esm") }
+    private fun listArchives(): List<Path> = files.filter { it.endsWith("ba2") || it.endsWith("bsa") }
+    private fun listPlugins(): List<Path> = files.filter { it.toString().uppercase().endsWith("ESP") }
 
     fun listPluginNames(): Set<String> {
         if (pluginNames.isEmpty()) {
