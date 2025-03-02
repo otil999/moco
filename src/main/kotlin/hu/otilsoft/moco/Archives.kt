@@ -104,15 +104,15 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
     override fun getExtractCliCommand(destDir: Path, excludes: Set<Path>): Array<String> {
         createTempIncludeFile(excludes)
-        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-x@${tempFile}", pack.toString())
+        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-i@${tempFile}", pack.toString())
     }
 }
 
 
 class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
 //    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
-    private val archiver = Path.of("d:\\7za.exe").toString()
-//    private val archiver = "e:\\Applications\\7za.exe"
+//    private val archiver = Path.of("d:\\7za.exe").toString()
+    private val archiver = "e:\\Applications\\7za.exe"
     private val pathPrefix = "Path = "
     override var listCliCommand = arrayOf(archiver, "l", "-ba", "-slt", pack.toString())
 

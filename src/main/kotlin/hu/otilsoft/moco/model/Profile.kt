@@ -12,7 +12,9 @@ data class ProfileMod(
 
     @Serializable(with = LocalDateTimeSerializer::class)
     var deployTime: LocalDateTime = LocalDateTime.MIN
-)
+) {
+    fun isDeployed() = deployTime != LocalDateTime.MIN
+}
 
 
 @Serializable

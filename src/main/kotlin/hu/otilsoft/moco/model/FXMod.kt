@@ -7,15 +7,15 @@ import java.time.LocalDateTime
 
 
 class FXMod(val mod: Mod, profileMod: ProfileMod) {
-    val deployedProperty = SimpleBooleanProperty()
+    val deployedProperty = SimpleBooleanProperty(profileMod.isDeployed())
     val modConflictsProperty = SimpleObjectProperty(false to false)
     val modNameProperty = SimpleStringProperty(mod.name)
     val modVersionProperty = SimpleStringProperty(mod.version)
     val registrationTimeProperty = SimpleObjectProperty(mod.registrationTime)
     val deployTimeProperty = SimpleObjectProperty(profileMod.deployTime).apply {
         addListener { _, _, new ->
-            deployedProperty.value = new != LocalDateTime.MIN
             profileMod.deployTime = new
+            deployedProperty.value = profileMod.isDeployed()
         }
     }
 

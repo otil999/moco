@@ -131,7 +131,22 @@ class MainController(private val stage: Stage) : Initializable {
         profile.mods.add(row.index, profileMod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        updateAllConflicts()
+        val modsConflicts = updateAllConflicts()
+        if (profileMod.isDeployed()) {
+            val fxMod = tableMods.items[row.index]
+            val mod = fxMod.mod
+            modsConflicts[mod]?.let { conflict ->
+                if (conflict.numOfLoserMods() > 0) {
+                    deployMod(fxMod) // redeploy mod
+                }
+                if (conflict.numOfWinnerMods() > 0) { // redeploy winners
+                    conflict
+                        .listWinnerMods()
+                        .map { winnerMod -> findFxModByMod(winnerMod) }
+                        .forEach { winnerFxMod -> deployMod(winnerFxMod) }
+                }
+            }
+        }
     }
 
     open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -578,7 +593,9 @@ class MainController(private val stage: Stage) : Initializable {
         val mod = fxMod.mod
         profile.addPlugins(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
-        tableLoadOrder.items.addAll(profile.listPlugins(mod))
+        if (!tableLoadOrder.items.containsAll(profile.listPlugins(mod))) {
+            tableLoadOrder.items.addAll(profile.listPlugins(mod))
+        }
     }
 
     private fun undeployMod(fxMod: FXMod) {
@@ -596,13 +613,18 @@ class MainController(private val stage: Stage) : Initializable {
         profile.removeMod(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
+        game.pluginManager.write(profile.plugins)
         game.mods.remove(mod)
         game.modSettingsFile(mod.name).delete()
 
+        tableLoadOrder.items.clear()
+        tableLoadOrder.items.addAll(profile.plugins)
         tableMods.items.remove(fxMod)
 
         updateAllConflicts()
     }
+
+    private fun findFxModByMod(mod: Mod) = tableMods.items.first { it.mod == mod }
 
     @FXML
     fun onAddUnpackedModButtonPressed() {
@@ -683,13 +705,22 @@ class MainController(private val stage: Stage) : Initializable {
 
     // -- CONFLICT MANAGEMENT
 
-    private fun updateAllConflicts() {
+    private fun updateAllConflicts(): Map<Mod, Conflict> {
         val modsInProfile = game.listModsInProfile(profile)
         val conflicts = conflictManager.createAllBriefConflicts(modsInProfile)
         modsInProfile.forEachIndexed { index, mod ->
             conflicts[mod]?.let { conflict -> tableMods.items[index].updateConflict(conflict) }
         }
+        return conflicts
     }
+
+    // -- PLUGIN MANAGEMENT
+
+
+    private fun registerModPlugin(mod: Mod) {
+
+    }
+
 
     @Serializable
     private data class ApplicationSettings(
