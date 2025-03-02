@@ -215,7 +215,7 @@ class Oblivion : AbstractGame("Oblivion", "oblivion") {
         )
     }
 
-    override fun createPluginManager() = OblivionPluginManager()
+    override fun createPluginManager() = OblivionPluginManager(gameModDir)
 }
 
 
@@ -233,7 +233,7 @@ class Fallout3 : AbstractGame("Fallout 3", "fallout3") {
         )
     }
 
-    override fun createPluginManager() = Fallout3PluginManager()
+    override fun createPluginManager() = Fallout3PluginManager(gameDir)
 }
 
 

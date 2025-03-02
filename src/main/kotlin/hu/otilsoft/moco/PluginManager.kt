@@ -8,10 +8,10 @@ import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteIfExists
-import kotlin.io.path.extension
-import kotlin.io.path.nameWithoutExtension
+import java.nio.file.attribute.FileTime
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import kotlin.io.path.*
 
 
 @Serializable
@@ -156,16 +156,18 @@ class MorrowindPluginsManager(gameDir: Path) : AbstractPluginManager() {
 }
 
 
-open class OblivionPluginManager : AbstractPluginManager() {
+open class OblivionPluginManager(private val gameModDir: Path) : AbstractPluginManager() {
     protected open val pluginsFileHeader = """
         # This file is used to tell Oblivion which data files to load.
         # Use the "data files" option in the Oblivion launcher to choose which files
         # you want.  Please do not modify this file.
     """.trimIndent()
+    private val firstPluginDate = LocalDateTime.of(2006, 3, 24, 0, 0, 0)
 
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
     protected open val unmanagedPluginNames = listOf(
+        "Oblivion.emd",
         "DLCHorseArmor.esp",
         "DLCMehrunesRazor.esp",
         "Knights.esp",
@@ -206,12 +208,21 @@ open class OblivionPluginManager : AbstractPluginManager() {
             plugins
                 .filter { it.enabled }
                 .forEach { pluginsFileWriter.appendLine(it.name) }
+            plugins
+                .filter { it.enabled }
+                .forEachIndexed { index, plugin -> updatePluginLastModified(index, plugin) }
         }
+    }
+
+    private fun updatePluginLastModified(index: Int, plugin: Plugin) {
+        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
+        val pluginFile = gameModDir.resolve(plugin.name)
+        pluginFile.setLastModifiedTime(FileTime.from(fileDate))
     }
 }
 
 
-class Fallout3PluginManager : OblivionPluginManager() {
+class Fallout3PluginManager(gameDir: Path) : OblivionPluginManager(gameDir) {
     override val pluginsFileHeader = """
         # This file is used by Fallout 3 to keep track of your downloaded content.
         # Please do not modify this file.

@@ -117,10 +117,10 @@
                               <TableView fx:id="tableMods" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
                                  <columns>
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.INDEX" />
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOYED" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="30.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOYED" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.CONFLICTS" />
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.NAME" />
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.VERSION" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="200.0" prefWidth="-1.0" text="%COLUMN.MOD.NAME" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.VERSION" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.REGISTRATION_TIME" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOY_TIME" />
                                  </columns>
