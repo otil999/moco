@@ -9,8 +9,12 @@ import java.time.LocalDateTime
 class FXMod(val mod: Mod, profileMod: ProfileMod) {
     val deployedProperty = SimpleBooleanProperty(profileMod.isDeployed())
     val modConflictsProperty = SimpleObjectProperty(false to false)
-    val modNameProperty = SimpleStringProperty(mod.name)
-    val modVersionProperty = SimpleStringProperty(mod.version)
+    val modNameProperty = SimpleStringProperty(mod.name).apply {
+        addListener { _, _, new -> mod.name = new }
+    }
+    val modVersionProperty = SimpleStringProperty(mod.version).apply {
+        addListener { _, _, new -> mod.version = new }
+    }
     val registrationTimeProperty = SimpleObjectProperty(mod.registrationTime)
     val deployTimeProperty = SimpleObjectProperty(profileMod.deployTime).apply {
         addListener { _, _, new ->

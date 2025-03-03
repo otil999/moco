@@ -12,8 +12,8 @@ import kotlin.io.path.name
 
 @Serializable
 data class Mod(
-    val name: String,
-    val version: String = "1.0",
+    var name: String,
+    var version: String = "1.0",
 
     @Serializable(with = PathSerializer::class)
     val origin: Path = defaultPath,

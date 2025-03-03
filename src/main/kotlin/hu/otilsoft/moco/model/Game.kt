@@ -41,7 +41,7 @@ interface Game {
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
 
-    fun findModByName(name: String): Mod? = mods.find { it.name == name }
+    fun getModByName(name: String): Mod = mods.first { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoProfilesDir(): Path = mocoDataDir.resolve("profiles")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
@@ -59,7 +59,7 @@ interface Game {
         return profile
             .listModNames()
             .filter { gameModNames.contains(it) }
-            .mapNotNull { findModByName(it) }
+            .map { getModByName(it) }
     }
 
     fun profileModsSublistFromMod(profile: Profile, mod: Mod): List<Mod> {

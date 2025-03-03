@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ButtonBar?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+   <children>
+      <GridPane hgap="5.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" vgap="5.0" VBox.vgrow="ALWAYS">
+        <columnConstraints>
+          <ColumnConstraints fillWidth="false" hgrow="NEVER" />
+          <ColumnConstraints hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+        </columnConstraints>
+        <rowConstraints>
+          <RowConstraints fillHeight="false" vgrow="NEVER" />
+            <RowConstraints fillHeight="false" vgrow="NEVER" />
+        </rowConstraints>
+         <children>
+            <Label text="%LABEL.MOD_NAME" />
+            <TextField fx:id="textFieldModName" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
+            <Label layoutX="15.0" layoutY="19.0" text="%LABEL.MOD_VERSION" GridPane.rowIndex="1" />
+            <TextField fx:id="textFieldModVersion" layoutX="132.0" layoutY="15.0" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+         </children>
+         <padding>
+            <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+         </padding>
+      </GridPane>
+      <ButtonBar prefHeight="40.0" prefWidth="200.0">
+        <buttons>
+          <Button fx:id="buttonOk" defaultButton="true" mnemonicParsing="false" onAction="#onButtonOkPressed" text="%BUTTON.OK" />
+            <Button fx:id="buttonCancel" cancelButton="true" layoutX="324.0" layoutY="18.0" mnemonicParsing="false" onAction="#onButtonCancelPressed" text="%BUTTON.CANCEL" />
+        </buttons>
+         <VBox.margin>
+            <Insets left="5.0" right="5.0" />
+         </VBox.margin>
+      </ButtonBar>
+   </children>
+</VBox>

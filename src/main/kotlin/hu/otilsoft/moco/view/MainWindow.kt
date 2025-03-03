@@ -4,6 +4,7 @@ import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
@@ -131,22 +132,7 @@ class MainController(private val stage: Stage) : Initializable {
         profile.mods.add(row.index, profileMod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        val modsConflicts = updateAllConflicts()
-        if (profileMod.isDeployed()) {
-            val fxMod = tableMods.items[row.index]
-            val mod = fxMod.mod
-            modsConflicts[mod]?.let { conflict ->
-                if (conflict.numOfLoserMods() > 0) {
-                    deployMod(fxMod) // redeploy mod
-                }
-                if (conflict.numOfWinnerMods() > 0) { // redeploy winners
-                    conflict
-                        .listWinnerMods()
-                        .map { winnerMod -> findFxModByMod(winnerMod) }
-                        .forEach { winnerFxMod -> deployMod(winnerFxMod) }
-                }
-            }
-        }
+        deployMod(tableMods.items[row.index])
     }
 
     open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -365,6 +351,11 @@ class MainController(private val stage: Stage) : Initializable {
     private fun createTableRowContextMenu(tableRow: TableRow<FXMod>, resources: ResourceBundle) {
         val contextMenu = ContextMenu().apply {
             items.addAll(
+                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.EDIT_PROPERTIES")).apply {
+                    graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
+                    onAction = EventHandler { _ -> editModProperties(tableRow.item) }
+                },
+                SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
@@ -379,6 +370,7 @@ class MainController(private val stage: Stage) : Initializable {
                         updateAllConflicts()
                     } }
                 },
+                SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.DEPLOY")).apply {
                     onAction = EventHandler { _ -> deployMod(tableRow.item) }
                 },
@@ -388,6 +380,7 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.UNINSTALL")).apply {
                     onAction = EventHandler { _ -> uninstallMod(tableRow.item) }
                 },
+                SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
                         val modsInProfile = game.listModsInProfile(profile)
@@ -588,43 +581,86 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun deployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.DEPLOY, contentManager)
-        fxMod.deployTimeProperty.value = LocalDateTime.now()
+        val modsConflicts = updateAllConflicts()
+
         val mod = fxMod.mod
+        val profileMod = profile.getProfileModByModName(mod.name)
+        if (profileMod.isDeployed()) {
+            UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, contentManager)
+            modsConflicts[mod]?.let { conflict ->
+                conflict.listWinnerMods().forEach {
+                    // deploy winners
+                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                }
+            }
+        }
+
+        fxMod.deployTimeProperty.value = LocalDateTime.now()
+
         profile.addPlugins(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
-        if (!tableLoadOrder.items.containsAll(profile.listPlugins(mod))) {
-            tableLoadOrder.items.addAll(profile.listPlugins(mod))
-        }
+
+        tableLoadOrder.items.clear()
+        tableLoadOrder.items.addAll(profile.listPlugins(mod))
     }
 
     private fun undeployMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.UNDEPLOY, contentManager)
-        fxMod.deployTimeProperty.value = LocalDateTime.MIN
+        val modsConflicts = updateAllConflicts()
+
         val mod = fxMod.mod
+        val profileMod = profile.getProfileModByModName(mod.name)
+        if (profileMod.isDeployed()) {
+            UpdateGameContentDialog().showAndWait(stage, mod, UNDEPLOY, contentManager)
+            fxMod.deployTimeProperty.value = LocalDateTime.MIN
+            modsConflicts[mod]?.let { conflict ->
+                conflict.listLoserMods().forEach {
+                    // deploy losers
+                    loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, contentManager)
+                }
+                conflict.listWinnerMods().forEach {
+                    // deploy winners
+                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                }
+            }
+        }
+
         tableLoadOrder.items.removeAll(profile.listPlugins(mod))
         profile.removePlugins(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
     }
 
     private fun uninstallMod(fxMod: FXMod) {
-        UpdateGameContentDialog().showAndWait(stage, fxMod, UpdateGameContentController.Action.UNINSTALL, contentManager)
+        undeployMod(fxMod)
+
         val mod = fxMod.mod
+        UpdateGameContentDialog().showAndWait(stage, mod, UNINSTALL, contentManager)
+
         profile.removeMod(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
         game.pluginManager.write(profile.plugins)
         game.mods.remove(mod)
         game.modSettingsFile(mod.name).delete()
-
-        tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(profile.plugins)
-        tableMods.items.remove(fxMod)
-
-        updateAllConflicts()
     }
 
-    private fun findFxModByMod(mod: Mod) = tableMods.items.first { it.mod == mod }
+    private fun editModProperties(fxMod: FXMod) {
+        val result = ModSettingsDialog().showAndWait(stage, fxMod.mod)
+        if (result.action == OK) {
+            val mod = fxMod.mod
+            val oldName = mod.name
+            game.modSettingsFile(oldName).delete()
+
+            fxMod.modNameProperty.value = result.data["name"] as String
+            fxMod.modVersionProperty.value = result.data["version"] as String
+
+            serDeser.save(game.modSettingsFile(mod.name), mod)
+            contentManager.relocateModContent(oldName, mod.name)
+
+            val profileMod = profile.getProfileModByModName(oldName)
+            profileMod.modName = mod.name
+            serDeser.save(game.profileSettingsFile(profile.name), profile)
+        }
+    }
 
     @FXML
     fun onAddUnpackedModButtonPressed() {

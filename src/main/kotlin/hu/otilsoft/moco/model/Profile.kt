@@ -49,4 +49,6 @@ class Profile(var name: String = "New Profile") {
     fun getProfileModByModName(modName: String) = mods.first { it.modName == modName }
 
     fun indexOf(mod: Mod) = listModNames().indexOf(mod.name)
+
+    fun listDeployModNames() = mods.filter { it.isDeployed() }.map { it.modName }
 }

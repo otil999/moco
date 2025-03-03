@@ -3,7 +3,7 @@ package hu.otilsoft.moco.view
 import hu.otilsoft.moco.ContentManager
 import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
-import hu.otilsoft.moco.model.FXMod
+import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
@@ -24,10 +24,10 @@ import java.util.*
 class UpdateGameContentDialog {
     private val dialogName = "update_game_content"
 
-    fun showAndWait(stage: Stage, fxMod: FXMod, action: Action, contentManager: ContentManager): DialogResult {
+    fun showAndWait(stage: Stage, mod: Mod, action: Action, contentManager: ContentManager): DialogResult {
         val resources = ResourceBundle.getBundle(dialogName)
         val dialog = Stage()
-        val controller = UpdateGameContentController(dialog, fxMod, action, contentManager)
+        val controller = UpdateGameContentController(dialog, mod, action, contentManager)
 
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), resources)
         fxmlLoader.setController(controller)
@@ -44,7 +44,7 @@ class UpdateGameContentDialog {
 
 class UpdateGameContentController(
     private val stage: Stage,
-    private val fxMod: FXMod,
+    private val mod: Mod,
     private val action: Action,
     private val contentManager: ContentManager
 ) : Initializable {
@@ -59,7 +59,7 @@ class UpdateGameContentController(
     override fun initialize(url: URL, resources: ResourceBundle) {
         this.resources = resources
         Thread(UndeployTask()).start()
-        labelMod.text = "${resources.getString("LABEL.MOD")}: ${fxMod.mod.name}"
+        labelMod.text = "${resources.getString("LABEL.MOD")}: ${mod.name}"
         stage.icons.add(Image(resources.getString("WINDOW.ICON")))
         stage.title = resources.getString("WINDOW.TITLE")
     }
@@ -70,7 +70,6 @@ class UpdateGameContentController(
         private var counter = 0
 
         override fun call(): Any {
-            val mod = fxMod.mod
             when (action) {
                 DEPLOY -> contentManager.deployMod(mod, this::progress)
                 UNDEPLOY -> contentManager.undeployMod(mod, this::progress)
@@ -81,7 +80,7 @@ class UpdateGameContentController(
 
         private fun progress(action: Action, file: String) {
             val actionKey = "LABEL.ACTION_$action"
-            val progress = counter++.toDouble() / fxMod.mod.files.size
+            val progress = counter++.toDouble() / mod.files.size
             Platform.runLater {
                 progressBar.progress = progress
                 labelAction.text = "${resources.getString("LABEL.ACTION")}: ${resources.getString(actionKey)}"
@@ -90,7 +89,7 @@ class UpdateGameContentController(
         }
 
         override fun failed() {
-            println("MI AZ ISTEN FASZA")
+            println("WTF!")
             this.exception.printStackTrace()
         }
 

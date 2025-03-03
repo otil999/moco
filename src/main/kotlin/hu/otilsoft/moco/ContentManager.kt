@@ -13,6 +13,9 @@ import kotlin.io.path.isRegularFile
 class ContentManager(val game: Game) {
     fun modLocation(mod: Mod): Path = game.mocoModsDir().resolve(mod.name)
 
+    fun relocateModContent(oldName: String, newName: String) =
+        game.mocoModsDir().resolve(oldName).toFile().renameTo(game.mocoModsDir().resolve(newName).toFile())
+
     fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
         val modSourcePath = game.mocoModsDir().resolve(mod.name)
         mod.files.forEach {

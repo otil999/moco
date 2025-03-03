@@ -17,9 +17,7 @@ class ConflictManager {
         return result
     }
 
-    fun createDetailedConflicts(mod: Mod, otherMods: List<Mod>): Conflict {
-        val conflict = DetailedConflict(mod)
-        conflict.findConflicts(otherMods)
-        return conflict
-    }
+    fun createBriefConflict(mod: Mod, otherMods: List<Mod>) = BriefConflict(mod).apply { findConflicts(otherMods) }
+
+    fun createDetailedConflicts(mod: Mod, otherMods: List<Mod>) = DetailedConflict(mod).apply { findConflicts(otherMods) }
 }
