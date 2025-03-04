@@ -17,6 +17,9 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     OBLIVION("oblivion","Oblivion") {
         override fun newInstance() = Oblivion().apply { setDefaults() }
+    },
+    FALLOUT3("fallout3","Fallout 3") {
+        override fun newInstance() = Fallout3().apply { setDefaults() }
     };
 
     companion object {
@@ -182,7 +185,7 @@ abstract class AbstractGame(
 
 
 @Serializable
-class Morrowind : AbstractGame("Morrowind", "morrowind") {
+class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGame.MORROWIND.internalName) {
     override fun setDefaults() {
         gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Morrowind")
         launcherExecutable = gameDir.resolve("Morrowind Launcher.exe")
@@ -201,7 +204,7 @@ class Morrowind : AbstractGame("Morrowind", "morrowind") {
 
 
 @Serializable
-class Oblivion : AbstractGame("Oblivion", "oblivion") {
+class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.OBLIVION.internalName) {
     override fun setDefaults() {
         gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Oblivion")
         gameExecutable = gameDir.resolve("Oblivion.exe")
@@ -220,7 +223,7 @@ class Oblivion : AbstractGame("Oblivion", "oblivion") {
 
 
 @Serializable
-class Fallout3 : AbstractGame("Fallout 3", "fallout3") {
+class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.FALLOUT3.internalName) {
     override fun setDefaults() {
         gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")
         gameExecutable = gameDir.resolve("Fallout3.exe")
@@ -240,4 +243,5 @@ class Fallout3 : AbstractGame("Fallout 3", "fallout3") {
 val module = SerializersModule {
     polymorphic(baseClass = Game::class, actualClass = Morrowind::class, actualSerializer = serializer())
     polymorphic(baseClass = Game::class, actualClass = Oblivion::class, actualSerializer = serializer())
+    polymorphic(baseClass = Game::class, actualClass = Fallout3::class, actualSerializer = serializer())
 }
