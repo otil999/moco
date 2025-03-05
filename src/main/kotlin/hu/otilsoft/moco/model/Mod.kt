@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.nio.file.Path
 import java.time.LocalDateTime
+import kotlin.io.path.extension
 import kotlin.io.path.name
 
 
@@ -26,9 +27,9 @@ data class Mod(
     @get:Synchronized
     private val pluginNames: MutableSet<String> = mutableSetOf()
 
-    private fun listMasters(): List<Path> = files.filter { it.endsWith("esm") }
-    private fun listArchives(): List<Path> = files.filter { it.endsWith("ba2") || it.endsWith("bsa") }
-    private fun listPlugins(): List<Path> = files.filter { it.toString().uppercase().endsWith("ESP") }
+    private fun listMasters(): List<Path> = files.filter { it.extension == "esm" }
+    private fun listArchives(): List<Path> = files.filter { it.extension in sequenceOf("ba2", "bsa") }
+    private fun listPlugins(): List<Path> = files.filter { it.extension.uppercase() == "ESP" }
 
     fun listPluginNames(): Set<String> {
         if (pluginNames.isEmpty()) {

@@ -167,7 +167,7 @@ open class OblivionPluginManager(private val gameModDir: Path) : AbstractPluginM
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
     protected open val unmanagedPluginNames = listOf(
-        "Oblivion.emd",
+        "Oblivion.esm",
         "DLCHorseArmor.esp",
         "DLCMehrunesRazor.esp",
         "Knights.esp",
@@ -222,7 +222,7 @@ open class OblivionPluginManager(private val gameModDir: Path) : AbstractPluginM
 }
 
 
-class Fallout3PluginManager(gameDir: Path) : OblivionPluginManager(gameDir) {
+class Fallout3PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
     override val pluginsFileHeader = """
         # This file is used by Fallout 3 to keep track of your downloaded content.
         # Please do not modify this file.

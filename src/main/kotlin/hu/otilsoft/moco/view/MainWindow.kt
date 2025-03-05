@@ -584,24 +584,22 @@ class MainController(private val stage: Stage) : Initializable {
         val modsConflicts = updateAllConflicts()
 
         val mod = fxMod.mod
-        val profileMod = profile.getProfileModByModName(mod.name)
-        if (profileMod.isDeployed()) {
-            UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, contentManager)
-            modsConflicts[mod]?.let { conflict ->
-                conflict.listWinnerMods().forEach {
-                    // deploy winners
-                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
-                }
+        UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, contentManager)
+        modsConflicts[mod]?.let { conflict ->
+            conflict.listWinnerMods().forEach {
+                // deploy winners
+                winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
             }
         }
 
         fxMod.deployTimeProperty.value = LocalDateTime.now()
 
-        profile.addPlugins(mod)
+        val modPlugins = profile.addPlugins(mod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(profile.listPlugins(mod))
+        if (!tableLoadOrder.items.containsAll(modPlugins)) {
+            tableLoadOrder.items.addAll(modPlugins)
+        }
     }
 
     private fun undeployMod(fxMod: FXMod) {
@@ -641,6 +639,8 @@ class MainController(private val stage: Stage) : Initializable {
         game.pluginManager.write(profile.plugins)
         game.mods.remove(mod)
         game.modSettingsFile(mod.name).delete()
+
+        tableMods.items.remove(fxMod)
     }
 
     private fun editModProperties(fxMod: FXMod) {

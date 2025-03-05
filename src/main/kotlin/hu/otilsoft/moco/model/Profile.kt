@@ -29,26 +29,25 @@ class Profile(var name: String = "New Profile") {
         mods.add(ProfileMod(mod.name, LocalDateTime.MIN))
     }
 
-    fun addMods(mods: List<Mod>) {
-        mods.forEach { addMod(it) }
-    }
-
     fun removeMod(mod: Mod) {
         removePlugins(mod)
         mods.remove(getProfileModByModName(mod.name))
     }
 
-    fun addPlugins(mod: Mod) {
-        val pluginNames = plugins.map { it.name }
-        plugins.addAll(mod.listPluginNames().filter { !pluginNames.contains(it) }.map { Plugin(it, managed = true) })
+    fun addPlugins(mod: Mod): Set<Plugin> {
+        val modPlugins = mod.listPluginNames().map { Plugin(it, managed = true) }.toSet()
+        plugins.addAll(modPlugins.filter { !plugins.contains(it) })
+        return modPlugins
     }
 
-    fun listPlugins(mod: Mod): Set<Plugin> = plugins.filter { mod.listPluginNames().contains(it.name) }.toSet()
+    fun listPlugins(mod: Mod): Set<Plugin> {
+        val pluginNames = mod.listPluginNames()
+        return plugins.filter { pluginNames.contains(it.name) }.toSet()
+    }
+
     fun removePlugins(mod: Mod) = plugins.removeAll(listPlugins(mod))
 
     fun getProfileModByModName(modName: String) = mods.first { it.modName == modName }
 
     fun indexOf(mod: Mod) = listModNames().indexOf(mod.name)
-
-    fun listDeployModNames() = mods.filter { it.isDeployed() }.map { it.modName }
 }

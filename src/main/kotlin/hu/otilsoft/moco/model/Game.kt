@@ -227,6 +227,7 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
     override fun setDefaults() {
         gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")
         gameExecutable = gameDir.resolve("Fallout3.exe")
+        launcherExecutable = gameDir.resolve("Fallout3Launcher.exe")
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Saves")
         mocoDataDir = Path.of("E:", "Modding", "moco", "fallout3")
@@ -236,7 +237,7 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
         )
     }
 
-    override fun createPluginManager() = Fallout3PluginManager(gameDir)
+    override fun createPluginManager() = Fallout3PluginManager(gameModDir)
 }
 
 
