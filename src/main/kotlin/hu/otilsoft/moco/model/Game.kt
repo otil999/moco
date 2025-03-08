@@ -199,7 +199,7 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
         )
     }
 
-    override fun createPluginManager() = MorrowindPluginsManager(gameDir)
+    override fun createPluginManager() = MorrowindPluginsManager(gameDir, gameModDir)
 }
 
 

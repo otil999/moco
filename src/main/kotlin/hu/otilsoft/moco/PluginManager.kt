@@ -83,7 +83,7 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
         .toMutableList()
 }
 
-class MorrowindPluginsManager(gameDir: Path) : AbstractPluginManager() {
+class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : AbstractPluginManager() {
     override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
     private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
 
@@ -152,6 +152,17 @@ class MorrowindPluginsManager(gameDir: Path) : AbstractPluginManager() {
         }
         pluginsFile.parent.resolve("Morrowind.ini").deleteIfExists()
         pluginsFile.parent.resolve("MorrowindCucc.ini").toFile().renameTo(pluginsFile.parent.resolve("Morrowind.ini").toFile())
+
+        val firstPluginDate = LocalDateTime.of(2002, 5, 1, 0, 0, 0)
+        plugins
+            .filter { it.enabled }
+            .forEachIndexed { index, plugin -> updatePluginLastModified(index, plugin, firstPluginDate) }
+    }
+
+    private fun updatePluginLastModified(index: Int, plugin: Plugin, firstPluginDate: LocalDateTime) {
+        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
+        val pluginFile = gameModDir.resolve(plugin.name)
+        pluginFile.setLastModifiedTime(FileTime.from(fileDate))
     }
 }
 

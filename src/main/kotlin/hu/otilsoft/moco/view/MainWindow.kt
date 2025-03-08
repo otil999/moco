@@ -468,7 +468,7 @@ class MainController(private val stage: Stage) : Initializable {
         Thread(LaunchGameTask(stage.scene, profile, game)).start()
     }
 
-    private class LaunchGameTask(private val scene: Scene, private val profile: Profile, private val game: Game) : Task<Any>() {
+    private class LaunchGameTask(private val scene: Scene, profile: Profile, private val game: Game) : Task<Any>() {
         private val saveGameManager = SaveGameManager(game, profile)
 
         override fun call(): Any {

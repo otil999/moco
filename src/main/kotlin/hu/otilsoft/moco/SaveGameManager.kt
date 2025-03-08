@@ -27,7 +27,6 @@ class SaveGameManager(game: Game, private val profile: Profile) {
     }
 
     fun installSaves() {
-        println(profile.useProfileSaves)
         if (profile.useProfileSaves) {
             backupVanillaSaves()
 
