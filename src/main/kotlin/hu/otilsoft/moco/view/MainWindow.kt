@@ -132,7 +132,11 @@ class MainController(private val stage: Stage) : Initializable {
         profile.mods.add(row.index, profileMod)
         serDeser.save(game.profileSettingsFile(profile.name), profile)
 
-        deployMod(tableMods.items[row.index])
+        if (profileMod.isDeployed()) {
+            deployMod(tableMods.items[row.index])
+        } else {
+            updateAllConflicts()
+        }
     }
 
     open class SimpleTableCell : TableCell<Plugin, Any>() {
@@ -753,12 +757,6 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     // -- PLUGIN MANAGEMENT
-
-
-    private fun registerModPlugin(mod: Mod) {
-
-    }
-
 
     @Serializable
     private data class ApplicationSettings(
