@@ -458,6 +458,8 @@ class MainController(private val stage: Stage) : Initializable {
             game.gameModDir = Path.of(result.data["gameModDir"] as String)
             game.useHardLinks = result.data["useHardLinks"] as Boolean
             game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
+            game.gameExecutable = Path.of(result.data["gameExecutable"] as String)
+            game.launcherExecutable = Path.of(result.data["gameLauncher"] as String)
             serDeser.save(gameSettingsFile(game.internalName), game)
         }
     }

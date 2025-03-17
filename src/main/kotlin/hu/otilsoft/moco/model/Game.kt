@@ -7,8 +7,10 @@ import kotlinx.serialization.Transient
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.serializer
 import java.io.File
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.*
+import kotlin.streams.toList
 
 
 enum class SupportedGame(val internalName: String, val displayName: String) {
@@ -128,19 +130,17 @@ abstract class AbstractGame(
     }
 
     private fun loadModMetadataFiles(): List<Path> =
-        mocoModsDir()
-            .toFile()
-            .walk()
-            .filter { it.isFile && it.extension == "json" }
-            .map { it.toPath() }
+        Files
+            .walk(mocoModsDir(), 1)
+            .filter { it.isRegularFile() && it.extension == "json" }
             .toList()
 
     override fun availableProfileNames(): Set<String> =
-        mocoProfilesDir()
-            .toFile()
-            .walk()
-            .filter { it.isFile && it.extension == "json" }
+        Files
+            .walk(mocoProfilesDir(), 1)
+            .filter { it.isRegularFile() && it.extension == "json" }
             .map { it.nameWithoutExtension }
+            .toList()
             .toSet()
 
     override fun launch() {
@@ -225,14 +225,14 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
 @Serializable
 class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.FALLOUT3.internalName) {
     override fun setDefaults() {
-        gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Fallout 3 goty")
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout 3 goty")
         gameExecutable = gameDir.resolve("Fallout3.exe")
         launcherExecutable = gameDir.resolve("Fallout3Launcher.exe")
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Saves")
-        mocoDataDir = Path.of("E:", "Modding", "moco", "fallout3")
+        mocoDataDir = Path.of(System.getenv("USERPROFILE"), "moco", "fallout3")
         launchCommand = listOf(
-            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
+            Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steam.exe").toString(),
             "steam://rungameid/22370"
         )
     }

@@ -15,6 +15,7 @@ import javafx.scene.control.CheckBox
 import javafx.scene.control.TextField
 import javafx.scene.image.Image
 import javafx.stage.DirectoryChooser
+import javafx.stage.FileChooser
 import javafx.stage.Modality
 import javafx.stage.Stage
 import java.net.URL
@@ -44,11 +45,14 @@ class GameSettingsDialog {
 
 class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
     private val directoryChooser = DirectoryChooser()
+    private val fileChooser = FileChooser()
     val dialogResult: DialogResult = DialogResult(CANCEL)
 
     @FXML private lateinit var textFieldMocoDataDir: TextField
     @FXML private lateinit var textFieldGameDir: TextField
     @FXML private lateinit var textFieldGamePluginsDir: TextField
+    @FXML private lateinit var textFieldGameLauncher: TextField
+    @FXML private lateinit var textFieldGameExecutable: TextField
     @FXML private lateinit var checkBoxUseHardLinks: CheckBox
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
@@ -61,6 +65,8 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         textFieldMocoDataDir.text = game.mocoDataDir.toString()
         textFieldGameDir.text = game.gameDir.toString()
         textFieldGamePluginsDir.text = game.gameModDir.toString()
+        textFieldGameLauncher.text = game.launcherExecutable.toString()
+        textFieldGameExecutable.text = game.gameExecutable.toString()
         checkBoxUseHardLinks.isSelected = game.useHardLinks
 
         buttonOk.text = resources.getString("BUTTON.OK")
@@ -81,17 +87,31 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
 
     @FXML
     fun onMocoDataDirChoose() {
-        chooseDirectory(game.mocoDataDir)?.let { game.mocoDataDir = it }
+        chooseDirectory(game.mocoDataDir)?.let { textFieldMocoDataDir.text = it.toString() }
     }
 
     @FXML
     fun onGameDirChoose() {
-        chooseDirectory(game.gameDir)?.let { game.gameDir = it }
+        chooseDirectory(game.gameDir)?.let { textFieldGameDir.text = it.toString() }
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
-        chooseDirectory(game.gameModDir)?.let { game.gameModDir = it }
+        chooseDirectory(game.gameModDir)?.let { textFieldGamePluginsDir.text = it.toString() }
+    }
+
+    @FXML
+    fun onGameLauncherChoose() {
+        chooseFile(game.gameDir)?.let { textFieldGameLauncher.text = it.toString() }
+    }
+
+    private fun chooseFile(path: Path): Path? {
+        return fileChooser.showOpenDialog(stage.owner)?.toPath()
+    }
+
+    @FXML
+    fun onGameExecutableChoose() {
+        chooseFile(game.gameDir)?.let { textFieldGameExecutable.text = it.toString() }
     }
 
     @FXML
@@ -101,6 +121,8 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
             "mocoDataDir" to textFieldMocoDataDir.text,
             "gameDir" to textFieldGameDir.text,
             "gameModDir" to textFieldGamePluginsDir.text,
+            "gameLauncher" to textFieldGameLauncher.text,
+            "gameExecutable" to textFieldGameExecutable.text,
             "useHardLinks" to checkBoxUseHardLinks.isSelected
         )
         stage.close()

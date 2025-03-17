@@ -11,8 +11,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-
-<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
    <children>
       <GridPane hgap="5.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" vgap="5.0" VBox.vgrow="ALWAYS">
         <columnConstraints>
@@ -24,6 +23,8 @@
           <RowConstraints fillHeight="false" vgrow="NEVER" />
           <RowConstraints fillHeight="false" vgrow="NEVER" />
           <RowConstraints fillHeight="false" vgrow="NEVER" />
+            <RowConstraints minHeight="10.0" vgrow="NEVER" />
+            <RowConstraints minHeight="10.0" vgrow="NEVER" />
             <RowConstraints maxHeight="1.7976931348623157E308" valignment="TOP" vgrow="ALWAYS" />
         </rowConstraints>
          <children>
@@ -36,7 +37,13 @@
             <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="2" />
             <TextField fx:id="textFieldGamePluginsDir" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="2" />
             <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="2" />
-            <CheckBox fx:id="checkBoxUseHardLinks" mnemonicParsing="false" text="%CHECKBOX.USE_HARDLINKS" GridPane.columnSpan="2147483647" GridPane.rowIndex="3" />
+            <CheckBox fx:id="checkBoxUseHardLinks" mnemonicParsing="false" text="%CHECKBOX.USE_HARDLINKS" GridPane.columnSpan="2147483647" GridPane.rowIndex="5" />
+            <Label text="%LABEL.GAME_LAUNCHER" GridPane.rowIndex="3" />
+            <TextField fx:id="textFieldGameLauncher" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+            <Button layoutX="479.0" layoutY="75.0" mnemonicParsing="false" onAction="#onGameLauncherChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="3" />
+            <Label layoutX="15.0" layoutY="109.0" text="%LABEL.GAME_EXECUTABLE" GridPane.rowIndex="4" />
+            <TextField fx:id="textFieldGameExecutable" editable="false" layoutX="174.0" layoutY="105.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+            <Button layoutX="479.0" layoutY="105.0" mnemonicParsing="false" onAction="#onGameExecutableChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="4" />
          </children>
          <padding>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

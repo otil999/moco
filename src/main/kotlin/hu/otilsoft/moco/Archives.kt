@@ -82,7 +82,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 
 class UnRar(override val pack: Path) : AbstractPackageExtractor() {
     private val fileRegexp = Regex("^\\s*(.{7})\\s*(\\d*)\\s*(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2})\\s*(.*)$")
-    private val archiver = "e:\\Applications\\UnRAR.exe"
+    private val archiver = "d:\\application\\UnRAR.exe"
     override var listCliCommand = arrayOf(archiver, "l", pack.toString())
 
     override fun parseContentOutput(lines: List<String>): List<Path> {
@@ -102,9 +102,9 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
             .map { Path.of(it.groups[4]?.value ?: "") }
     }
 
-    override fun getExtractCliCommand(destDir: Path, excludes: Set<Path>): Array<String> {
-        createTempIncludeFile(excludes)
-        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-i@${tempFile}", pack.toString())
+    override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
+        createTempIncludeFile(includes)
+        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", pack.toString(), "@${tempFile}")
     }
 }
 
@@ -112,7 +112,7 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
 //    private val archiver = Path.of(System.getenv("USERPROFILE")).resolve("7za.exe").toString()
 //    private val archiver = Path.of("d:\\7za.exe").toString()
-    private val archiver = "e:\\Applications\\7za.exe"
+    private val archiver = "d:\\application\\7za.exe"
     private val pathPrefix = "Path = "
     override var listCliCommand = arrayOf(archiver, "l", "-ba", "-slt", pack.toString())
 
