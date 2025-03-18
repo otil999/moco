@@ -154,7 +154,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     class ModIndexTableCell : TableCell<FXMod, Int>() {
         override fun updateItem(item: Int?, empty: Boolean) {
-            text = if (empty) null else index.toString()
+            text = if (empty) null else (index + 1).toString()
         }
     }
 
@@ -592,10 +592,12 @@ class MainController(private val stage: Stage) : Initializable {
         val mod = fxMod.mod
         UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, contentManager)
         modsConflicts[mod]?.let { conflict ->
-            conflict.listWinnerMods().forEach {
-                // deploy winners
-                winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
-            }
+            conflict.listWinnerMods()
+                .filter { winnerMod -> profile.getProfileModByModName(winnerMod.name).isDeployed() }
+                .forEach {
+                    // deploy winners
+                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                }
         }
 
         fxMod.deployTimeProperty.value = LocalDateTime.now()
@@ -617,14 +619,18 @@ class MainController(private val stage: Stage) : Initializable {
             UpdateGameContentDialog().showAndWait(stage, mod, UNDEPLOY, contentManager)
             fxMod.deployTimeProperty.value = LocalDateTime.MIN
             modsConflicts[mod]?.let { conflict ->
-                conflict.listLoserMods().forEach {
-                    // deploy losers
-                    loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, contentManager)
-                }
-                conflict.listWinnerMods().forEach {
-                    // deploy winners
-                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
-                }
+                conflict.listLoserMods()
+                    .filter { loserMod -> profile.getProfileModByModName(loserMod.name).isDeployed() }
+                    .forEach {
+                        // deploy losers
+                        loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, contentManager)
+                    }
+                conflict.listWinnerMods()
+                    .filter { winnerMod -> profile.getProfileModByModName(winnerMod.name).isDeployed() }
+                    .forEach {
+                        // deploy winners
+                        winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                    }
             }
         }
 
@@ -647,6 +653,8 @@ class MainController(private val stage: Stage) : Initializable {
         game.modSettingsFile(mod.name).delete()
 
         tableMods.items.remove(fxMod)
+
+        updateAllConflicts()
     }
 
     private fun editModProperties(fxMod: FXMod) {
