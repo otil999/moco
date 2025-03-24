@@ -1,6 +1,6 @@
 package hu.otilsoft.moco.view
 
-import ArchiveInvalidator
+import hu.otilsoft.moco.ArchiveInvalidator
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*

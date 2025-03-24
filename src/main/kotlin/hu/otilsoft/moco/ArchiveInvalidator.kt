@@ -1,3 +1,5 @@
+package hu.otilsoft.moco
+
 import hu.otilsoft.moco.model.Game
 import java.io.BufferedWriter
 import java.io.FileWriter
