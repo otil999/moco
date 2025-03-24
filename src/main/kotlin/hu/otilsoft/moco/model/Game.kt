@@ -2,15 +2,14 @@ package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.serializer
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.*
-import kotlin.streams.toList
 
 
 enum class SupportedGame(val internalName: String, val displayName: String) {
@@ -22,10 +21,13 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     FALLOUT3("fallout3","Fallout 3") {
         override fun newInstance() = Fallout3().apply { setDefaults() }
+    },
+    NEWVEGAS("newvegas","Fallout: New Vegas") {
+        override fun newInstance() = NewVegas().apply { setDefaults() }
     };
 
     companion object {
-        fun internalNameOf(internalName: String) = entries.first { it.internalName == internalName }
+        fun of(internalName: String) = entries.first { it.internalName == internalName }
     }
     abstract fun newInstance(): Game
 }
@@ -45,19 +47,39 @@ interface Game {
 
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
+    var profiles: MutableSet<Profile>
 
     fun getModByName(name: String): Mod = mods.first { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
-    fun mocoProfilesDir(): Path = mocoDataDir.resolve("profiles")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
     fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
-    fun profileSettingsFile(profileName: String): File = mocoProfilesDir().resolve("$profileName.json").toFile()
+    fun gameIniFile(): Path
 
     fun setDefaults()
-    fun initialize()
-    fun availableProfileNames(): Set<String>
-    fun launch()
-    fun delete()
+
+    @OptIn(ExperimentalPathApi::class)
+    fun delete() {
+        mocoDataDir.deleteRecursively()
+    }
+
+    fun createPluginManager(): PluginManager
+
+    fun initialize() {
+        if (!mocoModsDir().exists()) {
+            mocoModsDir().createDirectories()
+        }
+        pluginManager = createPluginManager()
+        loadMods()
+    }
+
+    private fun loadMods() {
+        val loadedMods = Files
+            .walk(mocoModsDir(), 1)
+            .filter { it.isRegularFile() && it.extension == "json" }
+            .map { serDeser.load<Mod>(modSettingsFile(it.nameWithoutExtension)) }
+            .toList()
+        mods.addAll(loadedMods)
+    }
 
     fun listModsInProfile(profile: Profile): List<Mod> {
         val gameModNames = mods.map { it.name }
@@ -67,10 +89,91 @@ interface Game {
             .map { getModByName(it) }
     }
 
-    fun profileModsSublistFromMod(profile: Profile, mod: Mod): List<Mod> {
-        val profileMods = listModsInProfile(profile)
-        return profileMods.subList(profile.indexOf(mod) + 1, profileMods.size)
+    fun modLocation(mod: Mod): Path = mocoModsDir().resolve(mod.name)
+
+    fun buildModContent(mod: Mod) {
+        val location = modLocation(mod)
+        mod.files.clear()
+        mod.files.addAll(location
+            .toFile()
+            .walk()
+            .filter { it.isFile }
+            .map { location.relativize(it.toPath()) }
+            .toList()
+        )
+        serDeser.save(modSettingsFile(mod.name), mod)
     }
+
+    fun availableProfileNames(): Set<String> = profiles.map { it.name }.toSet()
+
+    fun getProfile(name: String) = profiles.first { it.name == name }
+
+    fun relocateModContent(oldName: String, newName: String) =
+        mocoModsDir().resolve(oldName).toFile().renameTo(mocoModsDir().resolve(newName).toFile())
+
+    fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
+        val modSourcePath = mocoModsDir().resolve(mod.name)
+        mod.files.forEach {
+            listener(Action.DEPLOY, it.toString())
+            try {
+                val contentFile = gameModDir.resolve(it)
+                contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
+
+                if (useHardLinks) {
+                    Files.deleteIfExists(contentFile)
+                    Files.createLink(contentFile, modSourcePath.resolve(it))
+                } else {
+                    Files.copy(modSourcePath.resolve(it), contentFile)
+                }
+            } catch (ex: IOException) {
+                println("Link already exists: $it.")
+            }
+        }
+    }
+
+    fun undeployMod(mod: Mod, listener: (Action, String) -> Unit) {
+        val subDirsToDelete = mutableSetOf<Path>()
+        mod.files.forEach { path ->
+            println(path)
+            val sourcePath = gameModDir.resolve(path)
+            listener(Action.UNDEPLOY, path.toString())
+            if (sourcePath.isRegularFile()) {
+                try {
+                    sourcePath.deleteIfExists()
+                    var parent = sourcePath.parent
+                    while (parent != gameModDir) {
+                        subDirsToDelete.add(parent)
+                        parent = parent.parent
+                    }
+                } catch (ex: IOException) {
+                    ex.printStackTrace()
+                }
+            }
+        }
+        subDirsToDelete.sortedDescending().forEach {
+            try {
+                it.deleteIfExists()
+            } catch (ex: IOException) {
+                ex.printStackTrace()
+            }
+        }
+    }
+
+    fun deleteMod(mod: Mod, listener: (Action, String) -> Unit) {
+        undeployMod(mod, listener)
+        mocoModsDir().resolve(mod.name).recursiveDelete(listener)
+    }
+
+    // TODO: Copy mod content from a folder
+//    fun copy(printStream: PrintStream = System.out) {
+//        Files.walk(pack).forEach { source ->
+//            run {
+//                printStream.print(source)
+//                Files.copy(source, mocoModDestinationPath.resolve(source.relativeTo(pack)))
+//                printStream.println("...done")
+//            }
+//        }
+//    }
 }
 
 
@@ -107,80 +210,7 @@ abstract class AbstractGame(
     @Transient
     override var mods = mutableSetOf<Mod>()
 
-    @OptIn(ExperimentalPathApi::class)
-    override fun delete() {
-        mocoDataDir.deleteRecursively()
-    }
-
-    override fun initialize() {
-        if (!mocoModsDir().exists()) {
-            mocoModsDir().createDirectories()
-        }
-        if (!mocoProfilesDir().exists()) {
-            mocoProfilesDir().createDirectories()
-        }
-        pluginManager = createPluginManager()
-        loadMods()
-    }
-
-    protected abstract fun createPluginManager(): PluginManager
-
-    private fun loadMods() {
-        mods.addAll(loadModMetadataFiles().map { serDeser.load(modSettingsFile(it.nameWithoutExtension)) })
-    }
-
-    private fun loadModMetadataFiles(): List<Path> =
-        Files
-            .walk(mocoModsDir(), 1)
-            .filter { it.isRegularFile() && it.extension == "json" }
-            .toList()
-
-    override fun availableProfileNames(): Set<String> =
-        Files
-            .walk(mocoProfilesDir(), 1)
-            .filter { it.isRegularFile() && it.extension == "json" }
-            .map { it.nameWithoutExtension }
-            .toList()
-            .toSet()
-
-    override fun launch() {
-        val processBuilder = ProcessBuilder(launchCommand)
-        processBuilder.directory(gameDir.toFile())
-        processBuilder.start()
-        if (launcherExecutable != defaultPath) {
-            if (waitForProcess(launcherExecutable.name)) {
-                waitForProcess(gameExecutable.name)
-            }
-        } else {
-            waitForProcess(gameExecutable.name)
-        }
-    }
-
-    private fun waitForProcess(processName: String, retry: Int = 3): Boolean {
-        var retryCounter = 0
-        while (true) {
-            if (findProcess(processName)) {
-                break
-            }
-            Thread.sleep(1000)
-            retryCounter++
-            if (retryCounter > retry) {
-                return false
-            }
-        }
-        while (true) {
-            if (!findProcess(processName)) {
-                break
-            }
-            Thread.sleep(1000)
-        }
-        return true
-    }
-
-    private fun findProcess(processName: String) = ProcessHandle
-        .allProcesses()
-        .map { it.info().command() }
-        .anyMatch { it.isPresent && it.get().contains(processName) }
+    override var profiles: MutableSet<Profile> = mutableSetOf()
 }
 
 
@@ -192,7 +222,7 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
         gameExecutable = gameDir.resolve("Morrowind.exe")
         gameModDir = gameDir.resolve("Data Files")
         savesDir = gameDir.resolve("Saves")
-        mocoDataDir = Path.of("E:", "Modding", "moco", "morrowind")
+        mocoDataDir = mocoDataDir.resolve("morrowind")
         launchCommand = listOf(
             Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
             "steam://rungameid/22320"
@@ -200,6 +230,7 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
     }
 
     override fun createPluginManager() = MorrowindPluginsManager(gameDir, gameModDir)
+    override fun gameIniFile() = gameDir.resolve("Morrowind.ini")
 }
 
 
@@ -211,7 +242,7 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
         launcherExecutable = gameDir.resolve("OblivionLauncher.exe")
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Saves")
-        mocoDataDir = Path.of("E:", "Modding", "moco", "oblivion")
+        mocoDataDir = mocoDataDir.resolve("oblivion")
         launchCommand = listOf(
             Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
             "steam://rungameid/22330"
@@ -219,6 +250,7 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
     }
 
     override fun createPluginManager() = OblivionPluginManager(gameModDir)
+    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Oblivion.ini")
 }
 
 
@@ -230,7 +262,7 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
         launcherExecutable = gameDir.resolve("Fallout3Launcher.exe")
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Saves")
-        mocoDataDir = Path.of(System.getenv("USERPROFILE"), "moco", "fallout3")
+        mocoDataDir = mocoDataDir.resolve("fallout3")
         launchCommand = listOf(
             Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steam.exe").toString(),
             "steam://rungameid/22370"
@@ -238,11 +270,25 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
     }
 
     override fun createPluginManager() = Fallout3PluginManager(gameModDir)
+    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Fallout3.ini")
 }
 
 
-val module = SerializersModule {
-    polymorphic(baseClass = Game::class, actualClass = Morrowind::class, actualSerializer = serializer())
-    polymorphic(baseClass = Game::class, actualClass = Oblivion::class, actualSerializer = serializer())
-    polymorphic(baseClass = Game::class, actualClass = Fallout3::class, actualSerializer = serializer())
+@Serializable
+class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.NEWVEGAS.internalName) {
+    override fun setDefaults() {
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout New Vegas enplczru")
+        gameExecutable = gameDir.resolve("FalloutNV.exe")
+        launcherExecutable = gameDir.resolve("FalloutNVLauncher.exe")
+        gameModDir = gameDir.resolve("Data")
+        savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "FalloutNV", "Saves")
+        mocoDataDir = mocoDataDir.resolve(SupportedGame.NEWVEGAS.internalName)
+        launchCommand = listOf(
+            Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steam.exe").toString(),
+            "steam://rungameid/22490"
+        )
+    }
+
+    override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
+    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "FalloutNV", "FalloutPrefs.ini")
 }

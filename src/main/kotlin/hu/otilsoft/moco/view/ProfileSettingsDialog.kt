@@ -53,6 +53,7 @@ class ProfileSettingsController(val stage: Stage, private val profile: Profile) 
         stage.onShown = OwnerCenterEventHandler()
 
         textFieldProfileName.text = profile.name
+        textFieldProfileName.isDisable = profile.name == "Default"
         checkBoxProfileSaves.isSelected =  profile.useProfileSaves
 
         buttonOk.text = resources.getString("BUTTON.OK")

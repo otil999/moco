@@ -1,5 +1,6 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.model.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
@@ -8,6 +9,8 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.serializer
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -53,4 +56,12 @@ class SerDeser private constructor() {
         val fis = FileInputStream(settingsFile)
         AutoCloseable { fis.close() }.use { return json.decodeFromStream(fis) }
     }
+}
+
+
+val module = SerializersModule {
+    polymorphic(baseClass = Game::class, actualClass = Morrowind::class, actualSerializer = serializer())
+    polymorphic(baseClass = Game::class, actualClass = Oblivion::class, actualSerializer = serializer())
+    polymorphic(baseClass = Game::class, actualClass = Fallout3::class, actualSerializer = serializer())
+    polymorphic(baseClass = Game::class, actualClass = NewVegas::class, actualSerializer = serializer())
 }

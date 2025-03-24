@@ -243,3 +243,15 @@ class Fallout3PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir
 
     override val unmanagedPluginNames = listOf("Fallout3.esm", "Anchorage.esm", "ThePitt.esm", "BrokenSteel.esm", "PointLookout.esm", "Zeta.esm")
 }
+
+
+class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
+    override val pluginsFileHeader = """
+        # This file is used by Fallout New Vegas to keep track of your downloaded content.
+        # Please do not modify this file.
+    """.trimIndent()
+
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "FalloutNV", "Plugins.txt")
+
+    override val unmanagedPluginNames = listOf("FalloutNV.esm", "CaravanPack.esm", "ClassicPack.esm", "FalloutNV_lang.esp", "DeadMoney.esm", "GunRunnersArsenal.esm", "HonestHearts.esm", "LonesomeRoad.esm", "MercenaryPack.esm", "OldWorldBlues.esm", "TribalPack.esm")
+}

@@ -1,5 +1,6 @@
 package hu.otilsoft.moco.view
 
+import ArchiveInvalidator
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
@@ -64,7 +65,6 @@ class MainController(private val stage: Stage) : Initializable {
 
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
-    private lateinit var contentManager: ContentManager
     private lateinit var game: Game
     private lateinit var profile: Profile
 
@@ -130,7 +130,7 @@ class MainController(private val stage: Stage) : Initializable {
         val profileMod = profile.mods[incomingIndex]
         profile.mods.removeAt(incomingIndex)
         profile.mods.add(row.index, profileMod)
-        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        serDeser.save(gameSettingsFile(game.internalName), game)
 
         if (profileMod.isDeployed()) {
             deployMod(tableMods.items[row.index])
@@ -236,7 +236,7 @@ class MainController(private val stage: Stage) : Initializable {
             selectedGame?.let { onGameSelected(selectedGame) }
         }
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
-        choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.internalNameOf(it) })
+        choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.of(it) })
 
         choiceBoxProfile.disableProperty().bind(Bindings.isEmpty(choiceBoxProfile.itemsProperty().value))
         choiceBoxProfile.onAction = EventHandler {
@@ -260,7 +260,9 @@ class MainController(private val stage: Stage) : Initializable {
         buttonProfileAdd.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
         buttonProfileDelete.graphic = imageView(resources, "BUTTON.GAME_DELETE.ICON")
-        buttonProfileDelete.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
+        buttonProfileDelete.disableProperty().bind(
+            choiceBoxProfile.valueProperty().isNull.or(choiceBoxProfile.valueProperty().isEqualTo("Default"))
+        )
 
         buttonProfileSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
         buttonProfileSettings.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
@@ -363,14 +365,14 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        val location = contentManager.modLocation(mod)
+                        val location = game.modLocation(mod)
                         ProcessBuilder().command(*arrayOf("explorer.exe", location.toString())).start()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.REBUILD_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        contentManager.buildModContent(mod)
+                        game.buildModContent(mod)
                         updateAllConflicts()
                     } }
                 },
@@ -403,8 +405,7 @@ class MainController(private val stage: Stage) : Initializable {
     // -- GAME MANAGEMENT
 
     private fun onGameSelected(supportedGame: SupportedGame) {
-        game = serDeser.load<Game>(gameSettingsFile(supportedGame.name))
-        contentManager = ContentManager(game)
+        game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
         game.initialize()
         choiceBoxProfile.items.clear()
         choiceBoxProfile.items.addAll(game.availableProfileNames())
@@ -417,20 +418,21 @@ class MainController(private val stage: Stage) : Initializable {
         if (result.action == OK) {
             val supportedGame = result.data["supportedGame"] as SupportedGame
             game = supportedGame.newInstance()
-            game.setDefaults()
-            serDeser.save(gameSettingsFile(game.internalName), game)
             game.initialize()
 
             applicationSettings.games.add(supportedGame.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-            val profile = Profile("Default")
-            serDeser.save(game.profileSettingsFile(profile.name), profile)
+            profile = Profile("Default")
+            game.profiles.add(profile)
+            serDeser.save(gameSettingsFile(game.internalName), game)
 
             choiceBoxGame.items.add(supportedGame)
+            choiceBoxGame.selectionModel.select(supportedGame)
+
             choiceBoxProfile.items.clear()
             choiceBoxProfile.items.add(profile.name)
-            choiceBoxGame.selectionModel.select(supportedGame)
+            choiceBoxProfile.selectionModel.select(profile.name)
         }
     }
 
@@ -443,14 +445,16 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
+            applicationSettings.games.remove(choiceBoxGame.value.internalName)
+            serDeser.save(applicationSettingsFile, applicationSettings)
+
+            gameSettingsFile(game.internalName).delete()
+
             choiceBoxProfile.items.clear()
             choiceBoxGame.items.remove(choiceBoxGame.value)
             choiceBoxGame.value = null
 
             game.delete()
-            gameSettingsFile(game.internalName).delete()
-            applicationSettings.games.remove(choiceBoxGame.value.internalName)
-            serDeser.save(applicationSettingsFile, applicationSettings)
         }
     }
 
@@ -480,7 +484,8 @@ class MainController(private val stage: Stage) : Initializable {
         override fun call(): Any {
             try {
                 saveGameManager.installSaves()
-                game.launch()
+                ArchiveInvalidator(game).invalidateArchives()
+                launch(game.launchCommand, game.gameDir.toFile(), game.launcherExecutable, game.gameExecutable)
             } catch (ex: Exception) {
                 ex.printStackTrace()
             }
@@ -498,7 +503,7 @@ class MainController(private val stage: Stage) : Initializable {
     // -- PROFILE MANAGEMENT
 
     private fun onProfileSelected(profileName: String) {
-        profile = serDeser.load(game.profileSettingsFile(profileName))
+        profile = game.getProfile(profileName)
         val profileMods = game.listModsInProfile(profile)
         val conflicts = conflictManager.createAllBriefConflicts(profileMods).toMutableMap()
         val fxMods = profileMods.map {
@@ -519,7 +524,9 @@ class MainController(private val stage: Stage) : Initializable {
             profile.name = result.data["name"] as String
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
             profile.plugins.addAll(game.pluginManager.defaults())
-            serDeser.save(game.profileSettingsFile(profile.name), profile)
+
+            game.profiles.add(profile)
+            serDeser.save(gameSettingsFile(game.internalName), game)
 
             choiceBoxProfile.items.add(profile.name)
             choiceBoxProfile.selectionModel.select(profile.name)
@@ -535,7 +542,7 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
             choiceBoxProfile.items.remove(profile.name)
-            game.profileSettingsFile(profile.name).delete()
+            serDeser.save(gameSettingsFile(game.internalName), game)
             val mocoProfileSavesDir = game.mocoSavesDir().resolve(profile.name)
             if (mocoProfileSavesDir.isDirectory()) {
                 mocoProfileSavesDir.recursiveDelete { _, _ -> }
@@ -550,14 +557,12 @@ class MainController(private val stage: Stage) : Initializable {
     fun onButtonProfileSettingsPressed() {
         val result = ProfileSettingsDialog().showAndWait(stage, profile)
         if (result.action == OK) {
-            val oldProfileName = profile.name
-            game.profileSettingsFile(oldProfileName).delete()
             val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
 
             val newProfileName = result.data["name"] as String
             profile.name = newProfileName
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
-            serDeser.save(game.profileSettingsFile(newProfileName), profile)
+            serDeser.save(gameSettingsFile(game.internalName), game)
 
             choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
             choiceBoxProfile.selectionModel.select(selectedProfileIndex)
@@ -570,14 +575,14 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         selectedFile?.let {
-            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), contentManager)
+            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
             if (result.action == OK) {
                 val registeredMod = result.data["mod"] as Mod
                 serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
                 game.mods.add(registeredMod)
 
                 profile.addMod(registeredMod)
-                serDeser.save(game.profileSettingsFile(profile.name), profile)
+                serDeser.save(gameSettingsFile(game.internalName), game)
 
                 tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name)))
 
@@ -590,22 +595,22 @@ class MainController(private val stage: Stage) : Initializable {
         val modsConflicts = updateAllConflicts()
 
         val mod = fxMod.mod
-        UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, contentManager)
+        UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, game)
         modsConflicts[mod]?.let { conflict ->
             conflict.listWinnerMods()
                 .filter { winnerMod -> profile.getProfileModByModName(winnerMod.name).isDeployed() }
                 .forEach {
                     // deploy winners
-                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                    winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, game)
                 }
         }
 
         fxMod.deployTimeProperty.value = LocalDateTime.now()
 
         val modPlugins = profile.addPlugins(mod)
-        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        serDeser.save(gameSettingsFile(game.internalName), game)
 
-        if (!tableLoadOrder.items.containsAll(modPlugins)) {
+        if (!tableLoadOrder.items.map { it.name }.containsAll(modPlugins.map { it.name })) {
             tableLoadOrder.items.addAll(modPlugins)
         }
     }
@@ -616,37 +621,37 @@ class MainController(private val stage: Stage) : Initializable {
         val mod = fxMod.mod
         val profileMod = profile.getProfileModByModName(mod.name)
         if (profileMod.isDeployed()) {
-            UpdateGameContentDialog().showAndWait(stage, mod, UNDEPLOY, contentManager)
+            UpdateGameContentDialog().showAndWait(stage, mod, UNDEPLOY, game)
             fxMod.deployTimeProperty.value = LocalDateTime.MIN
             modsConflicts[mod]?.let { conflict ->
                 conflict.listLoserMods()
                     .filter { loserMod -> profile.getProfileModByModName(loserMod.name).isDeployed() }
                     .forEach {
                         // deploy losers
-                        loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, contentManager)
+                        loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, game)
                     }
                 conflict.listWinnerMods()
                     .filter { winnerMod -> profile.getProfileModByModName(winnerMod.name).isDeployed() }
                     .forEach {
                         // deploy winners
-                        winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, contentManager)
+                        winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, game)
                     }
             }
         }
 
         tableLoadOrder.items.removeAll(profile.listPlugins(mod))
         profile.removePlugins(mod)
-        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        serDeser.save(gameSettingsFile(game.internalName), game)
     }
 
     private fun uninstallMod(fxMod: FXMod) {
         undeployMod(fxMod)
 
         val mod = fxMod.mod
-        UpdateGameContentDialog().showAndWait(stage, mod, UNINSTALL, contentManager)
+        UpdateGameContentDialog().showAndWait(stage, mod, UNINSTALL, game)
 
         profile.removeMod(mod)
-        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        serDeser.save(gameSettingsFile(game.internalName), game)
 
         game.pluginManager.write(profile.plugins)
         game.mods.remove(mod)
@@ -668,11 +673,11 @@ class MainController(private val stage: Stage) : Initializable {
             fxMod.modVersionProperty.value = result.data["version"] as String
 
             serDeser.save(game.modSettingsFile(mod.name), mod)
-            contentManager.relocateModContent(oldName, mod.name)
+            game.relocateModContent(oldName, mod.name)
 
             val profileMod = profile.getProfileModByModName(oldName)
             profileMod.modName = mod.name
-            serDeser.save(game.profileSettingsFile(profile.name), profile)
+            serDeser.save(gameSettingsFile(game.internalName), game)
         }
     }
 
@@ -708,7 +713,7 @@ class MainController(private val stage: Stage) : Initializable {
         profile.plugins.clear()
         profile.plugins.addAll(tableLoadOrder.items)
         game.pluginManager.write(profile.plugins)
-        serDeser.save(game.profileSettingsFile(profile.name), profile)
+        serDeser.save(gameSettingsFile(game.internalName), game)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

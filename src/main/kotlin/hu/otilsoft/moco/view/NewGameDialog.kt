@@ -79,7 +79,8 @@ class NewGameController(val stage: Stage) : Initializable {
         listGames.items.addAll(listOf(
             "The Elder Scrolls III: Morrowind" to SupportedGame.MORROWIND,
             "The Elder Scrolls IV: Oblivion" to SupportedGame.OBLIVION,
-            "Fallout 3" to SupportedGame.FALLOUT3
+            "Fallout 3" to SupportedGame.FALLOUT3,
+            "Fallout: New Vegas" to SupportedGame.NEWVEGAS
         ))
 
         buttonOk.text = resources.getString("BUTTON.OK")

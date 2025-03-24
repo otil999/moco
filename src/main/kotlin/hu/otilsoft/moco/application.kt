@@ -1,6 +1,5 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.model.module
 import hu.otilsoft.moco.view.MainWindow
 import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application

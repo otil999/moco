@@ -1,8 +1,8 @@
 package hu.otilsoft.moco.view
 
-import hu.otilsoft.moco.ContentManager
 import hu.otilsoft.moco.DialogResult
 import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
+import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
@@ -24,10 +24,10 @@ import java.util.*
 class UpdateGameContentDialog {
     private val dialogName = "update_game_content"
 
-    fun showAndWait(stage: Stage, mod: Mod, action: Action, contentManager: ContentManager): DialogResult {
+    fun showAndWait(stage: Stage, mod: Mod, action: Action, game: Game): DialogResult {
         val resources = ResourceBundle.getBundle(dialogName)
         val dialog = Stage()
-        val controller = UpdateGameContentController(dialog, mod, action, contentManager)
+        val controller = UpdateGameContentController(dialog, mod, action, game)
 
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), resources)
         fxmlLoader.setController(controller)
@@ -46,7 +46,7 @@ class UpdateGameContentController(
     private val stage: Stage,
     private val mod: Mod,
     private val action: Action,
-    private val contentManager: ContentManager
+    private val game: Game
 ) : Initializable {
     val dialogResult: DialogResult = DialogResult(CANCEL)
     private lateinit var resources: ResourceBundle
@@ -71,9 +71,9 @@ class UpdateGameContentController(
 
         override fun call(): Any {
             when (action) {
-                DEPLOY -> contentManager.deployMod(mod, this::progress)
-                UNDEPLOY -> contentManager.undeployMod(mod, this::progress)
-                UNINSTALL -> contentManager.deleteMod(mod, this::progress)
+                DEPLOY -> game.deployMod(mod, this::progress)
+                UNDEPLOY -> game.undeployMod(mod, this::progress)
+                UNINSTALL -> game.deleteMod(mod, this::progress)
             }
             return Any()
         }
