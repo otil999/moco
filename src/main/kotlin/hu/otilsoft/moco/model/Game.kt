@@ -44,6 +44,7 @@ interface Game {
     var savesDir: Path
     var launchCommand: List<String>
     var useHardLinks: Boolean
+    var autoInvalidation: Boolean
 
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
@@ -53,7 +54,6 @@ interface Game {
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
     fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
-    fun gameIniFile(): Path
 
     fun setDefaults()
 
@@ -203,6 +203,7 @@ abstract class AbstractGame(
     override var savesDir: Path = defaultPath
 
     override var useHardLinks: Boolean = true
+    override var autoInvalidation: Boolean = true
 
     @Transient
     override lateinit var pluginManager: PluginManager
@@ -230,7 +231,6 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
     }
 
     override fun createPluginManager() = MorrowindPluginsManager(gameDir, gameModDir)
-    override fun gameIniFile() = gameDir.resolve("Morrowind.ini")
 }
 
 
@@ -250,7 +250,6 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
     }
 
     override fun createPluginManager() = OblivionPluginManager(gameModDir)
-    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Oblivion.ini")
 }
 
 
@@ -270,7 +269,6 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
     }
 
     override fun createPluginManager() = Fallout3PluginManager(gameModDir)
-    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Fallout3.ini")
 }
 
 
@@ -290,5 +288,4 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
     }
 
     override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
-    override fun gameIniFile() = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "FalloutNV", "FalloutPrefs.ini")
 }

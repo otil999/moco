@@ -465,6 +465,7 @@ class MainController(private val stage: Stage) : Initializable {
             game.gameDir = Path.of(result.data["gameDir"] as String)
             game.gameModDir = Path.of(result.data["gameModDir"] as String)
             game.useHardLinks = result.data["useHardLinks"] as Boolean
+            game.autoInvalidation = result.data["autoInvalidation"] as Boolean
             game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
             game.gameExecutable = Path.of(result.data["gameExecutable"] as String)
             game.launcherExecutable = Path.of(result.data["gameLauncher"] as String)
@@ -484,7 +485,9 @@ class MainController(private val stage: Stage) : Initializable {
         override fun call(): Any {
             try {
                 saveGameManager.installSaves()
-                ArchiveInvalidator(game).invalidateArchives()
+                if (game.autoInvalidation) {
+                    ArchiveInvalidator(game).invalidateArchives()
+                }
                 launch(game.launchCommand, game.gameDir.toFile(), game.launcherExecutable, game.gameExecutable)
             } catch (ex: Exception) {
                 ex.printStackTrace()

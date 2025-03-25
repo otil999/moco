@@ -17,7 +17,7 @@ class ArchiveInvalidator(private val game: Game) {
             startDir
                 .walk()
                 .filter { it.extension == "dds" }
-                .map { startDir.parent.relativize(it).toString().replace("\\", "/").lowercase() }
+                .map { startDir.parent.relativize(it).toString().replace("\\", "/") }
                 .forEach { bw.append("$it\r\n") }
         }
     }

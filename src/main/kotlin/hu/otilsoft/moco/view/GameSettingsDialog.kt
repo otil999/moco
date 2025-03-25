@@ -54,6 +54,7 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
     @FXML private lateinit var textFieldGameLauncher: TextField
     @FXML private lateinit var textFieldGameExecutable: TextField
     @FXML private lateinit var checkBoxUseHardLinks: CheckBox
+    @FXML private lateinit var checkBoxAutoInvalidation: CheckBox
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
 
@@ -68,6 +69,7 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         textFieldGameLauncher.text = game.launcherExecutable.toString()
         textFieldGameExecutable.text = game.gameExecutable.toString()
         checkBoxUseHardLinks.isSelected = game.useHardLinks
+        checkBoxAutoInvalidation.isSelected = game.autoInvalidation
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
@@ -123,7 +125,8 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
             "gameModDir" to textFieldGamePluginsDir.text,
             "gameLauncher" to textFieldGameLauncher.text,
             "gameExecutable" to textFieldGameExecutable.text,
-            "useHardLinks" to checkBoxUseHardLinks.isSelected
+            "useHardLinks" to checkBoxUseHardLinks.isSelected,
+            "autoInvalidation" to checkBoxAutoInvalidation.isSelected
         )
         stage.close()
     }
