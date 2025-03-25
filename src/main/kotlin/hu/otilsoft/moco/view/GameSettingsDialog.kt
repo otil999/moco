@@ -5,7 +5,6 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.Game
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -28,9 +27,9 @@ import kotlin.io.path.name
 class GameSettingsDialog {
     private val dialogName = "game_settings"
 
-    fun showAndWait(stage: Stage, game: Game): DialogResult {
+    fun showAndWait(stage: Stage, initials: Map<String, Any>): DialogResult {
         val dialog = Stage()
-        val controller = GameSettingsController(dialog, game)
+        val controller = GameSettingsController(dialog, initials)
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), ResourceBundle.getBundle(dialogName))
         fxmlLoader.setController(controller)
 
@@ -44,7 +43,7 @@ class GameSettingsDialog {
 }
 
 
-class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
+class GameSettingsController(val stage: Stage, private val initials: Map<String, Any>) : Initializable {
     private val directoryChooser = DirectoryChooser()
     private val fileChooser = FileChooser()
     val dialogResult: DialogResult = DialogResult(CANCEL)
@@ -52,11 +51,11 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
     @FXML private lateinit var textFieldMocoDataDir: TextField
     @FXML private lateinit var textFieldGameDir: TextField
     @FXML private lateinit var textFieldGamePluginsDir: TextField
-    @FXML private lateinit var textFieldGameLaunchCommand: TextField
-    @FXML private lateinit var textFieldGameExecutable: TextField
+    @FXML private lateinit var textFieldGameLaunchExecutable: TextField
+    @FXML private lateinit var textFieldGameLaunchStartDir: TextField
+    @FXML private lateinit var textFieldGameLaunchArguments: TextField
     @FXML private lateinit var textFieldSaveDir: TextField
     @FXML private lateinit var checkBoxUseHardLinks: CheckBox
-    @FXML private lateinit var checkBoxAutoInvalidation: CheckBox
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
 
@@ -65,14 +64,14 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         stage.icons.add(Image(resources.getString("WINDOW.ICON")))
         stage.onShown = OwnerCenterEventHandler()
 
-        textFieldMocoDataDir.text = game.mocoDataDir.toString()
-        textFieldGameDir.text = game.gameDir.toString()
-        textFieldGamePluginsDir.text = game.gameModDir.toString()
-        textFieldGameLaunchCommand.text = game.launchCommand.joinToString(" ")
-        textFieldGameExecutable.text = game.gameExecutable.toString()
-        textFieldSaveDir.text = game.savesDir.toString()
-        checkBoxUseHardLinks.isSelected = game.useHardLinks
-        checkBoxAutoInvalidation.isSelected = game.autoInvalidation
+        textFieldMocoDataDir.text = initials["mocoDataDir"] as String
+        textFieldGameDir.text = initials["gameDir"] as String
+        textFieldGamePluginsDir.text = initials["gameModDir"] as String
+        textFieldGameLaunchExecutable.text = initials["gameLaunchExecutable"] as String
+        textFieldGameLaunchStartDir.text = initials["gameLaunchStartDir"] as String
+        textFieldGameLaunchArguments.text = initials["gameLaunchArguments"] as String
+        textFieldSaveDir.text = initials["gameSavesDir"] as String
+        checkBoxUseHardLinks.isSelected = initials["useHardLinks"] as Boolean
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
@@ -83,46 +82,48 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         directoryChooser.title = resources.getString("DIRECTORY_CHOOSER.TITLE")
     }
 
-    private fun chooseDirectory(path: Path): Path? {
+    private fun chooseDirectory(initDir: String): Path? {
+        val initPath = Path.of(initDir)
         directoryChooser.initialDirectory =
-            if (path.isDirectory()) path.toFile()
+            if (initPath.isDirectory()) initPath.toFile()
             else Path.of(System.getenv("USERPROFILE")).toFile()
         return directoryChooser.showDialog(stage.owner)?.toPath()
     }
 
     @FXML
     fun onMocoDataDirChoose() {
-        chooseDirectory(game.mocoDataDir)?.let { textFieldMocoDataDir.text = it.toString() }
+        chooseDirectory(textFieldMocoDataDir.text)?.let { textFieldMocoDataDir.text = it.toString() }
     }
 
     @FXML
     fun onGameDirChoose() {
-        chooseDirectory(game.gameDir)?.let { textFieldGameDir.text = it.toString() }
+        chooseDirectory(textFieldGameDir.text)?.let { textFieldGameDir.text = it.toString() }
     }
 
     @FXML
     fun onGamePluginsDirChoose() {
-        chooseDirectory(game.gameModDir)?.let { textFieldGamePluginsDir.text = it.toString() }
+        chooseDirectory(textFieldGamePluginsDir.text)?.let { textFieldGamePluginsDir.text = it.toString() }
     }
 
     @FXML
     fun onGameLauncherChoose() {
-        chooseFile(game.gameDir)?.let { textFieldGameLaunchCommand.text = it.toString() }
+        chooseFile(textFieldGameLaunchExecutable.text)?.let { textFieldGameLaunchExecutable.text = it.toString() }
     }
 
-    private fun chooseFile(path: Path): Path? {
-        fileChooser.initialFileName = path.toString()
+    private fun chooseFile(initAbsoluteFile: String): Path? {
+        fileChooser.initialDirectory = Path.of(initAbsoluteFile).parent.toFile()
+        fileChooser.initialFileName = Path.of(initAbsoluteFile).name
         return fileChooser.showOpenDialog(stage.owner)?.toPath()
     }
 
     @FXML
-    fun onGameExecutableChoose() {
-        chooseFile(game.gameDir)?.let { textFieldGameExecutable.text = it.name }
+    fun onSaveDirChoose() {
+        chooseDirectory(textFieldSaveDir.text)?.let { textFieldSaveDir.text = it.toString() }
     }
 
     @FXML
-    fun onSaveDirChoose() {
-        chooseDirectory(game.savesDir)?.let { textFieldSaveDir.text = it.toString() }
+    fun onGameLauncherStartDirChoose() {
+        chooseDirectory(textFieldGameLaunchStartDir.text)?.let { textFieldGameLaunchStartDir.text = it.toString() }
     }
 
     @FXML
@@ -132,11 +133,11 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
             "mocoDataDir" to textFieldMocoDataDir.text,
             "gameDir" to textFieldGameDir.text,
             "gameModDir" to textFieldGamePluginsDir.text,
-            "gameLaunchCommand" to listOf(textFieldGameLaunchCommand.text),
-            "gameExecutable" to textFieldGameExecutable.text,
+            "gameLaunchExecutable" to textFieldGameLaunchExecutable.text,
+            "gameLaunchStartDir" to textFieldGameLaunchStartDir.text,
+            "gameLaunchArguments" to textFieldGameLaunchArguments.text,
             "gameSavesDir" to textFieldSaveDir.text,
-            "useHardLinks" to checkBoxUseHardLinks.isSelected,
-            "autoInvalidation" to checkBoxAutoInvalidation.isSelected
+            "useHardLinks" to checkBoxUseHardLinks.isSelected
         )
         stage.close()
     }

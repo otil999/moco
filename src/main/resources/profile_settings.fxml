@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+<VBox maxWidth="1.7976931348623157E308" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
    <children>
       <GridPane hgap="5.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" vgap="5.0" VBox.vgrow="ALWAYS">
         <columnConstraints>
@@ -20,12 +20,14 @@
         </columnConstraints>
         <rowConstraints>
           <RowConstraints fillHeight="false" vgrow="NEVER" />
-            <RowConstraints maxHeight="1.7976931348623157E308" valignment="TOP" vgrow="ALWAYS" />
+            <RowConstraints valignment="TOP" vgrow="NEVER" />
+            <RowConstraints percentHeight="0.0" valignment="TOP" vgrow="NEVER" />
         </rowConstraints>
          <children>
             <Label text="%LABEL.PROFILE_NAME" />
             <TextField fx:id="textFieldProfileName" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
             <CheckBox fx:id="checkBoxProfileSaves" mnemonicParsing="false" text="%CHECKBOX.PROFILE_SAVES" GridPane.columnSpan="2147483647" GridPane.rowIndex="1" />
+            <CheckBox fx:id="checkBoxInvalidateArchives" mnemonicParsing="false" text="%CHECKBOX.INVALIDATE_ARCHIVES" GridPane.rowIndex="2" />
          </children>
          <padding>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

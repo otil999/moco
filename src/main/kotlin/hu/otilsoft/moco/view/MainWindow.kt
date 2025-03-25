@@ -459,15 +459,27 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onButtonGameSettingsPressed() {
-        val result = GameSettingsDialog().showAndWait(stage, game)
+        val result = GameSettingsDialog().showAndWait(
+            stage,
+            mapOf(
+                "mocoDataDir" to game.mocoDataDir.toString(),
+                "gameDir" to game.gameDir.toString(),
+                "gameModDir" to game.gameModDir.toString(),
+                "gameLaunchExecutable" to game.gameLaunchExecutable.toString(),
+                "gameLaunchStartDir" to game.gameLaunchStartDir.toString(),
+                "gameLaunchArguments" to game.gameLaunchArguments,
+                "gameSavesDir" to game.savesDir.toString(),
+                "useHardLinks" to game.useHardLinks
+            )
+        )
         if (result.action == OK) {
             game.gameDir = Path.of(result.data["gameDir"] as String)
             game.gameModDir = Path.of(result.data["gameModDir"] as String)
             game.useHardLinks = result.data["useHardLinks"] as Boolean
-            game.autoInvalidation = result.data["autoInvalidation"] as Boolean
             game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
-            game.gameExecutable = Path.of(result.data["gameExecutable"] as String)
-            game.launchCommand = result.data["gameLaunchCommand"] as List<String>
+            game.gameLaunchExecutable = Path.of(result.data["gameLaunchExecutable"] as String)
+            game.gameLaunchStartDir = Path.of(result.data["gameLaunchStartDir"] as String)
+            game.gameLaunchArguments = result.data["gameLaunchArguments"] as String
             game.savesDir = Path.of(result.data["gameSavesDir"] as String)
             serDeser.save(gameSettingsFile(game.internalName), game)
         }
@@ -486,7 +498,7 @@ class MainController(private val stage: Stage) : Initializable {
             try {
                 saveGameManager.installSaves()
                 game.invalidateArchive()
-                launch(game.launchCommand, game.gameDir.toFile(), game.gameExecutable)
+                launch(game)
             } catch (ex: Exception) {
                 ex.printStackTrace()
             }
@@ -520,10 +532,18 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     fun onAddProfile() {
         val profile = Profile()
-        val result = ProfileSettingsDialog().showAndWait(stage, profile)
+        val result = ProfileSettingsDialog().showAndWait(
+            stage,
+            mapOf(
+                "name" to profile.name,
+                "profileSaves" to profile.useProfileSaves,
+                "invalidateArchives" to profile.invalidateArchives
+            )
+        )
         if (result.action == OK) {
             profile.name = result.data["name"] as String
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
+            profile.invalidateArchives = result.data["invalidateArchives"] as Boolean
             profile.plugins.addAll(game.pluginManager.defaults())
 
             game.profiles.add(profile)
@@ -556,13 +576,21 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onButtonProfileSettingsPressed() {
-        val result = ProfileSettingsDialog().showAndWait(stage, profile)
+        val result = ProfileSettingsDialog().showAndWait(
+            stage,
+            mapOf(
+                "name" to profile.name,
+                "profileSaves" to profile.useProfileSaves,
+                "invalidateArchives" to profile.invalidateArchives
+            )
+        )
         if (result.action == OK) {
             val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
 
             val newProfileName = result.data["name"] as String
             profile.name = newProfileName
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
+            profile.invalidateArchives = result.data["invalidateArchives"] as Boolean
             serDeser.save(gameSettingsFile(game.internalName), game)
 
             choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value

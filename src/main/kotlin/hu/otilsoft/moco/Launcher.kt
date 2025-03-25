@@ -1,16 +1,24 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.model.Game
 import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.name
 
 
-fun launch(launchCommand: List<String>, startDir: File, gameExecutable: Path) {
-    val processBuilder = ProcessBuilder(launchCommand)
-    processBuilder.directory(startDir)
+fun launch(game: Game) {
+    val command = mutableListOf(game.gameLaunchExecutable.toString())
+    if (game.gameLaunchArguments.isNotBlank()) {
+        println(game.gameLaunchArguments)
+        command.addAll(game.gameLaunchArguments.split(" "))
+    }
+    println(command)
+    val processBuilder = ProcessBuilder(command)
+    processBuilder.directory(game.gameLaunchStartDir.toFile())
+    processBuilder.inheritIO()
     processBuilder.start()
     println("Executable stared.")
-    waitForProcess(gameExecutable.name)
+    waitForProcess(game.gameExecutable)
     println("Executable finished.")
 }
 
@@ -18,7 +26,7 @@ private fun waitForProcess(processName: String, retry: Int = 10): Boolean {
     var retryCounter = 0
     while (true) {
         if (findProcess(processName)) {
-            println("Process started.")
+            println("Process $processName started.")
             break
         }
         Thread.sleep(1000)

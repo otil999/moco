@@ -41,11 +41,12 @@ interface Game {
     var mocoDataDir: Path
     var gameDir: Path
     var gameModDir: Path
-    var gameExecutable: Path
+    var gameLaunchExecutable: Path
+    var gameLaunchStartDir: Path
+    var gameLaunchArguments: String
+    var gameExecutable: String
     var savesDir: Path
-    var launchCommand: List<String>
     var useHardLinks: Boolean
-    var autoInvalidation: Boolean
 
     var pluginManager: PluginManager
     var mods: MutableSet<Mod>
@@ -194,15 +195,17 @@ abstract class AbstractGame(
     override var gameModDir: Path = defaultPath
 
     @Serializable(with = PathSerializer::class)
-    override var gameExecutable: Path = defaultPath
+    override var gameLaunchExecutable: Path = defaultPath
 
-    override var launchCommand: List<String> = emptyList()
+    @Serializable(with = PathSerializer::class)
+    override var gameLaunchStartDir: Path = defaultPath
+
+    override var gameLaunchArguments: String = ""
 
     @Serializable(with = PathSerializer::class)
     override var savesDir: Path = defaultPath
 
     override var useHardLinks: Boolean = true
-    override var autoInvalidation: Boolean = true
 
     @Transient
     override lateinit var pluginManager: PluginManager
@@ -211,6 +214,9 @@ abstract class AbstractGame(
     override var mods = mutableSetOf<Mod>()
 
     override var profiles: MutableSet<Profile> = mutableSetOf()
+
+    @Transient
+    override var gameExecutable: String = ""
 }
 
 
@@ -218,14 +224,12 @@ abstract class AbstractGame(
 class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGame.MORROWIND.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"),"SteamLibrary", "steamapps", "common", "Morrowind")
-        gameExecutable = gameDir.resolve("Morrowind.exe")
+        gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
+        gameLaunchStartDir = gameDir
+        gameLaunchArguments = "steam://rungameid/22320"
         gameModDir = gameDir.resolve("Data Files")
         savesDir = gameDir.resolve("Saves")
         mocoDataDir = mocoDataDir.resolve("morrowind")
-        launchCommand = listOf(
-            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
-            "steam://rungameid/22320"
-        )
     }
 
     override fun createPluginManager() = MorrowindPluginsManager(gameDir, gameModDir)
@@ -236,14 +240,11 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
 class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.OBLIVION.internalName) {
     override fun setDefaults() {
         gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Oblivion")
-        gameExecutable = gameDir.resolve("Oblivion.exe")
+        gameLaunchExecutable = gameDir.resolve("obse.exe")
+        gameLaunchStartDir = gameDir
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Saves")
         mocoDataDir = mocoDataDir.resolve("oblivion")
-        launchCommand = listOf(
-            Path.of("C:", "Program Files (x86)", "Steam", "steam.exe").toString(),
-            "steam://rungameid/22330"
-        )
     }
 
     override fun createPluginManager() = OblivionPluginManager(gameModDir)
@@ -254,14 +255,11 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
 class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.FALLOUT3.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout 3 goty")
-        gameExecutable = gameDir.resolve("Fallout3.exe")
+        gameLaunchExecutable = gameDir.resolve("fose.exe")
+        gameLaunchStartDir = gameDir
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout3", "Saves")
         mocoDataDir = mocoDataDir.resolve("fallout3")
-        launchCommand = listOf(
-            Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steam.exe").toString(),
-            "steam://rungameid/22370"
-        )
     }
 
     override fun createPluginManager() = Fallout3PluginManager(gameModDir)
@@ -272,34 +270,35 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
 class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.NEWVEGAS.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout New Vegas enplczru")
-        gameExecutable = gameDir.resolve("FalloutNV.exe")
+        gameLaunchExecutable = gameDir.resolve("fnve_loader.exe")
+        gameLaunchStartDir = gameDir
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "FalloutNV", "Saves")
         mocoDataDir = mocoDataDir.resolve(SupportedGame.NEWVEGAS.internalName)
-        launchCommand = listOf(gameDir.resolve("nvse_loader.exe").toString())
     }
+
+    override var gameExecutable: String = "FalloutNV.exe"
 
     override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
 
     override fun invalidateArchive() {
-        if (autoInvalidation) {
-            val customIni = savesDir.parent.resolve("Fallout.ini")
-            customIni.setAttribute("dos:readonly", false)
-            val br = BufferedReader(FileReader(customIni.toFile()))
-            var text: String
-            AutoCloseable { br.close() }.use { text = br.readText() }
+        val customIni = savesDir.parent.resolve("Fallout.ini")
+        customIni.setAttribute("dos:readonly", false)
 
-            text = text.replace("SInvalidationFile=ArchiveInvalidation.txt", "SInvalidationFile=")
-            text = text.replace(
-                "SArchiveList=Fallout - Textures.bsa, Fallout - Textures2.bsa, Fallout - Meshes.bsa, Fallout - Voices1.bsa, Fallout - Sound.bsa,  Fallout - Misc.bsa",
-                "SArchiveList=Fallout - Invalidation.bsa, Fallout - Textures.bsa, Fallout - Textures2.bsa, Fallout - Meshes.bsa, Fallout - Voices1.bsa, Fallout - Sound.bsa,  Fallout - Misc.bsa"
-            )
+        val br = BufferedReader(FileReader(customIni.toFile()))
+        var text: String
+        AutoCloseable { br.close() }.use { text = br.readText() }
 
-            val bw = BufferedWriter(FileWriter(customIni.toFile()))
-            AutoCloseable { bw.close() }.use { bw.write(text) }
+        text = text.replace("SInvalidationFile=ArchiveInvalidation.txt", "SInvalidationFile=")
+        text = text.replace(
+            "SArchiveList=Fallout - Textures.bsa, Fallout - Textures2.bsa, Fallout - Meshes.bsa, Fallout - Voices1.bsa, Fallout - Sound.bsa,  Fallout - Misc.bsa",
+            "SArchiveList=ArchiveInvalidationInvalidated!.bsa, Fallout - Textures.bsa, Fallout - Textures2.bsa, Fallout - Meshes.bsa, Fallout - Voices1.bsa, Fallout - Sound.bsa,  Fallout - Misc.bsa"
+        )
 
-            val fileDate = LocalDateTime.now().toInstant(ZoneOffset.UTC)
-            gameModDir.resolve("Fallout - Invalidation.bsa").setLastModifiedTime(FileTime.from(fileDate))
-        }
+        val bw = BufferedWriter(FileWriter(customIni.toFile()))
+        AutoCloseable { bw.close() }.use { bw.write(text) }
+
+        val fileDate = LocalDateTime.now().toInstant(ZoneOffset.UTC)
+        gameModDir.resolve("ArchiveInvalidationInvalidated!.bsa").setLastModifiedTime(FileTime.from(fileDate))
     }
 }

@@ -21,6 +21,7 @@ data class ProfileMod(
 class Profile(var name: String = "New Profile") {
     var mods: MutableList<ProfileMod> = mutableListOf()
     var useProfileSaves: Boolean = false
+    var invalidateArchives: Boolean = false
     var plugins: MutableList<Plugin> = mutableListOf()
 
     fun listModNames() = mods.map { it.modName }
