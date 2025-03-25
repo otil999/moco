@@ -7,6 +7,7 @@ import java.nio.file.StandardCopyOption
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.setAttribute
 
 
 class SaveGameManager(game: Game, private val profile: Profile) {
@@ -19,10 +20,10 @@ class SaveGameManager(game: Game, private val profile: Profile) {
         gameSavesDir.toFile().renameTo(backupSavesDir.toFile())
     }
 
-    @OptIn(ExperimentalPathApi::class)
     private fun restoreVanillaSaves() {
         val backupSavesDir = gameSavesDir.parent.resolve(backupDir)
-        gameSavesDir.deleteRecursively()
+        gameSavesDir.setAttribute("dos:readonly", false)
+        gameSavesDir.recursiveDelete { _, _ -> }
         backupSavesDir.toFile().renameTo(gameSavesDir.toFile())
     }
 

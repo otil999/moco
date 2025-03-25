@@ -254,4 +254,6 @@ class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gam
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "FalloutNV", "Plugins.txt")
 
     override val unmanagedPluginNames = listOf("FalloutNV.esm", "CaravanPack.esm", "ClassicPack.esm", "FalloutNV_lang.esp", "DeadMoney.esm", "GunRunnersArsenal.esm", "HonestHearts.esm", "LonesomeRoad.esm", "MercenaryPack.esm", "OldWorldBlues.esm", "TribalPack.esm")
+
+    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
 }

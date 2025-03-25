@@ -5,24 +5,16 @@ import java.nio.file.Path
 import kotlin.io.path.name
 
 
-fun launch(launchCommand: List<String>, startDir: File, launcherExecutable: Path, gameExecutable: Path) {
+fun launch(launchCommand: List<String>, startDir: File, gameExecutable: Path) {
     val processBuilder = ProcessBuilder(launchCommand)
     processBuilder.directory(startDir)
     processBuilder.start()
-    if (launcherExecutable != defaultPath) {
-        if (waitForProcess(launcherExecutable.name, 10)) {
-            println("Launcher stared.")
-            waitForProcess(gameExecutable.name)
-            println("Launcher finished.")
-        }
-    } else {
-        println("Executable stared.")
-        waitForProcess(gameExecutable.name)
-        println("Executable finished.")
-    }
+    println("Executable stared.")
+    waitForProcess(gameExecutable.name)
+    println("Executable finished.")
 }
 
-private fun waitForProcess(processName: String, retry: Int = 3): Boolean {
+private fun waitForProcess(processName: String, retry: Int = 10): Boolean {
     var retryCounter = 0
     while (true) {
         if (findProcess(processName)) {

@@ -1,6 +1,5 @@
 package hu.otilsoft.moco.view
 
-import hu.otilsoft.moco.ArchiveInvalidator
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.*
@@ -468,7 +467,8 @@ class MainController(private val stage: Stage) : Initializable {
             game.autoInvalidation = result.data["autoInvalidation"] as Boolean
             game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
             game.gameExecutable = Path.of(result.data["gameExecutable"] as String)
-            game.launcherExecutable = Path.of(result.data["gameLauncher"] as String)
+            game.launchCommand = result.data["gameLaunchCommand"] as List<String>
+            game.savesDir = Path.of(result.data["gameSavesDir"] as String)
             serDeser.save(gameSettingsFile(game.internalName), game)
         }
     }
@@ -485,10 +485,8 @@ class MainController(private val stage: Stage) : Initializable {
         override fun call(): Any {
             try {
                 saveGameManager.installSaves()
-                if (game.autoInvalidation) {
-                    ArchiveInvalidator(game).invalidateArchives()
-                }
-                launch(game.launchCommand, game.gameDir.toFile(), game.launcherExecutable, game.gameExecutable)
+                game.invalidateArchive()
+                launch(game.launchCommand, game.gameDir.toFile(), game.gameExecutable)
             } catch (ex: Exception) {
                 ex.printStackTrace()
             }
@@ -516,7 +514,7 @@ class MainController(private val stage: Stage) : Initializable {
         tableMods.items.clear()
         tableMods.items.addAll(fxMods)
         tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(profile.plugins)
+        tableLoadOrder.items.addAll(if (profile.plugins.isEmpty()) game.pluginManager.defaults() else profile.plugins)
     }
 
     @FXML

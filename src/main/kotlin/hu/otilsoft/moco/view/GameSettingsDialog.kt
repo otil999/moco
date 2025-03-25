@@ -22,6 +22,7 @@ import java.net.URL
 import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.isDirectory
+import kotlin.io.path.name
 
 
 class GameSettingsDialog {
@@ -51,8 +52,9 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
     @FXML private lateinit var textFieldMocoDataDir: TextField
     @FXML private lateinit var textFieldGameDir: TextField
     @FXML private lateinit var textFieldGamePluginsDir: TextField
-    @FXML private lateinit var textFieldGameLauncher: TextField
+    @FXML private lateinit var textFieldGameLaunchCommand: TextField
     @FXML private lateinit var textFieldGameExecutable: TextField
+    @FXML private lateinit var textFieldSaveDir: TextField
     @FXML private lateinit var checkBoxUseHardLinks: CheckBox
     @FXML private lateinit var checkBoxAutoInvalidation: CheckBox
     @FXML private lateinit var buttonOk: Button
@@ -66,8 +68,9 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
         textFieldMocoDataDir.text = game.mocoDataDir.toString()
         textFieldGameDir.text = game.gameDir.toString()
         textFieldGamePluginsDir.text = game.gameModDir.toString()
-        textFieldGameLauncher.text = game.launcherExecutable.toString()
+        textFieldGameLaunchCommand.text = game.launchCommand.joinToString(" ")
         textFieldGameExecutable.text = game.gameExecutable.toString()
+        textFieldSaveDir.text = game.savesDir.toString()
         checkBoxUseHardLinks.isSelected = game.useHardLinks
         checkBoxAutoInvalidation.isSelected = game.autoInvalidation
 
@@ -104,16 +107,22 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
 
     @FXML
     fun onGameLauncherChoose() {
-        chooseFile(game.gameDir)?.let { textFieldGameLauncher.text = it.toString() }
+        chooseFile(game.gameDir)?.let { textFieldGameLaunchCommand.text = it.toString() }
     }
 
     private fun chooseFile(path: Path): Path? {
+        fileChooser.initialFileName = path.toString()
         return fileChooser.showOpenDialog(stage.owner)?.toPath()
     }
 
     @FXML
     fun onGameExecutableChoose() {
-        chooseFile(game.gameDir)?.let { textFieldGameExecutable.text = it.toString() }
+        chooseFile(game.gameDir)?.let { textFieldGameExecutable.text = it.name }
+    }
+
+    @FXML
+    fun onSaveDirChoose() {
+        chooseDirectory(game.savesDir)?.let { textFieldSaveDir.text = it.toString() }
     }
 
     @FXML
@@ -123,8 +132,9 @@ class GameSettingsController(val stage: Stage, val game: Game) : Initializable {
             "mocoDataDir" to textFieldMocoDataDir.text,
             "gameDir" to textFieldGameDir.text,
             "gameModDir" to textFieldGamePluginsDir.text,
-            "gameLauncher" to textFieldGameLauncher.text,
+            "gameLaunchCommand" to listOf(textFieldGameLaunchCommand.text),
             "gameExecutable" to textFieldGameExecutable.text,
+            "gameSavesDir" to textFieldSaveDir.text,
             "useHardLinks" to checkBoxUseHardLinks.isSelected,
             "autoInvalidation" to checkBoxAutoInvalidation.isSelected
         )
