@@ -76,6 +76,7 @@ interface Game {
     }
 
     private fun loadMods() {
+        mods.clear()
         val loadedMods = Files
             .walk(mocoModsDir(), 1)
             .filter { it.isRegularFile() && it.extension == "json" }
@@ -110,6 +111,10 @@ interface Game {
     fun availableProfileNames(): Set<String> = profiles.map { it.name }.toSet()
 
     fun getProfile(name: String) = profiles.first { it.name == name }
+
+    fun resetProfiles() {
+        profiles.removeAll(profiles.filter { it.name != "Default" }.toSet())
+    }
 
     fun relocateModContent(oldName: String, newName: String) =
         mocoModsDir().resolve(oldName).toFile().renameTo(mocoModsDir().resolve(newName).toFile())
@@ -239,13 +244,15 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
 @Serializable
 class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.OBLIVION.internalName) {
     override fun setDefaults() {
-        gameDir = Path.of("E:", "SteamLibrary", "steamapps", "common", "Oblivion")
-        gameLaunchExecutable = gameDir.resolve("obse.exe")
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Oblivion")
+        gameLaunchExecutable = gameDir.resolve("obse_loader.exe")
         gameLaunchStartDir = gameDir
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Saves")
         mocoDataDir = mocoDataDir.resolve("oblivion")
     }
+
+    override var gameExecutable = "Oblivion.exe"
 
     override fun createPluginManager() = OblivionPluginManager(gameModDir)
 }

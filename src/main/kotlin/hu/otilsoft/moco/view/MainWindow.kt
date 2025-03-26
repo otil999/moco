@@ -18,6 +18,7 @@ import javafx.fxml.Initializable
 import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
+import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.ClipboardContent
@@ -459,6 +460,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onButtonGameSettingsPressed() {
+        val oldMocoDir = game.mocoDataDir
         val result = GameSettingsDialog().showAndWait(
             stage,
             mapOf(
@@ -476,11 +478,32 @@ class MainController(private val stage: Stage) : Initializable {
             game.gameDir = Path.of(result.data["gameDir"] as String)
             game.gameModDir = Path.of(result.data["gameModDir"] as String)
             game.useHardLinks = result.data["useHardLinks"] as Boolean
-            game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
             game.gameLaunchExecutable = Path.of(result.data["gameLaunchExecutable"] as String)
             game.gameLaunchStartDir = Path.of(result.data["gameLaunchStartDir"] as String)
             game.gameLaunchArguments = result.data["gameLaunchArguments"] as String
             game.savesDir = Path.of(result.data["gameSavesDir"] as String)
+
+            if (oldMocoDir.toString() != result.data["mocoDataDir"] as String) {
+                val alert = Alert(
+                    AlertType.CONFIRMATION,
+                    "You have changed the Mod Coordinator data directory for this game instance. Do you want to reset it with this folder content?",
+                    ButtonType.YES,
+                    ButtonType.NO
+                ).apply {
+                    initOwner(stage)
+                    title = "Confirmation"
+                    headerText = "Do you want to reset game instance?"
+                }
+                alert.showAndWait()
+                if (alert.result == ButtonType.YES) {
+                    game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
+                    game.resetProfiles()
+                    val defaultProfile = game.getProfile("Default")
+                    game.mods.forEach { defaultProfile.addMod(it) }
+                    serDeser.save(gameSettingsFile(game.internalName), game)
+                    onGameSelected(choiceBoxGame.value)
+                }
+            }
             serDeser.save(gameSettingsFile(game.internalName), game)
         }
     }
@@ -495,14 +518,18 @@ class MainController(private val stage: Stage) : Initializable {
         private val saveGameManager = SaveGameManager(game, profile)
 
         override fun call(): Any {
-            try {
-                saveGameManager.installSaves()
-                game.invalidateArchive()
-                launch(game)
-            } catch (ex: Exception) {
-                ex.printStackTrace()
-            }
+            saveGameManager.installSaves()
+            game.invalidateArchive()
+            launch(game)
             return Any()
+        }
+
+        override fun failed() {
+            super.failed()
+            ExceptionDialog().showAndWait(scene.window as Stage, "Unable to start game.", exception)
+            Platform.runLater {
+                scene.root.isDisable = false
+            }
         }
 
         override fun succeeded() {
@@ -607,15 +634,10 @@ class MainController(private val stage: Stage) : Initializable {
             val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
             if (result.action == OK) {
                 val registeredMod = result.data["mod"] as Mod
-                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
                 game.mods.add(registeredMod)
-
                 profile.addMod(registeredMod)
-                serDeser.save(gameSettingsFile(game.internalName), game)
-
-                tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name)))
-
                 updateAllConflicts()
+                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
             }
         }
     }

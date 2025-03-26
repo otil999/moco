@@ -10,14 +10,14 @@ import javafx.stage.Stage
 
 
 class ExceptionDialog {
-    fun showAndWait(owner: Stage, exception: Exception) {
-        val alert = Alert(AlertType.ERROR, exception.message).apply {
+    fun showAndWait(owner: Stage, headerText: String, throwable: Throwable) {
+        val alert = Alert(AlertType.ERROR, throwable.message).apply {
             initOwner(owner)
             title = "Exception"
-            headerText = "Unable to initialize game"
+            this.headerText = headerText
         }
         val label = Label("The exception stacktrace was:")
-        val textArea = TextArea(exception.stackTraceToString()).apply {
+        val textArea = TextArea(throwable.stackTraceToString()).apply {
             isEditable = false
             isWrapText = true
             maxWidth = Double.MAX_VALUE

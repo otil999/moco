@@ -1,7 +1,9 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
+import hu.otilsoft.moco.view.ExceptionDialog
 import java.io.File
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.name
 
@@ -12,7 +14,6 @@ fun launch(game: Game) {
         println(game.gameLaunchArguments)
         command.addAll(game.gameLaunchArguments.split(" "))
     }
-    println(command)
     val processBuilder = ProcessBuilder(command)
     processBuilder.directory(game.gameLaunchStartDir.toFile())
     processBuilder.inheritIO()

@@ -17,6 +17,7 @@ import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Modality
 import javafx.stage.Stage
+import java.io.File
 import java.net.URL
 import java.nio.file.Path
 import java.util.*
@@ -111,7 +112,8 @@ class GameSettingsController(val stage: Stage, private val initials: Map<String,
     }
 
     private fun chooseFile(initAbsoluteFile: String): Path? {
-        fileChooser.initialDirectory = Path.of(initAbsoluteFile).parent.toFile()
+        val initialDirectory = Path.of(initAbsoluteFile).parent.toFile()
+        fileChooser.initialDirectory = if (initialDirectory.isDirectory) initialDirectory else File(System.getenv("USERPROFILE"))
         fileChooser.initialFileName = Path.of(initAbsoluteFile).name
         return fileChooser.showOpenDialog(stage.owner)?.toPath()
     }

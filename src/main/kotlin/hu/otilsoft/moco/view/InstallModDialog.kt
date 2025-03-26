@@ -195,6 +195,11 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             return Any()
         }
 
+        override fun failed() {
+            super.failed()
+            ExceptionDialog().showAndWait(dialog, "Unable to scan mod package.", exception)
+        }
+
         private fun createTree(startItem: CheckBoxTreeItem<IncludedFile>, children: MutableList<String>) {
             var rootItem = startItem
             var myPath: Path? = null
