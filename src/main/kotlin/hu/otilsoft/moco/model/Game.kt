@@ -245,8 +245,9 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
 class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.OBLIVION.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Oblivion")
-        gameLaunchExecutable = gameDir.resolve("obse_loader.exe")
+        gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
         gameLaunchStartDir = gameDir
+        gameLaunchArguments = "steam://rungameid/22330"
         gameModDir = gameDir.resolve("Data")
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Oblivion", "Saves")
         mocoDataDir = mocoDataDir.resolve("oblivion")
