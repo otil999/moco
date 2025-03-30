@@ -29,7 +29,7 @@ data class Mod(
 
     private fun listMasters(): List<Path> = files.filter { it.extension == "esm" }
     private fun listArchives(): List<Path> = files.filter { it.extension in sequenceOf("ba2", "bsa") }
-    private fun listPlugins(): List<Path> = files.filter { it.extension.uppercase() == "ESP" }
+    private fun listPlugins(): List<Path> = files.filter { it.extension.uppercase() == "ESP" || it.extension.uppercase() == "ESL" }
 
     fun listPluginNames(): Set<String> {
         if (pluginNames.isEmpty()) {

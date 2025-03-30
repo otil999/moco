@@ -26,6 +26,9 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     NEWVEGAS("newvegas","Fallout: New Vegas") {
         override fun newInstance() = NewVegas().apply { setDefaults() }
+    },
+    FALLOUT4("fallout4","Fallout4") {
+        override fun newInstance() = Fallout4().apply { setDefaults() }
     };
 
     companion object {
@@ -309,4 +312,21 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
         val fileDate = LocalDateTime.now().toInstant(ZoneOffset.UTC)
         gameModDir.resolve("ArchiveInvalidationInvalidated!.bsa").setLastModifiedTime(FileTime.from(fileDate))
     }
+}
+
+
+@Serializable
+class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.displayName, SupportedGame.FALLOUT4.internalName) {
+    override fun setDefaults() {
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout 4")
+        gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
+        gameLaunchStartDir = gameDir
+        gameModDir = gameDir.resolve("Data")
+        savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Fallout4", "Saves")
+        mocoDataDir = mocoDataDir.resolve(SupportedGame.FALLOUT4.internalName)
+    }
+
+    override var gameExecutable: String = "Fallout4.exe"
+
+    override fun createPluginManager() = Fallout4PluginManager(gameModDir)
 }

@@ -552,8 +552,10 @@ class MainController(private val stage: Stage) : Initializable {
 
         tableMods.items.clear()
         tableMods.items.addAll(fxMods)
+
         tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(if (profile.plugins.isEmpty()) game.pluginManager.defaults() else profile.plugins)
+//        tableLoadOrder.items.addAll(if (profile.plugins.isEmpty()) game.pluginManager.defaults() else profile.plugins)
+        tableLoadOrder.items.addAll(game.pluginManager.read())
     }
 
     @FXML

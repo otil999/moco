@@ -257,3 +257,48 @@ class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gam
 
     override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
 }
+
+
+class Fallout4PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
+    override val pluginsFileHeader = """
+        # This file is used by Fallout4 to keep track of your downloaded content.
+        # Please do not modify this file.
+    """.trimIndent()
+
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "UserDownloadedContent.txt")
+
+    override val unmanagedPluginNames = listOf("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm", "DLCworkshop03.esm", "DLCNukaWorld.esm", "DLCUltraHighResolution.esm")
+
+    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
+
+    override fun read(): List<Plugin> {
+        val pluginsFileReader = FileReader(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileReader.close()
+        }.use {
+            val plugins = mutableListOf<Plugin>()
+            for (line in pluginsFileReader.readLines()) {
+                if (line.startsWith("#") || line.isEmpty()) {
+                    continue
+                }
+                plugins.add(Plugin(line.replace("*", ""), line.startsWith("*"), false))
+            }
+            return plugins
+        }
+    }
+
+    override fun write(plugins: List<Plugin>) {
+        backup()
+        val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+        }.use {
+            pluginsFileHeader.lines().forEach { pluginsFileWriter.appendLine(it) }
+            plugins
+                .filter { it.enabled }
+                .forEach { pluginsFileWriter.appendLine(it.name) }
+            plugins
+                .filter { it.enabled }
+        }
+    }
+}

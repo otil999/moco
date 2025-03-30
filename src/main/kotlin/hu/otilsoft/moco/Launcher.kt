@@ -14,6 +14,7 @@ fun launch(game: Game) {
         println(game.gameLaunchArguments)
         command.addAll(game.gameLaunchArguments.split(" "))
     }
+    println("XXXXX:$command")
     val processBuilder = ProcessBuilder(command)
     processBuilder.directory(game.gameLaunchStartDir.toFile())
     processBuilder.inheritIO()
@@ -43,6 +44,7 @@ private fun waitForProcess(processName: String, retry: Int = 10): Boolean {
             println("Process finished.")
             break
         }
+        println("Waiting for process $processName to finish...")
         Thread.sleep(1000)
     }
     return true
