@@ -2,6 +2,7 @@ package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.view.ExceptionDialog
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -26,6 +27,9 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     NEWVEGAS("newvegas","Fallout: New Vegas") {
         override fun newInstance() = NewVegas().apply { setDefaults() }
+    },
+    SKYRIM("skyrim","Skyrim") {
+        override fun newInstance() = Skyrim().apply { setDefaults() }
     },
     FALLOUT4("fallout4","Fallout4") {
         override fun newInstance() = Fallout4().apply { setDefaults() }
@@ -312,6 +316,23 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
         val fileDate = LocalDateTime.now().toInstant(ZoneOffset.UTC)
         gameModDir.resolve("ArchiveInvalidationInvalidated!.bsa").setLastModifiedTime(FileTime.from(fileDate))
     }
+}
+
+
+@Serializable
+class Skyrim : AbstractGame(SupportedGame.SKYRIM.displayName, SupportedGame.SKYRIM.internalName) {
+    override fun setDefaults() {
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Skyrim Special Edition")
+        gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
+        gameLaunchStartDir = gameDir
+        gameModDir = gameDir.resolve("Data")
+        savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Skyrim Special Edition", "Saves")
+        mocoDataDir = mocoDataDir.resolve(SupportedGame.SKYRIM.internalName)
+    }
+
+    override var gameExecutable: String = "SkyrimSE.exe"
+
+    override fun createPluginManager() = SkyrimPluginManager(gameModDir)
 }
 
 

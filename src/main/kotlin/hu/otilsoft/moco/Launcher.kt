@@ -19,38 +19,39 @@ fun launch(game: Game) {
     processBuilder.directory(game.gameLaunchStartDir.toFile())
     processBuilder.inheritIO()
     processBuilder.start()
-    println("Executable stared.")
-    waitForProcess(game.gameExecutable)
-    println("Executable finished.")
+//    println("Executable stared.")
+//    waitForProcess(game.gameExecutable)
+//    println("Executable finished.")
 }
 
-private fun waitForProcess(processName: String, retry: Int = 10): Boolean {
-    var retryCounter = 0
-    while (true) {
-        if (findProcess(processName)) {
-            println("Process $processName started.")
-            break
-        }
-        Thread.sleep(1000)
-        retryCounter++
-        if (retryCounter > retry) {
-            println("Process timeout.")
-            return false
-        }
-        println("Waiting for process to start...")
-    }
-    while (true) {
-        if (!findProcess(processName)) {
-            println("Process finished.")
-            break
-        }
-        println("Waiting for process $processName to finish...")
-        Thread.sleep(1000)
-    }
-    return true
-}
+//private fun waitForProcess(processName: String, retry: Int = 10): Boolean {
+//    var retryCounter = 0
+//    while (true) {
+//        if (findProcess(processName)) {
+//            println("Process $processName started.")
+//            break
+//        }
+//        Thread.sleep(1000)
+//        retryCounter++
+//        if (retryCounter > retry) {
+//            println("Process timeout.")
+//            return false
+//        }
+//        println("Waiting for process to start...")
+//    }
+//    while (true) {
+//        if (!findProcess(processName)) {
+//            println("Process finished.")
+//            break
+//        }
+//        println("Waiting for process $processName to finish...")
+//        Thread.sleep(1000)
+//    }
+//    return true
+//}
 
-private fun findProcess(processName: String) = ProcessHandle
-    .allProcesses()
-    .map { it.info().command() }
-    .anyMatch { it.isPresent && it.get().contains(processName) }
+//private fun findProcess(processName: String) = ProcessHandle
+//    .allProcesses()
+//    .map { it.info().command() }
+//    .peek { println(it) }
+//    .anyMatch { it.isPresent && it.get().contains(processName) }

@@ -38,6 +38,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.URL
 import java.nio.file.Path
+import java.nio.file.FileSystemException
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
@@ -67,6 +68,7 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var resources: ResourceBundle
     private lateinit var game: Game
     private lateinit var profile: Profile
+    private lateinit var saveGameManager: SaveGameManager
 
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
@@ -87,6 +89,10 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonMocoSettings: Button
     @FXML private lateinit var toolBarModding: ToolBar
     @FXML private lateinit var tabPane: TabPane
+    @FXML private lateinit var buttonDeployProfileSaves: Button
+    @FXML private lateinit var buttonSaveProfileSaves: Button
+    @FXML private lateinit var buttonBackupVanillaSaves: Button
+    @FXML private lateinit var buttonRestoreVanillaSaves: Button
 
     private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
 
@@ -267,6 +273,11 @@ class MainController(private val stage: Stage) : Initializable {
         buttonProfileSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
         buttonProfileSettings.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
 
+        buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.DEPLOY_PROFILE_SAVES.ICON")
+        buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.SAVE_PROFILE_SAVES.ICON")
+        buttonBackupVanillaSaves.graphic = imageView(resources, "BUTTON.BACKUP_VANILLA_SAVES.ICON")
+        buttonRestoreVanillaSaves.graphic = imageView(resources, "BUTTON.RESTORE_VANILLA_SAVES.ICON")
+
         val indexTableColumn = tableLoadOrder.columns[0] as TableColumn<Plugin, Int>
         val indexCellFactory: Callback<TableColumn<Plugin, Int>, TableCell<Plugin, Int>> = Callback { IndexTableCell() as TableCell<Plugin, Int> }
         indexTableColumn.cellFactory = indexCellFactory
@@ -406,10 +417,14 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun onGameSelected(supportedGame: SupportedGame) {
         game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
-        game.initialize()
-        choiceBoxProfile.items.clear()
-        choiceBoxProfile.items.addAll(game.availableProfileNames())
-        choiceBoxProfile.selectionModel.select(0)
+        try {
+            game.initialize()
+            choiceBoxProfile.items.clear()
+            choiceBoxProfile.items.addAll(game.availableProfileNames())
+            choiceBoxProfile.selectionModel.select(0)
+        } catch (fse: FileSystemException) {
+            ExceptionDialog().showAndWait(stage, "Unable to initialize game.", fse)
+        }
     }
 
     @FXML
@@ -510,15 +525,11 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onStartGame() {
-        stage.scene.root.isDisable = true
         Thread(LaunchGameTask(stage.scene, profile, game)).start()
     }
 
     private class LaunchGameTask(private val scene: Scene, profile: Profile, private val game: Game) : Task<Any>() {
-        private val saveGameManager = SaveGameManager(game, profile)
-
         override fun call(): Any {
-            saveGameManager.installSaves()
             game.invalidateArchive()
             launch(game)
             return Any()
@@ -533,7 +544,6 @@ class MainController(private val stage: Stage) : Initializable {
         }
 
         override fun succeeded() {
-            saveGameManager.backupSaves()
             Platform.runLater {
                 scene.root.isDisable = false
             }
@@ -544,6 +554,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun onProfileSelected(profileName: String) {
         profile = game.getProfile(profileName)
+        saveGameManager = SaveGameManager(game, profile)
         val profileMods = game.listModsInProfile(profile)
         val conflicts = conflictManager.createAllBriefConflicts(profileMods).toMutableMap()
         val fxMods = profileMods.map {
@@ -554,7 +565,6 @@ class MainController(private val stage: Stage) : Initializable {
         tableMods.items.addAll(fxMods)
 
         tableLoadOrder.items.clear()
-//        tableLoadOrder.items.addAll(if (profile.plugins.isEmpty()) game.pluginManager.defaults() else profile.plugins)
         tableLoadOrder.items.addAll(game.pluginManager.read())
     }
 
@@ -627,6 +637,28 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
+    // -- SAVES MANAGEMENT
+
+    @FXML
+    fun onDeployProfileSaves() {
+        saveGameManager.deployProfileSaves()
+    }
+
+    @FXML
+    fun onSaveProfileSaves() {
+        saveGameManager.takeProfileSaves()
+    }
+
+    @FXML
+    fun onBackupVanillaSaves() {
+        saveGameManager.backupVanillaSaves()
+    }
+
+    @FXML
+    fun onRestoreVanillaSaves() {
+        saveGameManager.restoreVanillaSaves()
+    }
+
     // -- MOD MANAGEMENT
 
     @FXML
@@ -638,8 +670,11 @@ class MainController(private val stage: Stage) : Initializable {
                 val registeredMod = result.data["mod"] as Mod
                 game.mods.add(registeredMod)
                 profile.addMod(registeredMod)
-                updateAllConflicts()
                 serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
+
+                tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name)))
+
+                updateAllConflicts()
             }
         }
     }

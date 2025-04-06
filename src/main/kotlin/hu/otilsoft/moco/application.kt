@@ -3,12 +3,15 @@ package hu.otilsoft.moco
 import hu.otilsoft.moco.view.MainWindow
 import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application
-import javafx.application.Application.launch
 import javafx.event.EventHandler
 import javafx.scene.image.Image
 import javafx.scene.image.ImageView
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import java.nio.file.Path
 import java.util.*
@@ -79,5 +82,27 @@ class ModCoordinatorApplication : Application() {
 
 
 fun main(args: Array<String>) {
-    launch(ModCoordinatorApplication::class.java, *args)
+    Application.launch(ModCoordinatorApplication::class.java/*, *args*/)
+//    runBlocking {
+//        val job = launch {
+//            cucc()
+//        }
+//        println("Done") // main coroutine continues while a previous one is delayed
+//    }
+}
+
+suspend fun cucc() = coroutineScope {
+    launch {
+        delay(1500L)
+
+    }
+    launch {
+        delay(2000L)
+        println("World2")
+    }
+    launch {
+        delay(1000L)
+        println("World1")
+    }
+    println("Hello")
 }

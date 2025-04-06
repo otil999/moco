@@ -49,7 +49,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
   <children>
       <ToolBar prefHeight="40.0" prefWidth="200.0">
          <items>
@@ -102,6 +102,26 @@
                <children>
                   <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
                   <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Plugins" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
+               </children>
+            </GridPane>
+            <Separator layoutX="821.0" layoutY="10.0" orientation="VERTICAL" />
+            <GridPane hgap="5.0" layoutX="10.0" layoutY="10.0">
+               <columnConstraints>
+                  <ColumnConstraints hgrow="ALWAYS" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+                  <ColumnConstraints hgrow="ALWAYS" />
+               </columnConstraints>
+               <rowConstraints>
+                  <RowConstraints vgrow="NEVER" />
+                  <RowConstraints vgrow="SOMETIMES" />
+               </rowConstraints>
+               <children>
+                  <Button fx:id="buttonDeployProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onDeployProfileSaves" text="%BUTTON.DEPLOY_PROFILE_SAVES.TEXT" />
+                  <Button fx:id="buttonSaveProfileSaves" contentDisplay="TOP" layoutX="10.0" layoutY="10.0" mnemonicParsing="false" onAction="#onSaveProfileSaves" text="%BUTTON.SAVE_PROFILE_SAVES.TEXT" GridPane.columnIndex="1" />
+                  <Button fx:id="buttonBackupVanillaSaves" contentDisplay="TOP" layoutX="39.0" layoutY="10.0" mnemonicParsing="false" onAction="#onBackupVanillaSaves" text="%BUTTON.BACKUP_VANILLA_SAVES.TEXT" GridPane.columnIndex="2" />
+                  <Button fx:id="buttonRestoreVanillaSaves" contentDisplay="TOP" layoutX="68.0" layoutY="10.0" mnemonicParsing="false" onAction="#onRestoreVanillaSaves" text="%BUTTON.RESTORE_VANILLA_SAVES.TEXT" GridPane.columnIndex="3" />
+                  <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Saves" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
                </children>
             </GridPane>
          </items>

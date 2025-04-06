@@ -15,41 +15,33 @@ class SaveGameManager(game: Game, private val profile: Profile) {
     private val gameSavesDir = game.savesDir
     private val mocoSavesDir = game.mocoSavesDir()
 
-    private fun backupVanillaSaves() {
+    fun backupVanillaSaves() {
         val backupSavesDir = gameSavesDir.parent.resolve(backupDir)
         gameSavesDir.toFile().renameTo(backupSavesDir.toFile())
     }
 
-    private fun restoreVanillaSaves() {
+    fun restoreVanillaSaves() {
         val backupSavesDir = gameSavesDir.parent.resolve(backupDir)
         gameSavesDir.setAttribute("dos:readonly", false)
         gameSavesDir.recursiveDelete { _, _ -> }
         backupSavesDir.toFile().renameTo(gameSavesDir.toFile())
     }
 
-    fun installSaves() {
-        if (profile.useProfileSaves) {
-            backupVanillaSaves()
-
-            gameSavesDir.createDirectories()
-            val mocoProfileSavesDir = mocoSavesDir.resolve(profile.name)
-            mocoProfileSavesDir.toFile().listFiles()?.forEach {
-                println("$it => ${gameSavesDir.resolve(it.name)}")
-                Files.copy(it.toPath(), gameSavesDir.resolve(it.name))
-            }
+    fun deployProfileSaves() {
+        gameSavesDir.createDirectories()
+        val mocoProfileSavesDir = mocoSavesDir.resolve(profile.name)
+        mocoProfileSavesDir.toFile().listFiles()?.forEach {
+            println("$it => ${gameSavesDir.resolve(it.name)}")
+            Files.copy(it.toPath(), gameSavesDir.resolve(it.name))
         }
     }
 
-    fun backupSaves() {
-        if (profile.useProfileSaves) {
-            val mocoProfileSavesDir = mocoSavesDir.resolve(profile.name)
-            mocoProfileSavesDir.createDirectories()
-            gameSavesDir.toFile().listFiles()?.forEach {
-                println("$it => ${mocoProfileSavesDir.resolve(it.name)}")
-                Files.copy(it.toPath(), mocoProfileSavesDir.resolve(it.name), StandardCopyOption.REPLACE_EXISTING)
-            }
-
-            restoreVanillaSaves()
+    fun takeProfileSaves() {
+        val mocoProfileSavesDir = mocoSavesDir.resolve(profile.name)
+        mocoProfileSavesDir.createDirectories()
+        gameSavesDir.toFile().listFiles()?.forEach {
+            println("$it => ${mocoProfileSavesDir.resolve(it.name)}")
+            Files.copy(it.toPath(), mocoProfileSavesDir.resolve(it.name), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

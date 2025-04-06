@@ -30,11 +30,13 @@ abstract class AbstractPluginManager : PluginManager {
     protected abstract val pluginsFile: Path
 
     override fun backup() {
-        Files.copy(
-            pluginsFile,
-            pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-MocoBackup.${pluginsFile.extension}"),
-            StandardCopyOption.REPLACE_EXISTING
-        )
+        if (pluginsFile.exists()) {
+            Files.copy(
+                pluginsFile,
+                pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-MocoBackup.${pluginsFile.extension}"),
+                StandardCopyOption.REPLACE_EXISTING
+            )
+        }
     }
 }
 
@@ -259,32 +261,30 @@ class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gam
 }
 
 
-class Fallout4PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
-    override val pluginsFileHeader = """
-        # This file is used by Fallout4 to keep track of your downloaded content.
-        # Please do not modify this file.
-    """.trimIndent()
+class SkyrimPluginManager(private val gameModDir: Path) : AbstractPluginManager() {
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition", "Plugins.txt")
 
-    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "UserDownloadedContent.txt")
-
-    override val unmanagedPluginNames = listOf("Fallout4.esm", "DLCRobot.esm", "DLCworkshop01.esm", "DLCCoast.esm", "DLCworkshop02.esm", "DLCworkshop03.esm", "DLCNukaWorld.esm", "DLCUltraHighResolution.esm")
-
-    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
+    override fun defaults() = read()
 
     override fun read(): List<Plugin> {
+        val plugins = mutableListOf<Plugin>()
+        gameModDir.walk().filter { it.extension == "esm" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
+        gameModDir.walk().filter { it.extension == "esp" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
+        gameModDir.walk().filter { it.extension == "esl" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
+
+        val pluginNames = plugins.map { it.name }
+
         val pluginsFileReader = FileReader(pluginsFile.toString())
         AutoCloseable {
             pluginsFileReader.close()
         }.use {
-            val plugins = mutableListOf<Plugin>()
             for (line in pluginsFileReader.readLines()) {
-                if (line.startsWith("#") || line.isEmpty()) {
-                    continue
+                if (!(line.startsWith("#") || pluginNames.contains(line))) {
+                    plugins.add(Plugin(line, enabled = true, managed = false))
                 }
-                plugins.add(Plugin(line.replace("*", ""), line.startsWith("*"), false))
             }
-            return plugins
         }
+        return plugins
     }
 
     override fun write(plugins: List<Plugin>) {
@@ -293,12 +293,49 @@ class Fallout4PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir
         AutoCloseable {
             pluginsFileWriter.close()
         }.use {
-            pluginsFileHeader.lines().forEach { pluginsFileWriter.appendLine(it) }
             plugins
                 .filter { it.enabled }
                 .forEach { pluginsFileWriter.appendLine(it.name) }
+        }
+    }
+}
+
+
+class Fallout4PluginManager(private val gameModDir: Path) : AbstractPluginManager() {
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
+
+    override fun defaults() = read()
+
+    override fun read(): List<Plugin> {
+        val plugins = mutableListOf<Plugin>()
+        if (pluginsFile.exists()) {
+            val pluginsFileReader = FileReader(pluginsFile.toString())
+            AutoCloseable {
+                pluginsFileReader.close()
+            }.use {
+                for (line in pluginsFileReader.readLines()) {
+                    plugins.add(Plugin(line, enabled = line[0] == '*', managed = false))
+                }
+            }
+        }
+
+        val pluginNames = plugins.map { it.name }
+        gameModDir
+            .walk()
+            .filter { it.extension in setOf("esm", "esp", "esl") && !pluginNames.contains(it.name) }
+            .forEach { plugins += Plugin(it.name, enabled = true, managed = false) }
+        return plugins
+    }
+
+    override fun write(plugins: List<Plugin>) {
+        backup()
+        val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+        }.use {
             plugins
-                .filter { it.enabled }
+                .map { if (it.enabled) "*${it.name}" else it.name }
+                .forEach { pluginsFileWriter.appendLine(it) }
         }
     }
 }
