@@ -19,17 +19,13 @@ data class Plugin(val name: String, var enabled: Boolean = false, var managed: B
 
 
 interface PluginManager {
-    fun backup()
     fun write(plugins: List<Plugin>)
     fun read(): List<Plugin>
     fun defaults(): List<Plugin>
-}
 
+    val pluginsFile: Path
 
-abstract class AbstractPluginManager : PluginManager {
-    protected abstract val pluginsFile: Path
-
-    override fun backup() {
+    fun backup() {
         if (pluginsFile.exists()) {
             Files.copy(
                 pluginsFile,
@@ -37,6 +33,12 @@ abstract class AbstractPluginManager : PluginManager {
                 StandardCopyOption.REPLACE_EXISTING
             )
         }
+    }
+
+    fun updateLastModifiedAttribute(gameModDir: Path, index: Int, plugin: Plugin, firstPluginDate: LocalDateTime) {
+        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
+        val pluginFile = gameModDir.resolve(plugin.name)
+        pluginFile.setLastModifiedTime(FileTime.from(fileDate))
     }
 }
 
@@ -85,18 +87,20 @@ class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
         .toMutableList()
 }
 
-class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : AbstractPluginManager() {
-    override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
-    private val unmanagedPluginNames = listOf("Morrowind.esm", "Tribunal.esm", "Bloodmoon.esm", "XE Sky Variations.esp")
 
-    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
+class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : PluginManager {
+    override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
+    private val tempPluginsFile: Path = pluginsFile.parent.resolve("MorrowindTemp.ini")
+    private val firstPluginDate = LocalDateTime.of(2002, 5, 1, 0, 0, 0)
+
+    override fun defaults() = read()
 
     override fun read(): List<Plugin> {
+        val plugins = mutableListOf<Plugin>()
         val pluginsFileReader = FileReader(pluginsFile.toString())
         AutoCloseable {
             pluginsFileReader.close()
         }.use {
-            val plugins = mutableListOf<Plugin>()
             var inBlock = false
             for (line in pluginsFileReader.readLines()) {
                 if (line == "[Game Files]") {
@@ -109,17 +113,24 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : Abs
                         continue
                     }
                     val pluginName = line.split("=")[1]
-                    plugins.add(Plugin(pluginName, true, !unmanagedPluginNames.contains(pluginName)))
+                    plugins.add(Plugin(pluginName, enabled = true, managed = false))
                 }
             }
-            return plugins
         }
+
+        val pluginNames = plugins.map { it.name }
+        Files
+            .walk(gameModDir, 1)
+            .filter { it.extension.uppercase() in setOf("ESM", "ESP") && !pluginNames.contains(it.name) }
+            .forEach { plugins += Plugin(it.name, enabled = false, managed = false) }
+        return plugins
     }
 
     override fun write(plugins: List<Plugin>) {
         backup()
+
         val pluginsFileReader = FileReader(pluginsFile.toString())
-        val pluginsFileWriter = FileWriter(pluginsFile.parent.resolve("MorrowindCucc.ini").toString())
+        val pluginsFileWriter = FileWriter(tempPluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
             pluginsFileReader.close()
@@ -139,12 +150,12 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : Abs
                         continue
                     }
                     if (!written) {
-//                        unmanagedPlugins.forEachIndexed { index, plugin -> pluginsFileWriter.appendLine("GameFile${index}=${plugin.name}") }
-//                        val startIndex = unmanagedPlugins.size
-                        val startIndex = 0
                         plugins
                             .filter { it.enabled }
-                            .forEachIndexed { index, plugin -> pluginsFileWriter.appendLine("GameFile${startIndex + index}=${plugin.name}") }
+                            .forEachIndexed { index, plugin -> run {
+                                pluginsFileWriter.appendLine("GameFile$index=${plugin.name}")
+                                updateLastModifiedAttribute(gameModDir, index, plugin, firstPluginDate)
+                            } }
                         written = true
                     }
                 } else {
@@ -152,29 +163,13 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : Abs
                 }
             }
         }
-        pluginsFile.parent.resolve("Morrowind.ini").deleteIfExists()
-        pluginsFile.parent.resolve("MorrowindCucc.ini").toFile().renameTo(pluginsFile.parent.resolve("Morrowind.ini").toFile())
-
-        val firstPluginDate = LocalDateTime.of(2002, 5, 1, 0, 0, 0)
-        plugins
-            .filter { it.enabled }
-            .forEachIndexed { index, plugin -> updatePluginLastModified(index, plugin, firstPluginDate) }
-    }
-
-    private fun updatePluginLastModified(index: Int, plugin: Plugin, firstPluginDate: LocalDateTime) {
-        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
-        val pluginFile = gameModDir.resolve(plugin.name)
-        pluginFile.setLastModifiedTime(FileTime.from(fileDate))
+        pluginsFile.deleteIfExists()
+        tempPluginsFile.toFile().renameTo(pluginsFile.toFile())
     }
 }
 
 
-open class OblivionPluginManager(private val gameModDir: Path) : AbstractPluginManager() {
-    protected open val pluginsFileHeader = """
-        # This file is used to tell Oblivion which data files to load.
-        # Use the "data files" option in the Oblivion launcher to choose which files
-        # you want.  Please do not modify this file.
-    """.trimIndent()
+open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
     private val firstPluginDate = LocalDateTime.of(2006, 3, 24, 0, 0, 0)
 
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
@@ -196,51 +191,45 @@ open class OblivionPluginManager(private val gameModDir: Path) : AbstractPluginM
     override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
 
     override fun read(): List<Plugin> {
+        val plugins = mutableListOf<Plugin>()
         val pluginsFileReader = FileReader(pluginsFile.toString())
         AutoCloseable {
             pluginsFileReader.close()
         }.use {
-            val plugins = mutableListOf<Plugin>()
-            for (line in pluginsFileReader.readLines()) {
-                if (line.startsWith("#") || line.isEmpty()) {
-                    continue
-                }
-                plugins.add(Plugin(line, true, !unmanagedPluginNames.contains(line)))
-            }
-            return plugins
+            plugins.addAll(pluginsFileReader
+                .readLines()
+                .filter { it.isNotEmpty() }
+                .map { Plugin(it, enabled = true, managed = false) }
+            )
         }
+
+        val pluginNames = plugins.map { it.name }
+        Files
+            .walk(gameModDir, 1)
+            .filter { it.extension.uppercase() in setOf("ESM", "ESP") && !pluginNames.contains(it.name) }
+            .forEach { plugins += Plugin(it.name, enabled = false, managed = false) }
+        return plugins
     }
 
     override fun write(plugins: List<Plugin>) {
         backup()
+
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
         }.use {
-            pluginsFileHeader.lines().forEach { pluginsFileWriter.appendLine(it) }
             plugins
                 .filter { it.enabled }
-                .forEach { pluginsFileWriter.appendLine(it.name) }
-            plugins
-                .filter { it.enabled }
-                .forEachIndexed { index, plugin -> updatePluginLastModified(index, plugin) }
+                .forEachIndexed { index, plugin -> run {
+                    pluginsFileWriter.appendLine(plugin.name)
+                    updateLastModifiedAttribute(gameModDir, index, plugin, firstPluginDate)
+                } }
         }
-    }
-
-    private fun updatePluginLastModified(index: Int, plugin: Plugin) {
-        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
-        val pluginFile = gameModDir.resolve(plugin.name)
-        pluginFile.setLastModifiedTime(FileTime.from(fileDate))
     }
 }
 
 
 class Fallout3PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
-    override val pluginsFileHeader = """
-        # This file is used by Fallout 3 to keep track of your downloaded content.
-        # Please do not modify this file.
-    """.trimIndent()
-
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "Plugins.txt")
 
     override val unmanagedPluginNames = listOf("Fallout3.esm", "Anchorage.esm", "ThePitt.esm", "BrokenSteel.esm", "PointLookout.esm", "Zeta.esm")
@@ -248,20 +237,13 @@ class Fallout3PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir
 
 
 class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
-    override val pluginsFileHeader = """
-        # This file is used by Fallout New Vegas to keep track of your downloaded content.
-        # Please do not modify this file.
-    """.trimIndent()
-
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "FalloutNV", "Plugins.txt")
 
-    override val unmanagedPluginNames = listOf("FalloutNV.esm", "CaravanPack.esm", "ClassicPack.esm", "FalloutNV_lang.esp", "DeadMoney.esm", "GunRunnersArsenal.esm", "HonestHearts.esm", "LonesomeRoad.esm", "MercenaryPack.esm", "OldWorldBlues.esm", "TribalPack.esm")
-
-    override fun defaults() = unmanagedPluginNames.map { Plugin(it, enabled = true, managed = false) }
+    override fun defaults() = read()
 }
 
 
-class SkyrimPluginManager(private val gameModDir: Path) : AbstractPluginManager() {
+class SkyrimPluginManager(private val gameModDir: Path) : PluginManager {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition", "Plugins.txt")
 
     override fun defaults() = read()
@@ -301,7 +283,7 @@ class SkyrimPluginManager(private val gameModDir: Path) : AbstractPluginManager(
 }
 
 
-class Fallout4PluginManager(private val gameModDir: Path) : AbstractPluginManager() {
+class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
 
     override fun defaults() = read()

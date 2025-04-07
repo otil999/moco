@@ -84,6 +84,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonGameDelete: Button
     @FXML private lateinit var buttonGameSettings: Button
     @FXML private lateinit var buttonProfileAdd: Button
+    @FXML private lateinit var buttonProfileClone: Button
     @FXML private lateinit var buttonProfileDelete: Button
     @FXML private lateinit var buttonProfileSettings: Button
     @FXML private lateinit var buttonMocoSettings: Button
@@ -264,6 +265,9 @@ class MainController(private val stage: Stage) : Initializable {
 
         buttonProfileAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
         buttonProfileAdd.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+
+        buttonProfileClone.graphic = imageView(resources, "BUTTON.PROFILE_CLONE.ICON")
+        buttonProfileClone.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
 
         buttonProfileDelete.graphic = imageView(resources, "BUTTON.GAME_DELETE.ICON")
         buttonProfileDelete.disableProperty().bind(
@@ -565,7 +569,17 @@ class MainController(private val stage: Stage) : Initializable {
         tableMods.items.addAll(fxMods)
 
         tableLoadOrder.items.clear()
-        tableLoadOrder.items.addAll(game.pluginManager.read())
+        tableLoadOrder.items.addAll(
+            game.pluginManager.read().map { updatePluginManagedState(it) }
+        )
+    }
+
+    private fun updatePluginManagedState(plugin: Plugin): Plugin {
+        plugin.managed = profile
+            .mods
+            .map { game.getModByName(it.modName) }
+            .any { it.listPluginNames().contains(plugin.name) }
+        return plugin
     }
 
     @FXML
@@ -583,7 +597,7 @@ class MainController(private val stage: Stage) : Initializable {
             profile.name = result.data["name"] as String
             profile.useProfileSaves = result.data["profileSaves"] as Boolean
             profile.invalidateArchives = result.data["invalidateArchives"] as Boolean
-            profile.plugins.addAll(game.pluginManager.defaults())
+//            profile.plugins.addAll(game.pluginManager.defaults())
 
             game.profiles.add(profile)
             serDeser.save(gameSettingsFile(game.internalName), game)
@@ -637,6 +651,10 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
+    @FXML
+    fun onCloneProfile() {
+    }
+
     // -- SAVES MANAGEMENT
 
     @FXML
@@ -668,9 +686,11 @@ class MainController(private val stage: Stage) : Initializable {
             val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
             if (result.action == OK) {
                 val registeredMod = result.data["mod"] as Mod
+                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
+
                 game.mods.add(registeredMod)
                 profile.addMod(registeredMod)
-                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
+                serDeser.save(gameSettingsFile(game.internalName), game)
 
                 tableMods.items.add(FXMod(registeredMod, profile.getProfileModByModName(registeredMod.name)))
 
@@ -695,7 +715,8 @@ class MainController(private val stage: Stage) : Initializable {
 
         fxMod.deployTimeProperty.value = LocalDateTime.now()
 
-        val modPlugins = profile.addPlugins(mod)
+//        val modPlugins = profile.addPlugins(mod)
+        val modPlugins = mod.listPluginNames().map { Plugin(it, managed = true) }.toSet()
         serDeser.save(gameSettingsFile(game.internalName), game)
 
         if (!tableLoadOrder.items.map { it.name }.containsAll(modPlugins.map { it.name })) {
@@ -727,8 +748,11 @@ class MainController(private val stage: Stage) : Initializable {
             }
         }
 
-        tableLoadOrder.items.removeAll(profile.listPlugins(mod))
-        profile.removePlugins(mod)
+        val modPluginNames = mod.listPluginNames()
+        val modPlugins = tableLoadOrder.items.filter { modPluginNames.contains(it.name) }
+        tableLoadOrder.items.removeAll(modPlugins)
+//        tableLoadOrder.items.removeAll(profile.listPlugins(mod))
+//        profile.removePlugins(mod)
         serDeser.save(gameSettingsFile(game.internalName), game)
     }
 
@@ -741,7 +765,8 @@ class MainController(private val stage: Stage) : Initializable {
         profile.removeMod(mod)
         serDeser.save(gameSettingsFile(game.internalName), game)
 
-        game.pluginManager.write(profile.plugins)
+//        game.pluginManager.write(profile.plugins)
+        game.pluginManager.write(tableLoadOrder.items)
         game.mods.remove(mod)
         game.modSettingsFile(mod.name).delete()
 
@@ -798,9 +823,10 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyLoadOrderChanges() {
-        profile.plugins.clear()
-        profile.plugins.addAll(tableLoadOrder.items)
-        game.pluginManager.write(profile.plugins)
+//        profile.plugins.clear()
+//        profile.plugins.addAll(tableLoadOrder.items)
+//        game.pluginManager.write(profile.plugins)
+        game.pluginManager.write(tableLoadOrder.items)
         serDeser.save(gameSettingsFile(game.internalName), game)
     }
 

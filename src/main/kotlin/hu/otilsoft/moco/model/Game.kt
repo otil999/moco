@@ -2,7 +2,6 @@ package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
-import hu.otilsoft.moco.view.ExceptionDialog
 import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
