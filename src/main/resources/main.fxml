@@ -43,10 +43,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.ToolBar?>
-<?import javafx.scene.layout.ColumnConstraints?>
-<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
@@ -70,69 +67,20 @@
             <Button fx:id="buttonProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonProfileSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
          </items>
       </ToolBar>
-      <ToolBar fx:id="toolBarModding" prefHeight="52.0" prefWidth="879.0">
-         <items>
-            <GridPane hgap="5.0" layoutX="10.0" layoutY="10.0">
-               <columnConstraints>
-                  <ColumnConstraints fillWidth="false" />
-                  <ColumnConstraints fillWidth="false" />
-                  <ColumnConstraints fillWidth="false" />
-                  <ColumnConstraints fillWidth="false" />
-               </columnConstraints>
-               <rowConstraints>
-                  <RowConstraints vgrow="NEVER" />
-                  <RowConstraints vgrow="SOMETIMES" />
-               </rowConstraints>
-               <children>
-                  <Button fx:id="buttonAddPackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddPackedModButtonPressed" text="%BUTTON.ADD_PACKED_MOD.TEXT" />
-                  <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" GridPane.columnIndex="1" />
-                  <Button fx:id="buttonDeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonDeployAllModsPressed" text="%BUTTON.DEPLOY_ALL.TEXT" GridPane.columnIndex="2" />
-                  <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" GridPane.columnIndex="3" />
-                  <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Mods" GridPane.columnSpan="2147483647" GridPane.halignment="CENTER" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
-               </children>
-            </GridPane>
-            <Separator orientation="VERTICAL" />
-            <GridPane>
-              <columnConstraints>
-                <ColumnConstraints hgrow="ALWAYS" />
-              </columnConstraints>
-              <rowConstraints>
-                <RowConstraints vgrow="NEVER" />
-                <RowConstraints vgrow="SOMETIMES" />
-              </rowConstraints>
-               <children>
-                  <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
-                  <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Plugins" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
-               </children>
-            </GridPane>
-            <Separator layoutX="821.0" layoutY="10.0" orientation="VERTICAL" />
-            <GridPane hgap="5.0" layoutX="10.0" layoutY="10.0">
-               <columnConstraints>
-                  <ColumnConstraints hgrow="ALWAYS" />
-                  <ColumnConstraints hgrow="ALWAYS" />
-                  <ColumnConstraints hgrow="ALWAYS" />
-                  <ColumnConstraints hgrow="ALWAYS" />
-               </columnConstraints>
-               <rowConstraints>
-                  <RowConstraints vgrow="NEVER" />
-                  <RowConstraints vgrow="SOMETIMES" />
-               </rowConstraints>
-               <children>
-                  <Button fx:id="buttonDeployProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onDeployProfileSaves" text="%BUTTON.DEPLOY_PROFILE_SAVES.TEXT" />
-                  <Button fx:id="buttonSaveProfileSaves" contentDisplay="TOP" layoutX="10.0" layoutY="10.0" mnemonicParsing="false" onAction="#onSaveProfileSaves" text="%BUTTON.SAVE_PROFILE_SAVES.TEXT" GridPane.columnIndex="1" />
-                  <Button fx:id="buttonBackupVanillaSaves" contentDisplay="TOP" layoutX="39.0" layoutY="10.0" mnemonicParsing="false" onAction="#onBackupVanillaSaves" text="%BUTTON.BACKUP_VANILLA_SAVES.TEXT" GridPane.columnIndex="2" />
-                  <Button fx:id="buttonRestoreVanillaSaves" contentDisplay="TOP" layoutX="68.0" layoutY="10.0" mnemonicParsing="false" onAction="#onRestoreVanillaSaves" text="%BUTTON.RESTORE_VANILLA_SAVES.TEXT" GridPane.columnIndex="3" />
-                  <Label alignment="CENTER" contentDisplay="CENTER" maxWidth="1.7976931348623157E308" text="Saves" GridPane.columnSpan="2147483647" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" />
-               </children>
-            </GridPane>
-         </items>
-      </ToolBar>
       <TabPane fx:id="tabPane" maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
         <tabs>
-          <Tab closable="false" text="%LABEL.MODS">
+          <Tab closable="false" text="%LABEL.MOD">
                <content>
                   <VBox prefHeight="200.0" prefWidth="100.0">
                      <children>
+                        <ToolBar prefHeight="40.0" prefWidth="200.0">
+                          <items>
+                              <Button fx:id="buttonAddPackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddPackedModButtonPressed" text="%BUTTON.ADD_PACKED_MOD.TEXT" />
+                              <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" />
+                              <Button fx:id="buttonDeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonDeployAllModsPressed" text="%BUTTON.DEPLOY_ALL.TEXT" />
+                              <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
+                          </items>
+                        </ToolBar>
                         <ScrollPane fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                            <content>
                               <TableView fx:id="tableMods" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
@@ -155,24 +103,61 @@
                   </VBox>
                </content>
             </Tab>
-            <Tab closable="false" text="%LABEL.LOAD_ORDER">
+            <Tab closable="false" text="%LABEL.PLUGIN">
                <content>
                   <VBox prefHeight="200.0" prefWidth="100.0">
                      <children>
+                        <ToolBar prefHeight="40.0" prefWidth="200.0">
+                          <items>
+                              <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
+                          </items>
+                        </ToolBar>
                     <ScrollPane fx:id="scrollPaneLocation" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                            <content>
-                              <TableView fx:id="tableLoadOrder" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
+                              <TableView fx:id="tablePlugin" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
                                 <columns>
                                   <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.INDEX" />
                                   <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="70.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.MANAGED" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PLUGIN" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PART_OF" />
                                 </columns>
                                  <columnResizePolicy>
                                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
                                  </columnResizePolicy>
                               </TableView>
                            </content></ScrollPane>
+                     </children>
+                  </VBox>
+               </content>
+            </Tab>
+            <Tab closable="false" text="%LABEL.SAVE">
+               <content>
+                  <VBox prefHeight="200.0" prefWidth="100.0">
+                     <children>
+                        <ToolBar prefHeight="40.0" prefWidth="200.0">
+                           <items>
+                              <Button fx:id="buttonDeployProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onDeployProfileSaves" text="%BUTTON.DEPLOY_PROFILE_SAVES.TEXT" />
+                              <Button fx:id="buttonSaveProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onSaveProfileSaves" text="%BUTTON.SAVE_PROFILE_SAVES.TEXT" />
+                              <Button fx:id="buttonBackupVanillaSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onBackupVanillaSaves" text="%BUTTON.BACKUP_VANILLA_SAVES.TEXT" />
+                              <Button fx:id="buttonRestoreVanillaSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onRestoreVanillaSaves" text="%BUTTON.RESTORE_VANILLA_SAVES.TEXT" />
+                           </items>
+                        </ToolBar>
+                        <ScrollPane fx:id="scrollPaneLocation1" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
+                           <content>
+                              <TableView fx:id="tableLoadOrder1" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
+                                 <columns>
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.INDEX" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="70.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.MANAGED" />
+                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PLUGIN" />
+                                 </columns>
+                                 <columnResizePolicy>
+                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                 </columnResizePolicy>
+                              </TableView>
+                           </content>
+                        </ScrollPane>
                      </children>
                   </VBox>
                </content>

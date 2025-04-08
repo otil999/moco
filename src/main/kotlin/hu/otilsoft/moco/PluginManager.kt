@@ -1,7 +1,6 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
-import kotlinx.serialization.Serializable
 import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
@@ -14,7 +13,6 @@ import java.time.ZoneOffset
 import kotlin.io.path.*
 
 
-@Serializable
 data class Plugin(val name: String, var enabled: Boolean = false, var managed: Boolean = true)
 
 

@@ -3,23 +3,25 @@ package hu.otilsoft.moco.model
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
-import java.time.LocalDateTime
 
 
-class FXMod(val mod: Mod, profileMod: ProfileMod) {
-    val deployedProperty = SimpleBooleanProperty(profileMod.isDeployed())
+class FXMod(val mod: Mod, enabledMod: EnabledMod) {
+    val deployedProperty = SimpleBooleanProperty(enabledMod.isDeployed())
     val modConflictsProperty = SimpleObjectProperty(false to false)
     val modNameProperty = SimpleStringProperty(mod.name).apply {
-        addListener { _, _, new -> mod.name = new }
+        addListener { _, _, new -> run {
+            mod.name = new
+            enabledMod.name = new
+        } }
     }
     val modVersionProperty = SimpleStringProperty(mod.version).apply {
         addListener { _, _, new -> mod.version = new }
     }
     val registrationTimeProperty = SimpleObjectProperty(mod.registrationTime)
-    val deployTimeProperty = SimpleObjectProperty(profileMod.deployTime).apply {
+    val deployTimeProperty = SimpleObjectProperty(enabledMod.deployTime).apply {
         addListener { _, _, new ->
-            profileMod.deployTime = new
-            deployedProperty.value = profileMod.isDeployed()
+            enabledMod.deployTime = new
+            deployedProperty.value = enabledMod.isDeployed()
         }
     }
 

@@ -53,16 +53,18 @@ interface Game {
     var gameExecutable: String
     var savesDir: Path
     var useHardLinks: Boolean
+    var invalidateArchives: Boolean
 
     var pluginManager: PluginManager
-    var mods: MutableSet<Mod>
-    var profiles: MutableSet<Profile>
+    var availableMods: MutableSet<Mod>
+    var enabledMods: MutableList<EnabledMod>
+//    var profiles: MutableSet<Profile>
 
-    fun getModByName(name: String): Mod = mods.first { it.name == name }
+    fun getModByName(name: String): Mod = availableMods.first { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
     fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
-    fun invalidateArchive() {}
+    fun invalidateArchives() {}
 
     fun setDefaults()
 
@@ -82,22 +84,29 @@ interface Game {
     }
 
     private fun loadMods() {
-        mods.clear()
+        availableMods.clear()
         val loadedMods = Files
             .walk(mocoModsDir(), 1)
             .filter { it.isRegularFile() && it.extension == "json" }
             .map { serDeser.load<Mod>(modSettingsFile(it.nameWithoutExtension)) }
             .toList()
-        mods.addAll(loadedMods)
+        availableMods.addAll(loadedMods)
     }
 
-    fun listModsInProfile(profile: Profile): List<Mod> {
-        val gameModNames = mods.map { it.name }
-        return profile
-            .listModNames()
-            .filter { gameModNames.contains(it) }
-            .map { getModByName(it) }
+//    fun listModsInProfile(profile: Profile): List<Mod> {
+//        val gameModNames = mods.map { it.name }
+//        return profile
+//            .listModNames()
+//            .filter { gameModNames.contains(it) }
+//            .map { getModByName(it) }
+//    }
+
+    fun listEnabledMods(): List<Mod> {
+        val gameModNames = availableMods.map { it.name }
+        return enabledMods.filter { gameModNames.contains(it.name) }.map { getModByName(it.name) }
     }
+
+    fun getEnabledMod(name: String) = enabledMods.first { it.name == name }
 
     fun modLocation(mod: Mod): Path = mocoModsDir().resolve(mod.name)
 
@@ -114,13 +123,13 @@ interface Game {
         serDeser.save(modSettingsFile(mod.name), mod)
     }
 
-    fun availableProfileNames(): Set<String> = profiles.map { it.name }.toSet()
-
-    fun getProfile(name: String) = profiles.first { it.name == name }
-
-    fun resetProfiles() {
-        profiles.removeAll(profiles.filter { it.name != "Default" }.toSet())
-    }
+//    fun availableProfileNames(): Set<String> = profiles.map { it.name }.toSet()
+//
+//    fun getProfile(name: String) = profiles.first { it.name == name }
+//
+//    fun resetProfiles() {
+//        profiles.removeAll(profiles.filter { it.name != "Default" }.toSet())
+//    }
 
     fun relocateModContent(oldName: String, newName: String) =
         mocoModsDir().resolve(oldName).toFile().renameTo(mocoModsDir().resolve(newName).toFile())
@@ -217,14 +226,17 @@ abstract class AbstractGame(
     override var savesDir: Path = defaultPath
 
     override var useHardLinks: Boolean = true
+    override var invalidateArchives: Boolean = false
 
     @Transient
     override lateinit var pluginManager: PluginManager
 
     @Transient
-    override var mods = mutableSetOf<Mod>()
+    override var availableMods = mutableSetOf<Mod>()
 
-    override var profiles: MutableSet<Profile> = mutableSetOf()
+    override var enabledMods = mutableListOf<EnabledMod>()
+
+//    override var profiles: MutableSet<Profile> = mutableSetOf()
 
     @Transient
     override var gameExecutable: String = ""
@@ -295,7 +307,7 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
 
     override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
 
-    override fun invalidateArchive() {
+    override fun invalidateArchives() {
         val customIni = savesDir.parent.resolve("Fallout.ini")
         customIni.setAttribute("dos:readonly", false)
 

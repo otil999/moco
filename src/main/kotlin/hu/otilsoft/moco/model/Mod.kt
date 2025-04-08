@@ -39,3 +39,14 @@ data class Mod(
         return pluginNames
     }
 }
+
+
+@Serializable
+data class EnabledMod(
+    var name: String = "",
+
+    @Serializable(with = LocalDateTimeSerializer::class)
+    var deployTime: LocalDateTime = LocalDateTime.MIN
+) {
+    fun isDeployed() = deployTime != LocalDateTime.MIN
+}
