@@ -8,6 +8,7 @@ import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
 import javafx.concurrent.Task
@@ -66,7 +67,6 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
     private lateinit var game: Game
-//    private lateinit var profile: Profile
     private lateinit var saveGameManager: SaveGameManager
 
     @FXML private lateinit var buttonAddPackedMod: Button
@@ -74,7 +74,6 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonApplyLoadOrderChanges: Button
     @FXML private lateinit var tablePlugin: TableView<FXPlugin>
     @FXML private lateinit var tableMods: TableView<FXMod>
-    @FXML private lateinit var choiceBoxProfile: ChoiceBox<String>
     @FXML private lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
     @FXML private lateinit var buttonDeployAllMods: Button
     @FXML private lateinit var buttonUndeployAllMods: Button
@@ -88,10 +87,11 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonProfileSettings: Button
     @FXML private lateinit var buttonMocoSettings: Button
     @FXML private lateinit var tabPane: TabPane
+    @FXML private lateinit var buttonReloadSaves: Button
     @FXML private lateinit var buttonDeployProfileSaves: Button
     @FXML private lateinit var buttonSaveProfileSaves: Button
-    @FXML private lateinit var buttonBackupVanillaSaves: Button
-    @FXML private lateinit var buttonRestoreVanillaSaves: Button
+    @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
+    @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
 
     private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
 
@@ -161,7 +161,7 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
-    class LocalDateTimeCell : TableCell<FXMod, LocalDateTime>() {
+    class LocalDateTimeCell : TableCell<Any, LocalDateTime>() {
         override fun updateItem(item: LocalDateTime?, empty: Boolean) {
             if (empty) {
                 text = null
@@ -241,12 +241,6 @@ class MainController(private val stage: Stage) : Initializable {
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
         choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.of(it) })
 
-        choiceBoxProfile.disableProperty().bind(Bindings.isEmpty(choiceBoxProfile.itemsProperty().value))
-        choiceBoxProfile.onAction = EventHandler {
-            val selectedProfileName = choiceBoxProfile.value
-            selectedProfileName?.let { onProfileSelected(selectedProfileName) }
-        }
-
         buttonMocoSettings.graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
         buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
 
@@ -259,24 +253,9 @@ class MainController(private val stage: Stage) : Initializable {
         buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
         buttonGameSettings.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
-        buttonProfileAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
-        buttonProfileAdd.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
-
-        buttonProfileClone.graphic = imageView(resources, "BUTTON.PROFILE_CLONE.ICON")
-        buttonProfileClone.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
-
-        buttonProfileDelete.graphic = imageView(resources, "BUTTON.GAME_DELETE.ICON")
-        buttonProfileDelete.disableProperty().bind(
-            choiceBoxProfile.valueProperty().isNull.or(choiceBoxProfile.valueProperty().isEqualTo("Default"))
-        )
-
-        buttonProfileSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
-        buttonProfileSettings.disableProperty().bind(choiceBoxProfile.valueProperty().isNull)
-
-        buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.DEPLOY_PROFILE_SAVES.ICON")
-        buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.SAVE_PROFILE_SAVES.ICON")
-        buttonBackupVanillaSaves.graphic = imageView(resources, "BUTTON.BACKUP_VANILLA_SAVES.ICON")
-        buttonRestoreVanillaSaves.graphic = imageView(resources, "BUTTON.RESTORE_VANILLA_SAVES.ICON")
+        buttonReloadSaves.graphic = imageView(resources, "BUTTON.RELOAD_SAVES.ICON")
+        buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
+        buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
 
         val indexTableColumn = tablePlugin.columns[0] as TableColumn<FXPlugin, Int>
         indexTableColumn.cellFactory = Callback { IndexTableCell() as TableCell<FXPlugin, Int> }
@@ -326,13 +305,13 @@ class MainController(private val stage: Stage) : Initializable {
         val modVersionTableColumn = tableMods.columns[4] as TableColumn<FXMod, String>
         modVersionTableColumn.cellValueFactory = Callback { it.value.modVersionProperty }
 
-        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<FXMod, LocalDateTime>
+        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<Any, LocalDateTime>
         modRegisteredTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modRegisteredTimeTableColumn.cellValueFactory = Callback { it.value.registrationTimeProperty }
+        modRegisteredTimeTableColumn.cellValueFactory = Callback { (it.value as FXMod).registrationTimeProperty }
 
-        val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<FXMod, LocalDateTime>
+        val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<Any, LocalDateTime>
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modDeployTimeTableColumn.cellValueFactory = Callback { it.value.deployTimeProperty }
+        modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as FXMod).deployTimeProperty }
 
         tablePlugin.rowFactory = Callback {
             TableRow<FXPlugin>().apply {
@@ -363,6 +342,20 @@ class MainController(private val stage: Stage) : Initializable {
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
         tabPane.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+
+        val currentSavesTimeColumn = tableCurrentSaves.columns[0] as TableColumn<Any, LocalDateTime>
+        currentSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
+        currentSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
+
+        val currentSavesNameColumn = tableCurrentSaves.columns[1] as TableColumn<Any, String>
+        currentSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
+
+        val backupSavesTimeColumn = tableBackupSaves.columns[0] as TableColumn<Any, LocalDateTime>
+        backupSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
+        backupSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
+
+        val backupSavesNameColumn = tableBackupSaves.columns[1] as TableColumn<Any, String>
+        backupSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
 
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
@@ -424,7 +417,6 @@ class MainController(private val stage: Stage) : Initializable {
 //            choiceBoxProfile.items.addAll(game.availableProfileNames())
 //            choiceBoxProfile.selectionModel.select(0)
 
-            saveGameManager = SaveGameManager(game)
             val conflicts = conflictManager.createAllBriefConflicts(game.listEnabledMods()).toMutableMap()
             val fxMods = game.enabledMods.map {
                 val mod = game.getModByName(it.name)
@@ -442,6 +434,9 @@ class MainController(private val stage: Stage) : Initializable {
                     FXPlugin(plugin, getPartOf(plugin)?.name ?: "Base game/Creation")
                 }
             )
+
+            saveGameManager = SaveGameManager(game)
+            onReloadSaves()
         } catch (fse: FileSystemException) {
             ExceptionDialog().showAndWait(stage, "Unable to initialize game.", fse)
         }
@@ -485,7 +480,6 @@ class MainController(private val stage: Stage) : Initializable {
 
             gameSettingsFile(game.internalName).delete()
 
-            choiceBoxProfile.items.clear()
             choiceBoxGame.items.remove(choiceBoxGame.value)
             choiceBoxGame.value = null
 
@@ -673,6 +667,22 @@ class MainController(private val stage: Stage) : Initializable {
     // -- SAVES MANAGEMENT
 
     @FXML
+    fun onReloadSaves() {
+        loadCurrentSaves()
+        loadBackupSaves()
+    }
+
+    private fun loadCurrentSaves() {
+        tableCurrentSaves.items.clear()
+        tableCurrentSaves.items.addAll(saveGameManager.listCurrentSaves())
+    }
+
+    private fun loadBackupSaves() {
+        tableBackupSaves.items.clear()
+        tableBackupSaves.items.addAll(saveGameManager.listBackupSaves())
+    }
+
+    @FXML
     fun onDeployProfileSaves() {
         val alert = Alert(AlertType.CONFIRMATION, resources.getString("OVERWRITE_SAVES_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
         alert.headerText = "Are you sure?"
@@ -681,22 +691,20 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
             saveGameManager.deployProfileSaves()
+            loadCurrentSaves()
         }
     }
 
     @FXML
     fun onSaveProfileSaves() {
         saveGameManager.takeProfileSaves()
-    }
-
-    @FXML
-    fun onBackupVanillaSaves() {
-        saveGameManager.backupVanillaSaves()
+        loadBackupSaves()
     }
 
     @FXML
     fun onRestoreVanillaSaves() {
         saveGameManager.restoreVanillaSaves()
+        loadCurrentSaves()
     }
 
     // -- MOD MANAGEMENT

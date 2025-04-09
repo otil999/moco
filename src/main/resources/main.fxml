@@ -37,7 +37,7 @@
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -46,27 +46,27 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
+<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
   <children>
-      <ToolBar prefHeight="40.0" prefWidth="200.0">
-         <items>
-            <Button fx:id="buttonMocoSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="756.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onMocoSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
-            <Separator layoutX="401.0" layoutY="10.0" orientation="VERTICAL" />
-            <Label text="%LABEL.SELECT_GAME" />
-            <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
-            <Button fx:id="buttonGameStart" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onStartGame" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddGame" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonGameDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="659.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteGame" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
-            <Separator orientation="VERTICAL" />
-            <Label text="%LABEL.SELECT_PROFILE" />
-            <ChoiceBox fx:id="choiceBoxProfile" prefWidth="150.0" />
-            <Button fx:id="buttonProfileAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="309.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddProfile" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonProfileClone" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="738.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onCloneProfile" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonProfileDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="658.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteProfile" prefHeight="24.0" prefWidth="24.0" />
-            <Button fx:id="buttonProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonProfileSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
-         </items>
-      </ToolBar>
+      <HBox VBox.vgrow="NEVER">
+         <children>
+            <ToolBar prefHeight="38.0" HBox.hgrow="ALWAYS">
+               <items>
+                  <Label text="%LABEL.SELECT_GAME" />
+                  <ChoiceBox fx:id="choiceBoxGame" prefWidth="150.0" />
+                  <Button fx:id="buttonGameStart" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onStartGame" prefHeight="24.0" prefWidth="24.0" />
+                  <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddGame" prefHeight="24.0" prefWidth="24.0" />
+                  <Button fx:id="buttonGameDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="659.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteGame" prefHeight="24.0" prefWidth="24.0" />
+                  <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
+               </items>
+            </ToolBar>
+            <ToolBar prefHeight="38.0" HBox.hgrow="NEVER">
+              <items>
+                  <Button fx:id="buttonMocoSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onMocoSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
+              </items>
+            </ToolBar>
+         </children>
+      </HBox>
       <TabPane fx:id="tabPane" maxHeight="1.7976931348623157E308" rotateGraphic="true" tabClosingPolicy="UNAVAILABLE" tabMaxHeight="Infinity" tabMaxWidth="100.0" VBox.vgrow="ALWAYS">
         <tabs>
           <Tab closable="false" text="%LABEL.MOD">
@@ -133,31 +133,55 @@
             </Tab>
             <Tab closable="false" text="%LABEL.SAVE">
                <content>
-                  <VBox prefHeight="200.0" prefWidth="100.0">
+                  <VBox>
                      <children>
                         <ToolBar prefHeight="40.0" prefWidth="200.0">
                            <items>
-                              <Button fx:id="buttonDeployProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onDeployProfileSaves" text="%BUTTON.DEPLOY_PROFILE_SAVES.TEXT" />
-                              <Button fx:id="buttonSaveProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onSaveProfileSaves" text="%BUTTON.SAVE_PROFILE_SAVES.TEXT" />
-                              <Button fx:id="buttonBackupVanillaSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onBackupVanillaSaves" text="%BUTTON.BACKUP_VANILLA_SAVES.TEXT" />
-                              <Button fx:id="buttonRestoreVanillaSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onRestoreVanillaSaves" text="%BUTTON.RESTORE_VANILLA_SAVES.TEXT" />
+                              <Button fx:id="buttonReloadSaves" contentDisplay="TOP" layoutX="10.0" layoutY="13.0" mnemonicParsing="false" onAction="#onReloadSaves" text="%BUTTON.RELOAD_SAVES.TEXT" />
+                              <Button fx:id="buttonDeployProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onDeployProfileSaves" text="%BUTTON.RESTORE_SAVES.TEXT" />
+                              <Button fx:id="buttonSaveProfileSaves" contentDisplay="TOP" mnemonicParsing="false" onAction="#onSaveProfileSaves" text="%BUTTON.BACKUP_SAVES.TEXT" />
                            </items>
                         </ToolBar>
-                        <ScrollPane fx:id="scrollPaneLocation1" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
-                           <content>
-                              <TableView fx:id="tableLoadOrder1" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
-                                 <columns>
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.INDEX" />
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
-                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="70.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.MANAGED" />
-                                    <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PLUGIN" />
-                                 </columns>
-                                 <columnResizePolicy>
-                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-                                 </columnResizePolicy>
-                              </TableView>
-                           </content>
-                        </ScrollPane>
+                        <SplitPane dividerPositions="0.5" VBox.vgrow="ALWAYS">
+                          <items>
+                              <VBox prefHeight="200.0" prefWidth="100.0">
+                                 <children>
+                                    <Label text="%LABEL.SAVE.CURRENT" />
+                                    <ScrollPane fx:id="scrollPaneLocation1" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
+                                       <content>
+                                          <TableView fx:id="tableCurrentSaves" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
+                                             <columns>
+                                                <TableColumn maxWidth="1.7976931348623157E308" minWidth="120.0" prefWidth="-1.0" text="%COLUMN.SAVE.DATE" />
+                                                <TableColumn maxWidth="1.7976931348623157E308" minWidth="200.0" prefWidth="-1.0" sortable="false" text="%COLUMN.SAVE.NAME" />
+                                             </columns>
+                                             <columnResizePolicy>
+                                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                             </columnResizePolicy>
+                                          </TableView>
+                                       </content>
+                                    </ScrollPane>
+                                 </children>
+                              </VBox>
+                              <VBox layoutX="10.0" layoutY="10.0" prefHeight="200.0" prefWidth="100.0">
+                                 <children>
+                                    <Label text="%LABEL.SAVE.BACKUP" />
+                                    <ScrollPane fx:id="scrollPaneLocation11" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
+                                       <content>
+                                          <TableView fx:id="tableBackupSaves" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
+                                             <columns>
+                                                <TableColumn maxWidth="1.7976931348623157E308" minWidth="120.0" prefWidth="-1.0" text="%COLUMN.SAVE.DATE" />
+                                                <TableColumn maxWidth="1.7976931348623157E308" minWidth="200.0" prefWidth="-1.0" sortable="false" text="%COLUMN.SAVE.NAME" />
+                                             </columns>
+                                             <columnResizePolicy>
+                                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                             </columnResizePolicy>
+                                          </TableView>
+                                       </content>
+                                    </ScrollPane>
+                                 </children>
+                              </VBox>
+                          </items>
+                        </SplitPane>
                      </children>
                   </VBox>
                </content>
