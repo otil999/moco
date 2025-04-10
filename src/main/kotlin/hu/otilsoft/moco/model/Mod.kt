@@ -15,6 +15,8 @@ import kotlin.io.path.name
 data class Mod(
     var name: String,
     var version: String = "1.0",
+    var externalId: String = "",
+    var externalSource: String = "",
 
     @Serializable(with = PathSerializer::class)
     val origin: Path = defaultPath,
@@ -37,6 +39,15 @@ data class Mod(
             pluginNames.addAll(listPlugins().map { it.name })
         }
         return pluginNames
+    }
+
+    enum class ExternalSource(val internalName: String) {
+        NEXUS("Nexus"),
+        LOCAL("Local");
+
+        companion object {
+            fun of(internalName: String) = ExternalSource.entries.first { it.internalName == internalName }
+        }
     }
 }
 

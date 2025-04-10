@@ -131,12 +131,16 @@ class MainController(private val stage: Stage) : Initializable {
 
         val incomingIndex = it.dragboard.string.toInt()
         val enabledMod = game.enabledMods[incomingIndex]
+        game.enabledMods -= enabledMod
+        game.enabledMods.add(row.index, enabledMod)
         serDeser.save(gameSettingsFile(game.internalName), game)
 
-        if (enabledMod.isDeployed()) {
-            deployMod(tableMods.items[row.index])
-        } else {
+        val fxMod = row.item
+        if (fxMod.hasConflicts()) {
             updateAllConflicts()
+            if (enabledMod.isDeployed()) {
+                deployMod(fxMod)
+            }
         }
     }
 
@@ -807,14 +811,26 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun editModProperties(fxMod: FXMod) {
-        val result = ModSettingsDialog().showAndWait(stage, fxMod.mod)
+        val mod = fxMod.mod
+        val externalSource =
+            if (Mod.ExternalSource.entries.map { it.name }.toSet().contains(mod.externalSource))
+                Mod.ExternalSource.valueOf(mod.externalSource)
+            else
+                Mod.ExternalSource.LOCAL
+        val result = ModSettingsDialog().showAndWait(stage, mapOf(
+            "name" to mod.name,
+            "version" to mod.version,
+            "externalId" to mod.externalId,
+            "externalSource" to externalSource
+        ))
         if (result.action == OK) {
-            val mod = fxMod.mod
             val oldName = mod.name
             game.modSettingsFile(oldName).delete()
 
             fxMod.modNameProperty.value = result.data["name"] as String
             fxMod.modVersionProperty.value = result.data["version"] as String
+            mod.externalId = result.data["externalId"] as String
+            mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
 
             tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }
 

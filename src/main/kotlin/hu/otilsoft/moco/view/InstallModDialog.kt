@@ -235,7 +235,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
         }
 
         override fun succeeded() {
-            val mod = Mod(textFieldModName.text, textFieldModVersion.text, pack)
+            val mod = Mod(textFieldModName.text, textFieldModVersion.text, origin = pack)
             game.buildModContent(mod)
             dialogResult.data = mapOf("mod" to mod)
             dialogResult.action = OK

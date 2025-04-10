@@ -28,4 +28,6 @@ class FXMod(val mod: Mod, enabledMod: EnabledMod) {
     fun updateConflict(conflict: Conflict) {
         modConflictsProperty.value = (conflict.numOfLoserMods() > 0) to (conflict.numOfWinnerMods() > 0)
     }
+
+    fun hasConflicts() = modConflictsProperty.value.first || modConflictsProperty.value.second
 }
