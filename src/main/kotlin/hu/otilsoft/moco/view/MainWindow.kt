@@ -2,8 +2,8 @@ package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
-import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
+import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.view.UpdateGameContentController.Action.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
@@ -38,11 +38,12 @@ import kotlinx.serialization.json.encodeToStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URL
-import java.nio.file.Path
 import java.nio.file.FileSystemException
+import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
+import kotlin.io.path.createDirectories
 
 
 class MainWindow(stage: Stage) {
@@ -59,7 +60,7 @@ class MainWindow(stage: Stage) {
 
 
 class MainController(private val stage: Stage) : Initializable {
-    private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco.json").toFile()
+    private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco", "settings.moco").toFile()
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
     private val conflictManager = ConflictManager()
@@ -81,10 +82,6 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonGameAdd: Button
     @FXML private lateinit var buttonGameDelete: Button
     @FXML private lateinit var buttonGameSettings: Button
-    @FXML private lateinit var buttonProfileAdd: Button
-    @FXML private lateinit var buttonProfileClone: Button
-    @FXML private lateinit var buttonProfileDelete: Button
-    @FXML private lateinit var buttonProfileSettings: Button
     @FXML private lateinit var buttonMocoSettings: Button
     @FXML private lateinit var tabPane: TabPane
     @FXML private lateinit var buttonReloadSaves: Button
@@ -93,7 +90,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
 
-    private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco-${gameName}.json").toFile()
+    private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco", "$gameName.moco").toFile()
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -206,6 +203,7 @@ class MainController(private val stage: Stage) : Initializable {
         if (applicationSettingsFile.isFile) {
             applicationSettings = serDeser.load<ApplicationSettings>(applicationSettingsFile)
         } else {
+            applicationSettingsFile.toPath().parent.createDirectories()
             applicationSettings = ApplicationSettings()
             serDeser.save(applicationSettingsFile, applicationSettings)
         }

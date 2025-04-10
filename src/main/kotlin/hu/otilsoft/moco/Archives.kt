@@ -2,8 +2,12 @@ package hu.otilsoft.moco
 
 import java.io.BufferedWriter
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FileWriter
+import java.io.OutputStreamWriter
 import java.io.PrintStream
+import java.nio.charset.Charset
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -26,8 +30,9 @@ abstract class AbstractPackageExtractor : PackageExtractor {
     protected var tempFile: File? = null
 
     override fun getContent(): List<Path> {
-        val process = Runtime.getRuntime().exec(listCliCommand)
-        val output = process.inputStream.bufferedReader().readLines()
+        val process = ProcessBuilder(*listCliCommand).start()
+        val output = process.inputReader(StandardCharsets.UTF_16LE).readLines()
+        output.forEach { println(it) }
         process.waitFor()
         return parseContentOutput(output)
     }
@@ -36,10 +41,11 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 
     protected fun createTempIncludeFile(includes: Set<Path>) {
         val tempFile = Files.createTempFile("moco", "includes").absolute().toFile()
-        val fw = BufferedWriter(FileWriter(tempFile))
+        val fw = OutputStreamWriter(FileOutputStream(tempFile), StandardCharsets.UTF_16LE)
         AutoCloseable {
             fw.close()
         }.use {
+            fw.append()
             includes.forEach { fw.appendLine(it.toString()) }
         }
         this.tempFile = tempFile
@@ -83,7 +89,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 class UnRar(override val pack: Path) : AbstractPackageExtractor() {
     private val fileRegexp = Regex("^\\s*(.{7})\\s*(\\d*)\\s*(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2})\\s*(.*)$")
     private val archiver = Path.of(System.getProperty("user.dir"), "UnRAR.exe").toString()
-    override var listCliCommand = arrayOf(archiver, "l", pack.toString())
+    override var listCliCommand = arrayOf(archiver, "l", "-scu", pack.toString())
 
     override fun parseContentOutput(lines: List<String>): List<Path> {
         val contentLines = mutableListOf<String>()
@@ -104,7 +110,7 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
         createTempIncludeFile(includes)
-        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", pack.toString(), "@${tempFile}")
+        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-scu", pack.toString(), "@${tempFile}")
     }
 }
 
