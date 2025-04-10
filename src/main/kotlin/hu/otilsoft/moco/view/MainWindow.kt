@@ -36,6 +36,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.net.URL
 import java.nio.file.FileSystemException
@@ -408,12 +409,9 @@ class MainController(private val stage: Stage) : Initializable {
     // -- GAME MANAGEMENT
 
     private fun onGameSelected(supportedGame: SupportedGame) {
-        game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
         try {
+            game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
             game.initialize()
-//            choiceBoxProfile.items.clear()
-//            choiceBoxProfile.items.addAll(game.availableProfileNames())
-//            choiceBoxProfile.selectionModel.select(0)
 
             val conflicts = conflictManager.createAllBriefConflicts(game.listEnabledMods()).toMutableMap()
             val fxMods = game.enabledMods.map {
@@ -437,6 +435,10 @@ class MainController(private val stage: Stage) : Initializable {
             onReloadSaves()
         } catch (fse: FileSystemException) {
             ExceptionDialog().showAndWait(stage, "Unable to initialize game.", fse)
+            choiceBoxGame.selectionModel.clearSelection()
+        } catch (fnfe: FileNotFoundException) {
+            ExceptionDialog().showAndWait(stage, "Unable to load game configuration file.", fnfe)
+            choiceBoxGame.selectionModel.clearSelection()
         }
     }
 
