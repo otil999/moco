@@ -24,6 +24,11 @@ class FXMod(val mod: Mod, enabledMod: EnabledMod) {
             deployedProperty.value = enabledMod.isDeployed()
         }
     }
+    val externalIdProperty = SimpleStringProperty(mod.externalId).apply {
+        addListener { _, _, new ->
+            mod.externalId = new
+        }
+    }
 
     fun updateConflict(conflict: Conflict) {
         modConflictsProperty.value = (conflict.numOfLoserMods() > 0) to (conflict.numOfWinnerMods() > 0)

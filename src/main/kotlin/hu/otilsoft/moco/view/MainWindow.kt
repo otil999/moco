@@ -23,6 +23,7 @@ import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.ClipboardContent
+import javafx.scene.input.ContextMenuEvent
 import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
@@ -35,9 +36,11 @@ import javafx.util.StringConverter
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToStream
+import java.awt.Desktop
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import java.net.URI
 import java.net.URL
 import java.nio.file.FileSystemException
 import java.nio.file.Path
@@ -330,6 +333,7 @@ class MainController(private val stage: Stage) : Initializable {
             TableRow<FXMod>().also {
                 createTableRowContextMenu(it, resources)
             }.apply {
+                onContextMenuRequested = createTableRowContextMenuRequestedEventHandler()
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
                 onDragDropped = createModRowDragDroppedEventHandler(this)
@@ -366,6 +370,14 @@ class MainController(private val stage: Stage) : Initializable {
     private fun createTableRowContextMenu(tableRow: TableRow<FXMod>, resources: ResourceBundle) {
         val contextMenu = ContextMenu().apply {
             items.addAll(
+                MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VISIT_NEXUS")).apply {
+                    id = "CtxMenuItemVisit"
+                    graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.VISIT_NEXUS.ICON")
+                    onAction = EventHandler { _ ->
+                        Desktop.getDesktop().browse(URI("https://www.nexusmods.com"))
+                    }
+                },
+                SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.EDIT_PROPERTIES")).apply {
                     graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
                     onAction = EventHandler { _ -> editModProperties(tableRow.item) }
@@ -408,6 +420,20 @@ class MainController(private val stage: Stage) : Initializable {
         tableRow.contextMenuProperty().bind(
             Bindings.`when`(tableRow.emptyProperty()).then(null as ContextMenu?).otherwise(contextMenu)
         )
+    }
+
+    private fun createTableRowContextMenuRequestedEventHandler() = EventHandler<ContextMenuEvent> {
+        val tableRow = it.source as TableRow<FXMod>
+
+        println("ES=${tableRow.item.mod.externalSource.isNotBlank()}")
+        println("EI=${tableRow.item.mod.externalId.isNotBlank()}")
+        println("VI=${tableRow.item.externalIdProperty.value}")
+
+        tableRow
+            .contextMenu
+            .items
+            .first { it.id == "CtxMenuItemVisit" }
+            .disableProperty().bind(tableRow.item.externalIdProperty.isEmpty)
     }
 
     // -- GAME MANAGEMENT
@@ -829,7 +855,7 @@ class MainController(private val stage: Stage) : Initializable {
 
             fxMod.modNameProperty.value = result.data["name"] as String
             fxMod.modVersionProperty.value = result.data["version"] as String
-            mod.externalId = result.data["externalId"] as String
+            fxMod.externalIdProperty.value = result.data["externalId"] as String
             mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
 
             tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }

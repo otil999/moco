@@ -31,7 +31,6 @@ abstract class AbstractPackageExtractor : PackageExtractor {
     override fun getContent(): List<Path> {
         val process = ProcessBuilder(*listCliCommand).start()
         val output = process.inputReader(encoding).readLines()
-        output.forEach { println(it) }
         process.waitFor()
         return parseContentOutput(output)
     }
