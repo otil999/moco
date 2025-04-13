@@ -59,7 +59,7 @@
             <TextField fx:id="textFieldGameLaunchArguments" layoutX="237.0" layoutY="138.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.columnSpan="2147483647" GridPane.rowIndex="10" />
             <Separator prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="3" />
             <Separator layoutX="15.0" layoutY="67.0" prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="7" />
-            <CheckBox fx:id="checkBoxUseHardLinks1" mnemonicParsing="false" text="%CHECKBOX.INVALIDATE_ARCHIVES" GridPane.columnSpan="2147483647" GridPane.rowIndex="2" />
+            <CheckBox fx:id="checkBoxInvalidateArchives" mnemonicParsing="false" text="%CHECKBOX.INVALIDATE_ARCHIVES" GridPane.columnSpan="2147483647" GridPane.rowIndex="2" />
          </children>
          <padding>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

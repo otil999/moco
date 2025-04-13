@@ -5,6 +5,7 @@ import hu.otilsoft.moco.PathSerializer
 import hu.otilsoft.moco.defaultPath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
 import kotlin.io.path.extension

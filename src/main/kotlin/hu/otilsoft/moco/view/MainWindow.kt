@@ -374,7 +374,7 @@ class MainController(private val stage: Stage) : Initializable {
                     id = "CtxMenuItemVisit"
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.VISIT_NEXUS.ICON")
                     onAction = EventHandler { _ ->
-                        Desktop.getDesktop().browse(URI("https://www.nexusmods.com"))
+                        Desktop.getDesktop().browse(URI(externalLink(tableRow.item.mod)))
                     }
                 },
                 SeparatorMenuItem(),
@@ -432,7 +432,7 @@ class MainController(private val stage: Stage) : Initializable {
         tableRow
             .contextMenu
             .items
-            .first { it.id == "CtxMenuItemVisit" }
+            .first { menuItem -> menuItem.id == "CtxMenuItemVisit" }
             .disableProperty().bind(tableRow.item.externalIdProperty.isEmpty)
     }
 
@@ -530,7 +530,8 @@ class MainController(private val stage: Stage) : Initializable {
                 "gameLaunchStartDir" to game.gameLaunchStartDir.toString(),
                 "gameLaunchArguments" to game.gameLaunchArguments,
                 "gameSavesDir" to game.savesDir.toString(),
-                "useHardLinks" to game.useHardLinks
+                "useHardLinks" to game.useHardLinks,
+                "invalidateArchives" to game.invalidateArchives
             )
         )
         if (result.action == OK) {
@@ -541,6 +542,7 @@ class MainController(private val stage: Stage) : Initializable {
             game.gameLaunchStartDir = Path.of(result.data["gameLaunchStartDir"] as String)
             game.gameLaunchArguments = result.data["gameLaunchArguments"] as String
             game.savesDir = Path.of(result.data["gameSavesDir"] as String)
+            game.invalidateArchives = result.data["invalidateArchives"] as Boolean
 
             if (oldMocoDir.toString() != result.data["mocoDataDir"] as String) {
                 val alert = Alert(
@@ -574,7 +576,6 @@ class MainController(private val stage: Stage) : Initializable {
 
     private class LaunchGameTask(private val scene: Scene, private val game: Game) : Task<Any>() {
         override fun call(): Any {
-            game.invalidateArchives()
             launch(game)
             return Any()
         }
@@ -739,6 +740,12 @@ class MainController(private val stage: Stage) : Initializable {
 
     // -- MOD MANAGEMENT
 
+    private fun externalLink(mod: Mod) =
+        if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
+            "https://www.nexusmods.com/${game.internalName}/mods/${mod.externalId}"
+        else
+            ""
+
     @FXML
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
@@ -898,11 +905,8 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyLoadOrderChanges() {
-//        profile.plugins.clear()
-//        profile.plugins.addAll(tableLoadOrder.items)
-//        game.pluginManager.write(profile.plugins)
-        game.pluginManager.write(tablePlugin.items.map { it.plugin })
-        serDeser.save(gameSettingsFile(game.internalName), game)
+        println("KUTYA:${game.invalidateArchives}")
+        game.pluginManager.write(tablePlugin.items.map { it.plugin }, game.invalidateArchives)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

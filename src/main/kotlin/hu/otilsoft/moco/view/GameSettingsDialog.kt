@@ -57,6 +57,7 @@ class GameSettingsController(val stage: Stage, private val initials: Map<String,
     @FXML private lateinit var textFieldGameLaunchArguments: TextField
     @FXML private lateinit var textFieldSaveDir: TextField
     @FXML private lateinit var checkBoxUseHardLinks: CheckBox
+    @FXML private lateinit var checkBoxInvalidateArchives: CheckBox
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
 
@@ -73,6 +74,7 @@ class GameSettingsController(val stage: Stage, private val initials: Map<String,
         textFieldGameLaunchArguments.text = initials["gameLaunchArguments"] as String
         textFieldSaveDir.text = initials["gameSavesDir"] as String
         checkBoxUseHardLinks.isSelected = initials["useHardLinks"] as Boolean
+        checkBoxInvalidateArchives.isSelected = initials["invalidateArchives"] as Boolean
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")
@@ -139,7 +141,8 @@ class GameSettingsController(val stage: Stage, private val initials: Map<String,
             "gameLaunchStartDir" to textFieldGameLaunchStartDir.text,
             "gameLaunchArguments" to textFieldGameLaunchArguments.text,
             "gameSavesDir" to textFieldSaveDir.text,
-            "useHardLinks" to checkBoxUseHardLinks.isSelected
+            "useHardLinks" to checkBoxUseHardLinks.isSelected,
+            "invalidateArchives" to checkBoxUseHardLinks.isSelected
         )
         stage.close()
     }

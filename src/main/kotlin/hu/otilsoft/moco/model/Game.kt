@@ -64,7 +64,6 @@ interface Game {
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
     fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
-    fun invalidateArchives() {}
 
     fun setDefaults()
 
@@ -138,18 +137,19 @@ interface Game {
         val modSourcePath = mocoModsDir().resolve(mod.name)
         mod.files.forEach {
             listener(Action.DEPLOY, it.toString())
-            try {
-                val contentFile = gameModDir.resolve(it)
-                contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
+            val contentFile = gameModDir.resolve(it)
+            contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
-                if (useHardLinks) {
+            if (useHardLinks) {
+                try {
+                    println("Creating link $it.")
                     Files.deleteIfExists(contentFile)
                     Files.createLink(contentFile, modSourcePath.resolve(it))
-                } else {
-                    Files.copy(modSourcePath.resolve(it), contentFile)
+                } catch (ex: IOException) {
+                    println("Link already exists: $it.")
                 }
-            } catch (ex: IOException) {
-                println("Link already exists: $it.")
+            } else {
+                Files.copy(modSourcePath.resolve(it), contentFile)
             }
         }
     }
@@ -307,7 +307,7 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
 
     override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
 
-    override fun invalidateArchives() {
+    private fun invalidateArchives() {
         val customIni = savesDir.parent.resolve("Fallout.ini")
         customIni.setAttribute("dos:readonly", false)
 
