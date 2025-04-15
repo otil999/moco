@@ -22,13 +22,16 @@ import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
+import javafx.util.StringConverter
 import java.io.OutputStream
 import java.io.PrintStream
 import java.net.URL
 import java.nio.BufferOverflowException
 import java.nio.file.Path
 import java.util.*
+import java.util.regex.Pattern
 import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
 
 
 class InstallModDialog {
@@ -58,10 +61,28 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
 
     @FXML lateinit var textFieldModName: TextField
     @FXML lateinit var textFieldModVersion: TextField
+    @FXML lateinit var textFieldModExternalId: TextField
+    @FXML lateinit var choiceBoxSource: ChoiceBox<Mod.ExternalSource>
     @FXML lateinit var treeView: TreeView<IncludedFile>
     @FXML lateinit var buttonInstall: Button
     @FXML lateinit var buttonClose: Button
     @FXML lateinit var checkBoxAutoClose: CheckBox
+
+    private fun parsePackageName() {
+        val nexusPattern = "([\\w*,\\s]*)-(\\d*)-([\\d*,\\w*,-]*)-\\d+"
+        val matcher = Pattern.compile(nexusPattern).matcher(pack.nameWithoutExtension)
+        if (matcher.matches()) {
+            println("ITS A NEXUS STUFF")
+            textFieldModName.text = matcher.group(1)
+            textFieldModExternalId.text = matcher.group(2)
+            textFieldModVersion.text = matcher.group(3).replace("-", ".")
+            choiceBoxSource.selectionModel.select(Mod.ExternalSource.NEXUS)
+        } else {
+            textFieldModName.text = pack.nameWithoutExtension
+            textFieldModVersion.text = pack.nameWithoutExtension
+            choiceBoxSource.selectionModel.select(Mod.ExternalSource.LOCAL)
+        }
+    }
 
     override fun initialize(fxmlUrl: URL, resources: ResourceBundle) {
         dialog.icons.add(imageView(resources,"WINDOW.ICON").image)
@@ -75,8 +96,15 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
 
         buttonInstall.graphic = imageView(resources, "ICON.TRUE")
         buttonClose.graphic = imageView(resources, "ICON.FALSE")
-        textFieldModName.text = pack.name
-        textFieldModVersion.text = pack.name
+
+        choiceBoxSource.converter = object : StringConverter<Mod.ExternalSource>() {
+            override fun toString(value: Mod.ExternalSource?) = value?.internalName ?: Mod.ExternalSource.LOCAL.internalName
+            override fun fromString(value: String?) = Mod.ExternalSource.of(value ?: Mod.ExternalSource.LOCAL.internalName)
+        }
+        choiceBoxSource.items.addAll(Mod.ExternalSource.entries)
+
+        parsePackageName()
+
         treeView.cellFactory = Callback { object : CheckBoxTreeCell<IncludedFile>() {
             private val treeViewContextMenu = ContextMenu()
                 .apply {
@@ -235,7 +263,13 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
         }
 
         override fun succeeded() {
-            val mod = Mod(textFieldModName.text, textFieldModVersion.text, origin = pack)
+            val mod = Mod(
+                textFieldModName.text,
+                textFieldModVersion.text,
+                textFieldModExternalId.text,
+                choiceBoxSource.selectionModel.selectedItem.name,
+                origin = pack
+            )
             game.buildModContent(mod)
             dialogResult.data = mapOf("mod" to mod)
             dialogResult.action = OK
