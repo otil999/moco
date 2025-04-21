@@ -142,7 +142,7 @@ class GameSettingsController(val stage: Stage, private val initials: Map<String,
             "gameLaunchArguments" to textFieldGameLaunchArguments.text,
             "gameSavesDir" to textFieldSaveDir.text,
             "useHardLinks" to checkBoxUseHardLinks.isSelected,
-            "invalidateArchives" to checkBoxUseHardLinks.isSelected
+            "invalidateArchives" to checkBoxInvalidateArchives.isSelected
         )
         stage.close()
     }

@@ -1,7 +1,5 @@
 package hu.otilsoft.moco
 
-import hu.otilsoft.moco.model.Game
-import java.io.FileNotFoundException
 import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
@@ -37,51 +35,6 @@ interface PluginManager {
         val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
         file.setLastModifiedTime(FileTime.from(fileDate))
     }
-}
-
-
-class LoadOrderManager(game: Game, pluginFile: String = "Plugins.txt") {
-    private val loadOrderFileComments = """
-        # This file is used by Starfield to keep track of your downloaded content.
-        # Please do not modify this file.
-    """.trimIndent()
-    private val pluginsDir = Path.of(System.getenv("LOCALAPPDATA"), game.name)
-    private val pluginsFile = pluginsDir.resolve(pluginFile)
-
-    fun backupPluginsFile() {
-        Files.copy(pluginsFile, pluginsDir.resolve("Plugins-${System.currentTimeMillis()}.txt"))
-    }
-
-    fun writePluginsFile(plugins: List<Plugin>) {
-        pluginsFile.parent.createDirectories()
-        val pluginsFileWriter = FileWriter(pluginsFile.toString())
-        AutoCloseable {
-            pluginsFileWriter.close()
-        }.use {
-            pluginsFileWriter.appendLine(loadOrderFileComments)
-            plugins.forEach { plugin -> pluginsFileWriter.appendLine(pluginString(plugin.name, plugin.enabled)) }
-        }
-    }
-
-    private fun readPluginsFile(): List<String> {
-        return try {
-            val pluginsFileReader = FileReader(pluginsFile.toString())
-            AutoCloseable {
-                pluginsFileReader.close()
-            }.use {
-                pluginsFileReader.readLines()
-            }
-        } catch (ex: FileNotFoundException) {
-            emptyList()
-        }
-    }
-
-    private fun pluginString(plugin: String, enable: Boolean = true) = if (enable) "*$plugin" else plugin
-
-    fun readPlugins() = readPluginsFile()
-        .filter { line -> !line.startsWith("#") }
-        .map { line -> Plugin(line.replace("*", ""), line.startsWith('*')) }
-        .toMutableList()
 }
 
 
@@ -200,7 +153,7 @@ open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
         }.use {
             plugins.addAll(pluginsFileReader
                 .readLines()
-                .filter { it.isNotEmpty() }
+                .filter { !it.startsWith("#") }
                 .map { Plugin(it, enabled = true, managed = false) }
             )
         }
@@ -288,7 +241,7 @@ class SkyrimPluginManager(private val gameModDir: Path) : PluginManager {
 }
 
 
-class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
+open class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
 
     override fun defaults() = read()
@@ -300,10 +253,10 @@ class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
             AutoCloseable {
                 pluginsFileReader.close()
             }.use {
-                for (line in pluginsFileReader.readLines()) {
-                    plugins.add(Plugin(line, enabled = line[0] == '*', managed = false))
-                }
-            }
+                pluginsFileReader
+                    .readLines()
+                    .filter { !it.startsWith("#") } }
+                    .forEach { plugins.add(Plugin(it.replace("*", ""), enabled = it[0] == '*', managed = false)) }
         }
 
         val pluginNames = plugins.map { it.name }
@@ -325,4 +278,9 @@ class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
                 .forEach { pluginsFileWriter.appendLine(it) }
         }
     }
+}
+
+
+class StarfieldPluginManager(gameModDir: Path) : Fallout4PluginManager(gameModDir) {
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield", "Plugins.txt")
 }

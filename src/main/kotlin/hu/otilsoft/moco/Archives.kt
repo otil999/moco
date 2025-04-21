@@ -9,10 +9,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.absolute
-import kotlin.io.path.createDirectories
-import kotlin.io.path.extension
-import kotlin.io.path.isDirectory
+import kotlin.io.path.*
 
 
 interface PackageExtractor {
@@ -61,22 +58,21 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 
         tempIncludesFile?.delete()
 
-        if (packageRoot != defaultPath) {
-            val subdirInExtracted = destDir.resolve(packageRoot)
-            move(subdirInExtracted, subdirInExtracted, destDir)
-            subdirInExtracted.recursiveDelete { _, _ -> ; }
-        }
+        val extractedTempDir = destDir.parent.resolve("${destDir.name}.mocotemp")
+        val source = if (packageRoot != defaultPath) extractedTempDir.resolve(packageRoot) else extractedTempDir
+        move(source, destDir)
+        extractedTempDir.recursiveDelete { _, _ -> ; }
     }
 
-    private fun move(packageRoot: Path, source: Path, destination: Path) {
+    private fun move(source: Path, destination: Path) {
         if (source.isDirectory()) {
             source.toFile().listFiles()?.forEach {
-                move(packageRoot, it.toPath(), destination)
+                move(it.toPath(), destination.resolve(it.name))
             }
         } else {
-            val destFile = destination.resolve(packageRoot.relativize(source))
-            destFile.parent.createDirectories()
-            Files.move(source, destination.resolve(packageRoot.relativize(source)), StandardCopyOption.REPLACE_EXISTING)
+            destination.parent.createDirectories()
+            println("$source => $destination")
+            Files.move(source, destination, StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
@@ -109,7 +105,7 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
         createTempIncludeFile(includes)
-        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}", "-scu", pack.toString(), "@${tempIncludesFile}")
+        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}.mocotemp", "-scu", pack.toString(), "@${tempIncludesFile}")
     }
 }
 
@@ -132,7 +128,7 @@ class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
         createTempIncludeFile(includes)
-        return arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp1", "-scsUTF-8", "-o${destDir}", "-i@${tempIncludesFile}", pack.toString())
+        return arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp1", "-scsUTF-8", "-o${destDir}.mocotemp", "-i@${tempIncludesFile}", pack.toString())
     }
 }
 

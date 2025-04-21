@@ -32,6 +32,9 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     FALLOUT4("fallout4","Fallout4") {
         override fun newInstance() = Fallout4().apply { setDefaults() }
+    },
+    STARFIELD("starfield","Starfield") {
+        override fun newInstance() = Starfield().apply { setDefaults() }
     };
 
     companion object {
@@ -50,7 +53,6 @@ interface Game {
     var gameLaunchExecutable: Path
     var gameLaunchStartDir: Path
     var gameLaunchArguments: String
-    var gameExecutable: String
     var savesDir: Path
     var useHardLinks: Boolean
     var invalidateArchives: Boolean
@@ -237,9 +239,6 @@ abstract class AbstractGame(
     override var enabledMods = mutableListOf<EnabledMod>()
 
 //    override var profiles: MutableSet<Profile> = mutableSetOf()
-
-    @Transient
-    override var gameExecutable: String = ""
 }
 
 
@@ -271,8 +270,6 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
         mocoDataDir = mocoDataDir.resolve("oblivion")
     }
 
-    override var gameExecutable = "Oblivion.exe"
-
     override fun createPluginManager() = OblivionPluginManager(gameModDir)
 }
 
@@ -302,8 +299,6 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
         savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "FalloutNV", "Saves")
         mocoDataDir = mocoDataDir.resolve(SupportedGame.NEWVEGAS.internalName)
     }
-
-    override var gameExecutable: String = "FalloutNV.exe"
 
     override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
 
@@ -341,8 +336,6 @@ class Skyrim : AbstractGame(SupportedGame.SKYRIM.displayName, SupportedGame.SKYR
         mocoDataDir = mocoDataDir.resolve(SupportedGame.SKYRIM.internalName)
     }
 
-    override var gameExecutable: String = "SkyrimSE.exe"
-
     override fun createPluginManager() = SkyrimPluginManager(gameModDir)
 }
 
@@ -358,7 +351,20 @@ class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.displayName, SupportedGame.
         mocoDataDir = mocoDataDir.resolve(SupportedGame.FALLOUT4.internalName)
     }
 
-    override var gameExecutable: String = "Fallout4.exe"
-
     override fun createPluginManager() = Fallout4PluginManager(gameModDir)
+}
+
+@Serializable
+class Starfield : AbstractGame(SupportedGame.STARFIELD.displayName, SupportedGame.STARFIELD.internalName) {
+    override fun setDefaults() {
+        gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Starfield")
+        gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
+        gameLaunchStartDir = gameDir
+        gameLaunchArguments = "steam://rungameid/1716740"
+        gameModDir = gameDir.resolve("Data")
+        savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "My Games", "Starfield", "Saves")
+        mocoDataDir = mocoDataDir.resolve(SupportedGame.STARFIELD.internalName)
+    }
+
+    override fun createPluginManager() = StarfieldPluginManager(gameModDir)
 }

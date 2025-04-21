@@ -66,4 +66,5 @@ val module = SerializersModule {
     polymorphic(baseClass = Game::class, actualClass = NewVegas::class, actualSerializer = serializer())
     polymorphic(baseClass = Game::class, actualClass = Skyrim::class, actualSerializer = serializer())
     polymorphic(baseClass = Game::class, actualClass = Fallout4::class, actualSerializer = serializer())
+    polymorphic(baseClass = Game::class, actualClass = Starfield::class, actualSerializer = serializer())
 }

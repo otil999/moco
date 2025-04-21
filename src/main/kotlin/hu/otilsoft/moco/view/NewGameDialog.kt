@@ -14,6 +14,7 @@ import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.image.Image
+import javafx.scene.layout.HBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
@@ -33,7 +34,6 @@ class NewGameDialog {
         dialog.scene = Scene(fxmlLoader.load())
         dialog.initOwner(stage)
         dialog.initModality(Modality.WINDOW_MODAL)
-
 
         dialog.showAndWait()
 
@@ -59,8 +59,9 @@ class NewGameController(val stage: Stage) : Initializable {
                 private val label = Label()
 
                 init {
-                    this.alignment = Pos.CENTER
-                    label.contentDisplay = ContentDisplay.TOP
+                    this.alignment = Pos.TOP_LEFT
+                    label.contentDisplay = ContentDisplay.LEFT
+                    label.graphicTextGap = 20.0
                     graphic = label
                 }
 
@@ -68,8 +69,8 @@ class NewGameController(val stage: Stage) : Initializable {
                     super.updateItem(item, empty)
                     if (!empty && item != null) {
                         val graphic = imageView(resources, "${item.second}.ICON")
-                        graphic.fitWidth = 320.0
-                        graphic.fitHeight = 48.0
+                        graphic.fitWidth = 64.0
+                        graphic.fitHeight = 64.0
                         label.text = item.first
                         label.graphic = graphic
                     }
@@ -82,7 +83,8 @@ class NewGameController(val stage: Stage) : Initializable {
             "Fallout 3" to SupportedGame.FALLOUT3,
             "Fallout: New Vegas" to SupportedGame.NEWVEGAS,
             "Skyrim Special Edition" to SupportedGame.SKYRIM,
-            "Fallout 4" to SupportedGame.FALLOUT4
+            "Fallout 4" to SupportedGame.FALLOUT4,
+            "Starfield" to SupportedGame.STARFIELD
         ))
 
         buttonOk.text = resources.getString("BUTTON.OK")

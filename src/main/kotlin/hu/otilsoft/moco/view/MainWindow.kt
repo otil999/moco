@@ -445,6 +445,7 @@ class MainController(private val stage: Stage) : Initializable {
 
             val conflicts = conflictManager.createAllBriefConflicts(game.listEnabledMods()).toMutableMap()
             val fxMods = game.enabledMods.map {
+                println(it.name)
                 val mod = game.getModByName(it.name)
                 FXMod(mod, it).apply { updateConflict(conflicts[mod] ?: BriefConflict(mod)) }
             }
@@ -561,7 +562,6 @@ class MainController(private val stage: Stage) : Initializable {
 //                    game.resetProfiles()
 //                    val defaultProfile = game.getProfile("Default")
 //                    game.mods.forEach { defaultProfile.addMod(it) }
-                    serDeser.save(gameSettingsFile(game.internalName), game)
                     onGameSelected(choiceBoxGame.value)
                 }
             }
