@@ -294,7 +294,7 @@ class InstallModController(private val dialog: Stage, private val game: Game, pr
             buffer[index++] = b.toByte()
             if (b.toChar() == '\n') {
                 val line = String(buffer.take(index - 1).toByteArray()).replace("\r", "")
-                if (line.isNotBlank()) {
+                if (line.isNotEmpty()) {
                     Platform.runLater {
                         listView.items.add(line)
                         listView.scrollTo(line)

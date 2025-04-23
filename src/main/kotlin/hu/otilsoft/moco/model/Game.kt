@@ -65,7 +65,7 @@ interface Game {
     fun getModByName(name: String): Mod = availableMods.first { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
-    fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.json").toFile()
+    fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.moco").toFile()
 
     fun setDefaults()
 
@@ -88,7 +88,7 @@ interface Game {
         availableMods.clear()
         val loadedMods = Files
             .walk(mocoModsDir(), 1)
-            .filter { it.isRegularFile() && it.extension == "json" }
+            .filter { it.isRegularFile() && it.extension == "moco" }
             .map { serDeser.load<Mod>(modSettingsFile(it.nameWithoutExtension)) }
             .toList()
         availableMods.addAll(loadedMods)
