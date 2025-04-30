@@ -8,29 +8,16 @@ import java.nio.file.CopyOption
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteRecursively
-import kotlin.io.path.setAttribute
 import java.time.LocalDateTime
 import java.time.ZoneOffset.UTC
+import kotlin.io.path.*
 
 class SaveGameManager(game: Game) {
     private val backupDir = "MocoSavesBackup"
     private val gameSavesDir = game.savesDir
     private val mocoSavesDir = game.mocoSavesDir()
 
-    fun backupVanillaSaves() {
-        val backupSavesDir = gameSavesDir.parent.resolve(backupDir)
-        gameSavesDir.toFile().renameTo(backupSavesDir.toFile())
-    }
-
-    fun restoreVanillaSaves() {
-        val backupSavesDir = gameSavesDir.parent.resolve(backupDir)
-        gameSavesDir.setAttribute("dos:readonly", false)
-        gameSavesDir.recursiveDelete { _, _ -> }
-        backupSavesDir.toFile().renameTo(gameSavesDir.toFile())
-    }
+    fun availableProfiles() = mocoSavesDir.toFile().listFiles()?.filter { it.isDirectory }?.map { it.name }
 
     fun deployProfileSaves() {
         gameSavesDir.createDirectories()
@@ -40,21 +27,27 @@ class SaveGameManager(game: Game) {
         }
     }
 
-    fun takeProfileSaves() {
-        mocoSavesDir.createDirectories()
+    fun takeProfileSaves(profile: String) {
+        mocoSavesDir.resolve(profile).createDirectories()
         gameSavesDir.toFile().listFiles()?.forEach {
             println("$it => ${mocoSavesDir.resolve(it.name)}")
-            Files.copy(it.toPath(), mocoSavesDir.resolve(it.name), StandardCopyOption.REPLACE_EXISTING)
+            Files.copy(it.toPath(), mocoSavesDir.resolve(profile).resolve(it.name), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
     fun listCurrentSaves(): List<Pair<LocalDateTime, String>> = saveGameEntries(gameSavesDir)
+    fun listProfileSaves(profile: String): List<Pair<LocalDateTime, String>> = saveGameEntries(mocoSavesDir.resolve(profile))
 
     private fun saveGameEntries(dir: Path) = dir.toFile().listFiles()
         ?.filter { it.isFile }
         ?.map { LocalDateTime.ofEpochSecond(it.lastModified() / 1000, 0, UTC) to it.name }
         ?: emptyList()
 
-    fun listBackupSaves(): List<Pair<LocalDateTime, String>> = saveGameEntries(mocoSavesDir)
-    fun listVanillaBackupSaves(): List<Pair<LocalDateTime, String>> = saveGameEntries(gameSavesDir.parent.resolve(backupDir))
+    fun deleteProfileSave(profile: String, file: String) {
+        mocoSavesDir.resolve(profile).resolve(file).deleteIfExists()
+    }
+
+    fun deleteCurrentSave(file: String) {
+        gameSavesDir.resolve(file).deleteIfExists()
+    }
 }

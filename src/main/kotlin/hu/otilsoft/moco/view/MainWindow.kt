@@ -93,6 +93,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonSaveProfileSaves: Button
     @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
+    @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
 
     private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco", "$gameName.moco").toFile()
 
@@ -364,6 +365,13 @@ class MainController(private val stage: Stage) : Initializable {
         val backupSavesNameColumn = tableBackupSaves.columns[1] as TableColumn<Any, String>
         backupSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
 
+        tableBackupSaves.rowFactory = Callback {
+            TableRow<Pair<LocalDateTime, String>>().also { createProfileSaveGamesTableRowContextMenu(it, resources) }
+        }
+        tableCurrentSaves.rowFactory = Callback {
+            TableRow<Pair<LocalDateTime, String>>().also { createCurrentSaveGamesTableRowContextMenu(it, resources) }
+        }
+
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
 
@@ -436,6 +444,41 @@ class MainController(private val stage: Stage) : Initializable {
             .disableProperty().bind(tableRow.item.externalIdProperty.isEmpty)
     }
 
+    private fun createProfileSaveGamesTableRowContextMenu(tableRow: TableRow<Pair<LocalDateTime, String>>, resources: ResourceBundle) {
+        val contextMenu = ContextMenu().apply {
+            items.addAll(
+                MenuItem(resources.getString("TABLE_ROW.BACKUP_SAVE.CONTEXT_MENU.DELETE")).apply {
+                    onAction = EventHandler { _ ->
+                        val profile = choiceBoxSaveProfile.selectionModel.selectedItem
+                        saveGameManager.deleteProfileSave(profile, tableRow.item.second)
+                        tableBackupSaves.items.clear()
+                        tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(profile))
+                    }
+                }
+            )
+        }
+        tableRow.contextMenuProperty().bind(
+            Bindings.`when`(tableRow.emptyProperty()).then(null as ContextMenu?).otherwise(contextMenu)
+        )
+    }
+
+    private fun createCurrentSaveGamesTableRowContextMenu(tableRow: TableRow<Pair<LocalDateTime, String>>, resources: ResourceBundle) {
+        val contextMenu = ContextMenu().apply {
+            items.addAll(
+                MenuItem(resources.getString("TABLE_ROW.BACKUP_SAVE.CONTEXT_MENU.DELETE")).apply {
+                    onAction = EventHandler { _ ->
+                        saveGameManager.deleteCurrentSave(tableRow.item.second)
+                        tableCurrentSaves.items.clear()
+                        tableCurrentSaves.items.addAll(saveGameManager.listCurrentSaves())
+                    }
+                }
+            )
+        }
+        tableRow.contextMenuProperty().bind(
+            Bindings.`when`(tableRow.emptyProperty()).then(null as ContextMenu?).otherwise(contextMenu)
+        )
+    }
+
     // -- GAME MANAGEMENT
 
     private fun onGameSelected(supportedGame: SupportedGame) {
@@ -463,7 +506,12 @@ class MainController(private val stage: Stage) : Initializable {
             )
 
             saveGameManager = SaveGameManager(game)
-            onReloadSaves()
+            choiceBoxSaveProfile.items.clear()
+            saveGameManager.availableProfiles()?.let {
+                choiceBoxSaveProfile.items.addAll(it)
+                choiceBoxSaveProfile.selectionModel.select(0)
+                onReloadSaves()
+            }
         } catch (fse: FileSystemException) {
             ExceptionDialog().showAndWait(stage, "Unable to initialize game.", fse)
             choiceBoxGame.selectionModel.clearSelection()
@@ -595,7 +643,16 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
-    // -- PROFILE MANAGEMENT
+    // -- SAVE PROFILE MANAGEMENT
+
+    @FXML
+    fun onAddSaveProfile() {}
+
+    @FXML
+    fun onDeleteSaveProfile() {}
+
+    @FXML
+    fun onSaveProfileSettingsPressed() {}
 
     private fun onProfileSelected(profileName: String) {
 //        profile = game.getProfile(profileName)
@@ -710,7 +767,10 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun loadBackupSaves() {
         tableBackupSaves.items.clear()
-        tableBackupSaves.items.addAll(saveGameManager.listBackupSaves())
+        val selectedSaveGameProfile = choiceBoxSaveProfile.selectionModel.selectedItem
+        selectedSaveGameProfile?.let {
+            tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(it))
+        }
     }
 
     @FXML
@@ -728,14 +788,8 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onSaveProfileSaves() {
-        saveGameManager.takeProfileSaves()
+        saveGameManager.takeProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
         loadBackupSaves()
-    }
-
-    @FXML
-    fun onRestoreVanillaSaves() {
-        saveGameManager.restoreVanillaSaves()
-        loadCurrentSaves()
     }
 
     // -- MOD MANAGEMENT

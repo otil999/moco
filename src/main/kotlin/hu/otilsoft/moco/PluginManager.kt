@@ -191,8 +191,35 @@ open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
 }
 
 
-class Fallout3PluginManager(gameModDir: Path) : OblivionPluginManager(gameModDir) {
+class Fallout3PluginManager(val gameModDir: Path) : OblivionPluginManager(gameModDir) {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "Plugins.txt")
+    private val firstPluginDate = LocalDateTime.of(2008, 10, 28, 0, 0, 0)
+    private val dlcListFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "DLCList.txt")
+
+    override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
+        backup()
+
+        val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+        }.use {
+            plugins
+                .filter { it.enabled }
+                .forEachIndexed { index, plugin -> run {
+                    pluginsFileWriter.appendLine(plugin.name)
+                    updateLastModifiedAttribute(gameModDir.resolve(plugin.name), index, firstPluginDate)
+                } }
+        }
+
+        val dlcFileWriter = FileWriter(dlcListFile.toString())
+        AutoCloseable {
+            dlcFileWriter.close()
+        }.use {
+            plugins
+                .filter { it.enabled }
+                .forEach { dlcFileWriter.appendLine(it.name) }
+        }
+    }
 }
 
 

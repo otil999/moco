@@ -84,16 +84,16 @@
             <TextField fx:id="textFieldModName" layoutX="110.0" layoutY="10.0" GridPane.columnIndex="1" />
             <Label text="%LABEL.MOD_VERSION" GridPane.rowIndex="1" />
             <TextField fx:id="textFieldModVersion" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="1" GridPane.vgrow="NEVER" />
+             <Label layoutX="10.0" layoutY="44.0" text="%LABEL.MOD_EXTERNAL_ID" GridPane.rowIndex="2" />
+             <TextField fx:id="textFieldModExternalId" layoutX="115.0" layoutY="40.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+             <Label layoutX="10.0" layoutY="74.0" text="%LABEL.MOD_SOURCE" GridPane.rowIndex="3" />
+             <ChoiceBox fx:id="choiceBoxSource" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="3" />
             <ScrollPane fitToHeight="true" fitToWidth="true" prefHeight="200.0" prefWidth="200.0" GridPane.columnSpan="2" GridPane.hgrow="ALWAYS" GridPane.rowIndex="4" GridPane.vgrow="ALWAYS">
                <content>
                   <TreeView fx:id="treeView" />
                </content>
             </ScrollPane>
             <CheckBox fx:id="checkBoxAutoClose" mnemonicParsing="false" text="%CHECKBOX.AUTO_CLOSE" GridPane.columnSpan="2" GridPane.halignment="RIGHT" GridPane.rowIndex="5" />
-            <Label layoutX="10.0" layoutY="44.0" text="%LABEL.MOD_EXTERNAL_ID" GridPane.rowIndex="2" />
-            <TextField fx:id="textFieldModExternalId" layoutX="115.0" layoutY="40.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-            <Label layoutX="10.0" layoutY="74.0" text="%LABEL.MOD_SOURCE" GridPane.rowIndex="3" />
-            <ChoiceBox fx:id="choiceBoxSource" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="3" />
          </children>
          <BorderPane.margin>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

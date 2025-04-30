@@ -46,7 +46,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/22" xmlns:fx="http://javafx.com/fxml/1">
+<VBox prefHeight="700.0" prefWidth="1000.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
   <children>
       <HBox VBox.vgrow="NEVER">
          <children>
@@ -146,7 +146,10 @@
                           <items>
                               <VBox prefHeight="200.0" prefWidth="100.0">
                                  <children>
-                                    <Label text="%LABEL.SAVE.CURRENT" />
+                                    <Label text="%LABEL.SAVE.CURRENT">
+                                       <VBox.margin>
+                                          <Insets left="5.0" />
+                                       </VBox.margin></Label>
                                     <ScrollPane fx:id="scrollPaneLocation1" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                                        <content>
                                           <TableView fx:id="tableCurrentSaves" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
@@ -164,7 +167,19 @@
                               </VBox>
                               <VBox layoutX="10.0" layoutY="10.0" prefHeight="200.0" prefWidth="100.0">
                                  <children>
-                                    <Label text="%LABEL.SAVE.BACKUP" />
+                                    <Label text="%LABEL.SAVE.BACKUP">
+                                       <VBox.margin>
+                                          <Insets left="5.0" />
+                                       </VBox.margin></Label>
+                                    <ToolBar prefHeight="40.0" prefWidth="200.0">
+                                      <items>
+                                          <Label text="%LABEL.SELECT_SAVE_PROFILE" />
+                                          <ChoiceBox fx:id="choiceBoxSaveProfile" prefWidth="150.0" />
+                                          <Button fx:id="buttonSaveProfileAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddSaveProfile" prefHeight="24.0" prefWidth="24.0" />
+                                          <Button fx:id="buttonSaveProfileDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteSaveProfile" prefHeight="24.0" prefWidth="24.0" />
+                                          <Button fx:id="buttonSaveProfileSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onSaveProfileSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
+                                      </items>
+                                    </ToolBar>
                                     <ScrollPane fx:id="scrollPaneLocation11" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
                                        <content>
                                           <TableView fx:id="tableBackupSaves" editable="true" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308">
