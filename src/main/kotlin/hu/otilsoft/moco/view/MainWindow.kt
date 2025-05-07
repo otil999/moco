@@ -506,6 +506,8 @@ class MainController(private val stage: Stage) : Initializable {
             )
 
             saveGameManager = SaveGameManager(game)
+            saveGameManager.createProfile("default")
+
             choiceBoxSaveProfile.items.clear()
             saveGameManager.availableProfiles()?.let {
                 choiceBoxSaveProfile.items.addAll(it)
@@ -532,16 +534,10 @@ class MainController(private val stage: Stage) : Initializable {
             applicationSettings.games.add(supportedGame.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-//            profile = Profile("Default")
-//            game.profiles.add(profile)
             serDeser.save(gameSettingsFile(game.internalName), game)
 
             choiceBoxGame.items.add(supportedGame)
             choiceBoxGame.selectionModel.select(supportedGame)
-
-//            choiceBoxProfile.items.clear()
-//            choiceBoxProfile.items.add(profile.name)
-//            choiceBoxProfile.selectionModel.select(profile.name)
         }
     }
 
@@ -607,13 +603,12 @@ class MainController(private val stage: Stage) : Initializable {
                 alert.showAndWait()
                 if (alert.result == ButtonType.YES) {
                     game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
-//                    game.resetProfiles()
-//                    val defaultProfile = game.getProfile("Default")
-//                    game.mods.forEach { defaultProfile.addMod(it) }
+                    serDeser.save(gameSettingsFile(game.internalName), game)
                     onGameSelected(choiceBoxGame.value)
                 }
+            } else {
+                serDeser.save(gameSettingsFile(game.internalName), game)
             }
-            serDeser.save(gameSettingsFile(game.internalName), game)
         }
     }
 

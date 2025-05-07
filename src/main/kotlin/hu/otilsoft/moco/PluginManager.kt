@@ -311,3 +311,11 @@ open class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
 class StarfieldPluginManager(gameModDir: Path) : Fallout4PluginManager(gameModDir) {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield", "Plugins.txt")
 }
+
+
+class StalkerClearSkyPluginManager : PluginManager {
+    override val pluginsFile: Path = defaultPath
+    override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {}
+    override fun read(): List<Plugin> = emptyList()
+    override fun defaults(): List<Plugin> = read()
+}

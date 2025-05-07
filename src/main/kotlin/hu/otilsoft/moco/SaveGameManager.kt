@@ -50,4 +50,11 @@ class SaveGameManager(game: Game) {
     fun deleteCurrentSave(file: String) {
         gameSavesDir.resolve(file).deleteIfExists()
     }
+
+    fun createProfile(profile: String) {
+        val profileDir = mocoSavesDir.resolve(profile)
+        if (profileDir.notExists()) {
+            profileDir.createDirectories()
+        }
+    }
 }

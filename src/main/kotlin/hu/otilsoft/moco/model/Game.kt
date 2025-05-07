@@ -35,6 +35,9 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     },
     STARFIELD("starfield","Starfield") {
         override fun newInstance() = Starfield().apply { setDefaults() }
+    },
+    STALKER_CLEAR_SKY("stalkercs","Stalker: Clear Sky") {
+        override fun newInstance() = StalkerClearSky().apply { setDefaults() }
     };
 
     companion object {
@@ -60,7 +63,6 @@ interface Game {
     var pluginManager: PluginManager
     var availableMods: MutableSet<Mod>
     var enabledMods: MutableList<EnabledMod>
-//    var profiles: MutableSet<Profile>
 
     fun getModByName(name: String): Mod = availableMods.first { it.name == name }
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
@@ -94,14 +96,6 @@ interface Game {
         availableMods.addAll(loadedMods)
     }
 
-//    fun listModsInProfile(profile: Profile): List<Mod> {
-//        val gameModNames = mods.map { it.name }
-//        return profile
-//            .listModNames()
-//            .filter { gameModNames.contains(it) }
-//            .map { getModByName(it) }
-//    }
-
     fun listEnabledMods(): List<Mod> {
         val gameModNames = availableMods.map { it.name }
         return enabledMods.filter { gameModNames.contains(it.name) }.map { getModByName(it.name) }
@@ -123,14 +117,6 @@ interface Game {
         )
         serDeser.save(modSettingsFile(mod.name), mod)
     }
-
-//    fun availableProfileNames(): Set<String> = profiles.map { it.name }.toSet()
-//
-//    fun getProfile(name: String) = profiles.first { it.name == name }
-//
-//    fun resetProfiles() {
-//        profiles.removeAll(profiles.filter { it.name != "Default" }.toSet())
-//    }
 
     fun relocateModContent(oldName: String, newName: String) =
         mocoModsDir().resolve(oldName).toFile().renameTo(mocoModsDir().resolve(newName).toFile())
@@ -237,8 +223,6 @@ abstract class AbstractGame(
     override var availableMods = mutableSetOf<Mod>()
 
     override var enabledMods = mutableListOf<EnabledMod>()
-
-//    override var profiles: MutableSet<Profile> = mutableSetOf()
 }
 
 
@@ -367,4 +351,19 @@ class Starfield : AbstractGame(SupportedGame.STARFIELD.displayName, SupportedGam
     }
 
     override fun createPluginManager() = StarfieldPluginManager(gameModDir)
+}
+
+@Serializable
+class StalkerClearSky : AbstractGame(SupportedGame.STALKER_CLEAR_SKY.internalName, SupportedGame.STALKER_CLEAR_SKY.internalName) {
+    override fun setDefaults() {
+        gameDir = Path.of("C:", "GOG", "S.T.A.L.K.E.R. Clear Sky")
+        gameLaunchExecutable = gameDir.resolve("bin").resolve("xrEngine.exe")
+        gameLaunchStartDir = gameDir
+        gameLaunchArguments = ""
+        gameModDir = gameDir.resolve("gamedata")
+        savesDir = Path.of(System.getenv("USERPROFILE"), "Documents", "Stalker-STCS", "savedgames")
+        mocoDataDir = mocoDataDir.resolve(SupportedGame.STALKER_CLEAR_SKY.internalName)
+    }
+
+    override fun createPluginManager() = StalkerClearSkyPluginManager()
 }

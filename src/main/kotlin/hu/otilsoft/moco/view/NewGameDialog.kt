@@ -84,7 +84,8 @@ class NewGameController(val stage: Stage) : Initializable {
             "Fallout: New Vegas" to SupportedGame.NEWVEGAS,
             "Skyrim Special Edition" to SupportedGame.SKYRIM,
             "Fallout 4" to SupportedGame.FALLOUT4,
-            "Starfield" to SupportedGame.STARFIELD
+            "Starfield" to SupportedGame.STARFIELD,
+            "Stalker: Clear Sky" to SupportedGame.STALKER_CLEAR_SKY
         ))
 
         buttonOk.text = resources.getString("BUTTON.OK")
