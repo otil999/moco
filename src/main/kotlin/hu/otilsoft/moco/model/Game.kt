@@ -27,7 +27,7 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
     NEWVEGAS("newvegas","Fallout: New Vegas") {
         override fun newInstance() = NewVegas().apply { setDefaults() }
     },
-    SKYRIM("skyrim","Skyrim") {
+    SKYRIM("skyrimspecialedition","Skyrim: Special Edition") {
         override fun newInstance() = Skyrim().apply { setDefaults() }
     },
     FALLOUT4("fallout4","Fallout4") {
@@ -49,7 +49,6 @@ enum class SupportedGame(val internalName: String, val displayName: String) {
 
 interface Game {
     val name: String
-    val internalName: String
     var mocoDataDir: Path
     var gameDir: Path
     var gameModDir: Path
@@ -189,10 +188,7 @@ interface Game {
 
 
 @Serializable
-abstract class AbstractGame(
-    override val name: String = "Game",
-    override val internalName: String = "game"
-) : Game {
+abstract class AbstractGame(override val name: String = "game") : Game {
     @Serializable(with = PathSerializer::class)
     override var mocoDataDir: Path = Path.of(System.getenv("LOCALAPPDATA"), "moco")
 
@@ -227,7 +223,7 @@ abstract class AbstractGame(
 
 
 @Serializable
-class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGame.MORROWIND.internalName) {
+class Morrowind : AbstractGame(SupportedGame.MORROWIND.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"),"SteamLibrary", "steamapps", "common", "Morrowind")
         gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
@@ -243,7 +239,7 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.displayName, SupportedGam
 
 
 @Serializable
-class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.OBLIVION.internalName) {
+class Oblivion : AbstractGame(SupportedGame.OBLIVION.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Oblivion")
         gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
@@ -259,7 +255,7 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.displayName, SupportedGame.
 
 
 @Serializable
-class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.FALLOUT3.internalName) {
+class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout 3 goty")
         gameLaunchExecutable = gameDir.resolve("fose.exe")
@@ -274,7 +270,7 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.displayName, SupportedGame.
 
 
 @Serializable
-class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.NEWVEGAS.internalName) {
+class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout New Vegas enplczru")
         gameLaunchExecutable = gameDir.resolve("fnve_loader.exe")
@@ -310,7 +306,7 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.displayName, SupportedGame.
 
 
 @Serializable
-class Skyrim : AbstractGame(SupportedGame.SKYRIM.displayName, SupportedGame.SKYRIM.internalName) {
+class Skyrim : AbstractGame(SupportedGame.SKYRIM.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Skyrim Special Edition")
         gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
@@ -325,7 +321,7 @@ class Skyrim : AbstractGame(SupportedGame.SKYRIM.displayName, SupportedGame.SKYR
 
 
 @Serializable
-class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.displayName, SupportedGame.FALLOUT4.internalName) {
+class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Fallout 4")
         gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
@@ -339,7 +335,7 @@ class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.displayName, SupportedGame.
 }
 
 @Serializable
-class Starfield : AbstractGame(SupportedGame.STARFIELD.displayName, SupportedGame.STARFIELD.internalName) {
+class Starfield : AbstractGame(SupportedGame.STARFIELD.internalName) {
     override fun setDefaults() {
         gameDir = Path.of(System.getenv("PROGRAMFILES(X86)"), "Steam", "steamapps", "common", "Starfield")
         gameLaunchExecutable = Path.of("C:", "Program Files (x86)", "Steam", "steam.exe")
@@ -354,7 +350,7 @@ class Starfield : AbstractGame(SupportedGame.STARFIELD.displayName, SupportedGam
 }
 
 @Serializable
-class StalkerClearSky : AbstractGame(SupportedGame.STALKER_CLEAR_SKY.internalName, SupportedGame.STALKER_CLEAR_SKY.internalName) {
+class StalkerClearSky : AbstractGame(SupportedGame.STALKER_CLEAR_SKY.internalName) {
     override fun setDefaults() {
         gameDir = Path.of("C:", "GOG", "S.T.A.L.K.E.R. Clear Sky")
         gameLaunchExecutable = gameDir.resolve("bin").resolve("xrEngine.exe")

@@ -94,6 +94,9 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
+    @FXML private lateinit var buttonSaveProfileAdd: Button
+    @FXML private lateinit var buttonSaveProfileDelete: Button
+    @FXML private lateinit var buttonSaveProfileSettings: Button
 
     private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco", "$gameName.moco").toFile()
 
@@ -137,7 +140,7 @@ class MainController(private val stage: Stage) : Initializable {
         val enabledMod = game.enabledMods[incomingIndex]
         game.enabledMods -= enabledMod
         game.enabledMods.add(row.index, enabledMod)
-        serDeser.save(gameSettingsFile(game.internalName), game)
+        serDeser.save(gameSettingsFile(game.name), game)
 
         val fxMod = row.item
         if (fxMod.hasConflicts()) {
@@ -372,6 +375,10 @@ class MainController(private val stage: Stage) : Initializable {
             TableRow<Pair<LocalDateTime, String>>().also { createCurrentSaveGamesTableRowContextMenu(it, resources) }
         }
 
+        buttonSaveProfileAdd.graphic = imageView(resources,"BUTTON.GAME_ADD.ICON")
+        buttonSaveProfileDelete.graphic = imageView(resources,"BUTTON.GAME_DELETE.ICON")
+        buttonSaveProfileSettings.graphic = imageView(resources,"BUTTON.GAME_SETTINGS.ICON")
+
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
 
@@ -534,7 +541,7 @@ class MainController(private val stage: Stage) : Initializable {
             applicationSettings.games.add(supportedGame.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-            serDeser.save(gameSettingsFile(game.internalName), game)
+            serDeser.save(gameSettingsFile(game.name), game)
 
             choiceBoxGame.items.add(supportedGame)
             choiceBoxGame.selectionModel.select(supportedGame)
@@ -553,7 +560,7 @@ class MainController(private val stage: Stage) : Initializable {
             applicationSettings.games.remove(choiceBoxGame.value.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-            gameSettingsFile(game.internalName).delete()
+            gameSettingsFile(game.name).delete()
 
             choiceBoxGame.items.remove(choiceBoxGame.value)
             choiceBoxGame.value = null
@@ -603,11 +610,11 @@ class MainController(private val stage: Stage) : Initializable {
                 alert.showAndWait()
                 if (alert.result == ButtonType.YES) {
                     game.mocoDataDir = Path.of(result.data["mocoDataDir"] as String)
-                    serDeser.save(gameSettingsFile(game.internalName), game)
+                    serDeser.save(gameSettingsFile(game.name), game)
                     onGameSelected(choiceBoxGame.value)
                 }
             } else {
-                serDeser.save(gameSettingsFile(game.internalName), game)
+                serDeser.save(gameSettingsFile(game.name), game)
             }
         }
     }
@@ -791,7 +798,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun externalLink(mod: Mod) =
         if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
-            "https://www.nexusmods.com/${game.internalName}/mods/${mod.externalId}"
+            "https://www.nexusmods.com/${game.name}/mods/${mod.externalId}"
         else
             ""
 
@@ -807,7 +814,7 @@ class MainController(private val stage: Stage) : Initializable {
                 game.availableMods += registeredMod
                 val enabledMod = EnabledMod(registeredMod.name)
                 game.enabledMods += enabledMod
-                serDeser.save(gameSettingsFile(game.internalName), game)
+                serDeser.save(gameSettingsFile(game.name), game)
 
                 tableMods.items += FXMod(registeredMod, enabledMod)
 
@@ -834,7 +841,7 @@ class MainController(private val stage: Stage) : Initializable {
 
 //        val modPlugins = profile.addPlugins(mod)
         val modPlugins = mod.listPluginNames().map { FXPlugin(Plugin(it, managed = true), mod.name) }.toSet()
-        serDeser.save(gameSettingsFile(game.internalName), game)
+        serDeser.save(gameSettingsFile(game.name), game)
 
         if (!tablePlugin.items.containsAll(modPlugins)) {
             tablePlugin.items.addAll(modPlugins)
@@ -870,7 +877,7 @@ class MainController(private val stage: Stage) : Initializable {
         tablePlugin.items.removeAll(modPlugins)
 //        tableLoadOrder.items.removeAll(profile.listPlugins(mod))
 //        profile.removePlugins(mod)
-        serDeser.save(gameSettingsFile(game.internalName), game)
+        serDeser.save(gameSettingsFile(game.name), game)
     }
 
     private fun uninstallMod(fxMod: FXMod) {
@@ -880,7 +887,7 @@ class MainController(private val stage: Stage) : Initializable {
         UpdateGameContentDialog().showAndWait(stage, mod, UNINSTALL, game)
 
         game.enabledMods -= game.getEnabledMod(mod.name)
-        serDeser.save(gameSettingsFile(game.internalName), game)
+        serDeser.save(gameSettingsFile(game.name), game)
 
 //        game.pluginManager.write(profile.plugins)
         game.pluginManager.write(tablePlugin.items.map { it.plugin })
@@ -919,7 +926,7 @@ class MainController(private val stage: Stage) : Initializable {
             serDeser.save(game.modSettingsFile(mod.name), mod)
             game.relocateModContent(oldName, mod.name)
 
-            serDeser.save(gameSettingsFile(game.internalName), game)
+            serDeser.save(gameSettingsFile(game.name), game)
         }
     }
 

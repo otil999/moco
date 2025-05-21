@@ -4,7 +4,6 @@ import java.io.FileReader
 import java.io.FileWriter
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.FileTime
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -20,30 +19,44 @@ interface PluginManager {
     fun defaults(): List<Plugin>
 
     val pluginsFile: Path
+}
 
-    fun backup() {
-        if (pluginsFile.exists()) {
-            Files.copy(
-                pluginsFile,
-                pluginsFile.parent.resolve("${pluginsFile.nameWithoutExtension}-MocoBackup.${pluginsFile.extension}"),
-                StandardCopyOption.REPLACE_EXISTING
-            )
-        }
-    }
 
+abstract class TESPluginManager : PluginManager {
     fun updateLastModifiedAttribute(file: Path, index: Int, firstPluginDate: LocalDateTime) {
         val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
         file.setLastModifiedTime(FileTime.from(fileDate))
     }
+
+    override fun defaults() = read()
+
+    fun pluginNames(plugins: List<Plugin>) = plugins.map { it.name }
+    fun isFilePlugin(file: Path) = file.extension.uppercase() in setOf("ESM", "ESP")
 }
 
 
-class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : PluginManager {
+abstract class TES4PluginsManager(private val gameModDir: Path) : TESPluginManager() {
+    fun readPluginsFromGameDataDir() = gameModDir
+            .walk()
+            .filter { isFilePlugin(it) }
+            .map { Plugin(it.name, enabled = true, managed = false) }
+            .toList()
+
+    fun readPluginsTxt(): List<String> {
+        val pluginsFileReader = FileReader(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileReader.close()
+        }.use {
+            return pluginsFileReader.readLines().filter { !it.startsWith("#") }.toList()
+        }
+    }
+}
+
+
+class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : TESPluginManager() {
     override val pluginsFile: Path = gameDir.resolve("Morrowind.ini")
     private val tempPluginsFile: Path = pluginsFile.parent.resolve("MorrowindTemp.ini")
     private val firstPluginDate = LocalDateTime.of(2002, 5, 1, 0, 0, 0)
-
-    override fun defaults() = read()
 
     override fun read(): List<Plugin> {
         val plugins = mutableListOf<Plugin>()
@@ -68,17 +81,14 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : Plu
             }
         }
 
-        val pluginNames = plugins.map { it.name }
         Files
             .walk(gameModDir, 1)
-            .filter { it.extension.uppercase() in setOf("ESM", "ESP") && !pluginNames.contains(it.name) }
+            .filter { isFilePlugin(it) && !pluginNames(plugins).contains(it.name) }
             .forEach { plugins += Plugin(it.name, enabled = false, managed = false) }
         return plugins
     }
 
     override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
-        backup()
-
         val pluginsFileReader = FileReader(pluginsFile.toString())
         val pluginsFileWriter = FileWriter(tempPluginsFile.toString())
         AutoCloseable {
@@ -119,7 +129,7 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : Plu
 }
 
 
-open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
+open class OblivionPluginManager(private val gameModDir: Path) : TESPluginManager() {
     private val firstPluginDate = LocalDateTime.of(2006, 3, 24, 0, 0, 0)
     private val bsaFilesToBackDate = listOf(
         "Oblivion - Meshes.bsa",
@@ -143,8 +153,6 @@ open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
 
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
-    override fun defaults() = read()
-
     override fun read(): List<Plugin> {
         val plugins = mutableListOf<Plugin>()
         val pluginsFileReader = FileReader(pluginsFile.toString())
@@ -167,8 +175,6 @@ open class OblivionPluginManager(private val gameModDir: Path) : PluginManager {
     }
 
     override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
-        backup()
-
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
@@ -197,8 +203,6 @@ class Fallout3PluginManager(val gameModDir: Path) : OblivionPluginManager(gameMo
     private val dlcListFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout3", "DLCList.txt")
 
     override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
-        backup()
-
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
@@ -228,41 +232,76 @@ class FalloutNewVegasPluginManager(gameModDir: Path) : OblivionPluginManager(gam
 }
 
 
-class SkyrimPluginManager(private val gameModDir: Path) : PluginManager {
-    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition", "Plugins.txt")
+class SkyrimPluginManager(private val gameModDir: Path): PluginManager {
+    private val base = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition")
+    private val loadOrderFile: Path = base.resolve("loadorder.txt")
+    override val pluginsFile: Path = base.resolve("Plugins.txt")
 
     override fun defaults() = read()
 
-    override fun read(): List<Plugin> {
+    override fun read() = mergeLoadOrder(readPlugins())
+
+    private fun readPlugins(): List<Plugin> {
         val plugins = mutableListOf<Plugin>()
-        gameModDir.walk().filter { it.extension == "esm" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
-        gameModDir.walk().filter { it.extension == "esp" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
-        gameModDir.walk().filter { it.extension == "esl" }.forEach { plugins.add(Plugin(it.name, enabled = true, managed = false)) }
-
-        val pluginNames = plugins.map { it.name }
-
-        val pluginsFileReader = FileReader(pluginsFile.toString())
-        AutoCloseable {
-            pluginsFileReader.close()
-        }.use {
-            for (line in pluginsFileReader.readLines()) {
-                if (!(line.startsWith("#") || pluginNames.contains(line))) {
-                    plugins.add(Plugin(line, enabled = true, managed = false))
-                }
+        gameModDir
+            .walk()
+            .filter { it.extension in setOf("esm", "esp", "esl") }
+            .forEach { plugins += Plugin(it.name, enabled = true, managed = false) }
+        if (pluginsFile.exists()) {
+            val pluginNames = plugins.map { it.name }
+            val pluginsFileReader = FileReader(pluginsFile.toString())
+            AutoCloseable {
+                pluginsFileReader.close()
+            }.use {
+                pluginsFileReader
+                    .readLines()
+                    .filter { !it.startsWith("#") && pluginNames.contains(it) }
+                    .forEach { line -> plugins.first { line == it.name }.apply { enabled = (line[0] == '*') } }
             }
         }
         return plugins
     }
 
+    private fun mergeLoadOrder(plugins: List<Plugin>): List<Plugin> {
+        if (!loadOrderFile.exists()) {
+            return plugins
+        }
+
+        val orderedPlugins = mutableListOf<Plugin>()
+        val loadOrderFileReader = FileReader(loadOrderFile.toString())
+        AutoCloseable {
+            loadOrderFileReader.close()
+        }.use {
+            val pluginNames = plugins.map { it.name }
+            loadOrderFileReader.readLines().forEach { line ->
+                run {
+                    if (pluginNames.contains(line)) {
+                        val matchingPlugin = plugins.first { plugin -> plugin.name == line }
+                        orderedPlugins.add(matchingPlugin)
+                    }
+                }
+            }
+        }
+
+        val resultPlugins = mutableListOf<Plugin>()
+        resultPlugins.addAll(plugins.filter { !orderedPlugins.contains(it) })
+        resultPlugins.addAll(orderedPlugins)
+        return resultPlugins
+    }
+
     override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
-        backup()
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        val loadOrderFileWriter = FileWriter(loadOrderFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
+            loadOrderFileWriter.close()
         }.use {
             plugins
+                .map { if (it.enabled) "*${it.name}" else it.name }
+                .forEach { pluginsFileWriter.appendLine(it) }
+            plugins
                 .filter { it.enabled }
-                .forEach { pluginsFileWriter.appendLine(it.name) }
+                .forEach { loadOrderFileWriter.appendLine(it.name) }
         }
     }
 }
@@ -295,7 +334,6 @@ open class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
     }
 
     override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
-        backup()
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
             pluginsFileWriter.close()
@@ -308,8 +346,34 @@ open class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
 }
 
 
-class StarfieldPluginManager(gameModDir: Path) : Fallout4PluginManager(gameModDir) {
+class StarfieldPluginManager(gameModDir: Path): TES4PluginsManager(gameModDir) {
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield", "Plugins.txt")
+
+    override fun read(): List<Plugin> {
+        val plugins = readPluginsFromGameDataDir().toMutableList()
+        if (pluginsFile.exists()) {
+            readPluginsTxt()
+                .filter { pluginNames(plugins).contains(it.replace("*", "")) }
+                .forEach { line -> run {
+                    val matchingPlugin = plugins.first { line.contains(it.name) }
+                    plugins.remove(matchingPlugin)
+                    matchingPlugin.enabled = line[0] == '*'
+                    plugins.add(matchingPlugin)
+                } }
+        }
+        return plugins
+    }
+
+    override fun write(plugins: List<Plugin>, invalidateArchives: Boolean) {
+        val pluginsFileWriter = FileWriter(pluginsFile.toString())
+        AutoCloseable {
+            pluginsFileWriter.close()
+        }.use {
+            plugins
+                .map { if (it.enabled) "*${it.name}" else it.name }
+                .forEach { pluginsFileWriter.appendLine(it) }
+        }
+    }
 }
 
 
