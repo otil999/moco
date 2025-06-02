@@ -1,5 +1,6 @@
 package hu.otilsoft.moco
 
+import javafx.application.Platform
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -14,14 +15,15 @@ import kotlin.io.path.*
 
 interface PackageExtractor {
     val pack: Path
+    val encoding: Charset
 
-    fun extract(destDir: Path, includes: Set<Path>, packageRoot: Path, printStream: PrintStream = System.out)
+    fun extract(destDir: Path, includes: Set<Path>, packageRoot: Path, listener: (String) -> Unit)
     fun getContent(): List<Path>
+    fun isExtracted(line: String): Boolean
 }
 
 
 abstract class AbstractPackageExtractor : PackageExtractor {
-    abstract val encoding: Charset
     abstract var listCliCommand: Array<String>
     protected var tempIncludesFile: File? = null
 
@@ -46,12 +48,12 @@ abstract class AbstractPackageExtractor : PackageExtractor {
         this.tempIncludesFile = tempFile
     }
 
-    override fun extract(destDir: Path, includes: Set<Path>, packageRoot: Path, printStream: PrintStream) {
+    override fun extract(destDir: Path, includes: Set<Path>, packageRoot: Path, listener: (String) -> Unit) {
         val process = Runtime.getRuntime().exec(getExtractCliCommand(destDir, includes))
         while (process.isAlive) {
             while (true) {
-                val line = process.inputReader().readLine() ?: break
-                printStream.println(line)
+                val line = process.inputReader(encoding).readLine() ?: break
+                listener(line)
             }
         }
         process.waitFor()
@@ -105,8 +107,25 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
         createTempIncludeFile(includes)
-        return arrayOf(archiver, "x", "-r", "-y", "-op${destDir}.mocotemp", "-scu", pack.toString(), "@${tempIncludesFile}")
+        return arrayOf(
+            archiver,
+            "x",
+            "-r",
+            "-y",
+            "-op${destDir}.mocotemp",
+            "-scu",
+            pack.toString(),
+            "@${tempIncludesFile}"
+        )
     }
+
+    override fun isExtracted(line: String) =
+        if (line.isNotEmpty()) {
+            val trimmed = line.trim()
+            trimmed.endsWith("OK") && trimmed.startsWith("Extracting")
+        } else {
+            false
+        }
 }
 
 
@@ -130,6 +149,8 @@ class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
         createTempIncludeFile(includes)
         return arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp1", "-scsUTF-8", "-o${destDir}.mocotemp", "-i@${tempIncludesFile}", pack.toString())
     }
+
+    override fun isExtracted(line: String) = true
 }
 
 fun createPackageExtractor(pack: Path): PackageExtractor =

@@ -73,6 +73,8 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var resources: ResourceBundle
     private lateinit var game: Game
     private lateinit var saveGameManager: SaveGameManager
+    private lateinit var modsRepository: ModsRepository
+    private lateinit var modManager: ModManager
 
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
@@ -401,14 +403,14 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        val location = game.modLocation(mod)
+                        val location = modManager.location(mod)
                         ProcessBuilder().command(*arrayOf("explorer.exe", location.toString())).start()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.REBUILD_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        game.buildModContent(mod)
+                        modManager.buildContent(mod)
                         updateAllConflicts()
                     } }
                 },
@@ -425,7 +427,7 @@ class MainController(private val stage: Stage) : Initializable {
                 SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val conflict = conflictManager.createDetailedConflicts(tableRow.item.mod, game.listEnabledMods())
+                        val conflict = conflictManager.createDetailedConflicts(tableRow.item.mod, listEnabledMods())
                         ConflictDialog().showAndWait(stage, conflict)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
@@ -493,10 +495,13 @@ class MainController(private val stage: Stage) : Initializable {
             game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
             game.initialize()
 
-            val conflicts = conflictManager.createAllBriefConflicts(game.listEnabledMods()).toMutableMap()
+            modManager = ModManager(game)
+            modsRepository = ModsRepository(game.mocoModsDir())
+
+            val conflicts = conflictManager.createAllBriefConflicts(listEnabledMods()).toMutableMap()
             val fxMods = game.enabledMods.map {
                 println(it.name)
-                val mod = game.getModByName(it.name)
+                val mod = modsRepository.getModByName(it.name)
                 FXMod(mod, it).apply { updateConflict(conflicts[mod] ?: BriefConflict(mod)) }
             }
 
@@ -675,9 +680,7 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun updatePluginManagedState(plugin: Plugin): Plugin {
-        plugin.managed = game
-            .listEnabledMods()
-            .any { it.listPluginNames().contains(plugin.name) }
+        plugin.managed = listEnabledMods().any { it.listPluginNames().contains(plugin.name) }
         return plugin
     }
 
@@ -796,6 +799,13 @@ class MainController(private val stage: Stage) : Initializable {
 
     // -- MOD MANAGEMENT
 
+    private fun listEnabledMods(): List<Mod> {
+        val gameModNames = modsRepository.availableMods.map { it.name }
+        return game.enabledMods
+            .filter { gameModNames.contains(it.name) }
+            .map { modsRepository.getModByName(it.name) }
+    }
+
     private fun externalLink(mod: Mod) =
         if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
             "https://www.nexusmods.com/${game.name}/mods/${mod.externalId}"
@@ -806,17 +816,35 @@ class MainController(private val stage: Stage) : Initializable {
     fun onAddPackedModButtonPressed() {
         val selectedFile = FileChooser().showOpenDialog(stage)
         selectedFile?.let {
-            val result = InstallModDialog().showAndWait(stage, selectedFile.toPath(), game)
+            val archive = selectedFile.toPath()
+            val result = ArchiveContentDialog().showAndWait(stage, archive)
             if (result.action == OK) {
-                val registeredMod = result.data["mod"] as Mod
-                serDeser.save(game.modSettingsFile(registeredMod.name), registeredMod)
+                val modName = result.data["name"] as String
+                ExtractArchiveDialog().showAndWait(
+                    stage,
+                    archive,
+                    game.mocoModsDir().resolve(modName),
+                    result.data["includes"] as Set<Path>,
+                    result.data["packageRoot"] as Path
+                )
 
-                game.availableMods += registeredMod
-                val enabledMod = EnabledMod(registeredMod.name)
+                val mod = Mod(
+                    modName,
+                    result.data["version"] as String,
+                    result.data["externalId"] as String,
+                    result.data["source"] as String,
+                    origin = selectedFile.toPath()
+                )
+                modManager.buildContent(mod)
+
+                serDeser.save(modManager.settingsFile(modName), mod)
+
+                modsRepository.availableMods += mod
+                val enabledMod = EnabledMod(modName)
                 game.enabledMods += enabledMod
                 serDeser.save(gameSettingsFile(game.name), game)
 
-                tableMods.items += FXMod(registeredMod, enabledMod)
+                tableMods.items += FXMod(mod, enabledMod)
 
                 updateAllConflicts()
             }
@@ -830,7 +858,7 @@ class MainController(private val stage: Stage) : Initializable {
         UpdateGameContentDialog().showAndWait(stage, mod, DEPLOY, game)
         modsConflicts[mod]?.let { conflict ->
             conflict.listWinnerMods()
-                .filter { winnerMod -> game.getEnabledMod(winnerMod.name).isDeployed() }
+                .filter { winnerMod -> getEnabledMod(winnerMod.name).isDeployed() }
                 .forEach {
                     // deploy winners
                     winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, game)
@@ -848,23 +876,25 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
+    private fun getEnabledMod(name: String) = game.enabledMods.first { it.name == name }
+
     private fun undeployMod(fxMod: FXMod) {
         val modsConflicts = updateAllConflicts()
 
         val mod = fxMod.mod
-        val enabledMod = game.getEnabledMod(mod.name)
+        val enabledMod = getEnabledMod(mod.name)
         if (enabledMod.isDeployed()) {
             UpdateGameContentDialog().showAndWait(stage, mod, UNDEPLOY, game)
             fxMod.deployTimeProperty.value = LocalDateTime.MIN
             modsConflicts[mod]?.let { conflict ->
                 conflict.listLoserMods()
-                    .filter { loserMod -> game.getEnabledMod(loserMod.name).isDeployed() }
+                    .filter { loserMod -> getEnabledMod(loserMod.name).isDeployed() }
                     .forEach {
                         // deploy losers
                         loserMod -> UpdateGameContentDialog().showAndWait(stage, loserMod, DEPLOY, game)
                     }
                 conflict.listWinnerMods()
-                    .filter { winnerMod -> game.getEnabledMod(winnerMod.name).isDeployed() }
+                    .filter { winnerMod -> getEnabledMod(winnerMod.name).isDeployed() }
                     .forEach {
                         // deploy winners
                         winnerMod -> UpdateGameContentDialog().showAndWait(stage, winnerMod, DEPLOY, game)
@@ -886,13 +916,13 @@ class MainController(private val stage: Stage) : Initializable {
         val mod = fxMod.mod
         UpdateGameContentDialog().showAndWait(stage, mod, UNINSTALL, game)
 
-        game.enabledMods -= game.getEnabledMod(mod.name)
+        game.enabledMods -= getEnabledMod(mod.name)
         serDeser.save(gameSettingsFile(game.name), game)
 
 //        game.pluginManager.write(profile.plugins)
         game.pluginManager.write(tablePlugin.items.map { it.plugin })
-        game.availableMods -= mod
-        game.modSettingsFile(mod.name).delete()
+        modsRepository.availableMods -= mod
+        modManager.settingsFile(mod.name).delete()
 
         tableMods.items.remove(fxMod)
 
@@ -914,7 +944,7 @@ class MainController(private val stage: Stage) : Initializable {
         ))
         if (result.action == OK) {
             val oldName = mod.name
-            game.modSettingsFile(oldName).delete()
+            modManager.settingsFile(oldName).delete()
 
             fxMod.modNameProperty.value = result.data["name"] as String
             fxMod.modVersionProperty.value = result.data["version"] as String
@@ -923,7 +953,7 @@ class MainController(private val stage: Stage) : Initializable {
 
             tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }
 
-            serDeser.save(game.modSettingsFile(mod.name), mod)
+            serDeser.save(modManager.settingsFile(mod.name), mod)
             game.relocateModContent(oldName, mod.name)
 
             serDeser.save(gameSettingsFile(game.name), game)
@@ -936,7 +966,7 @@ class MainController(private val stage: Stage) : Initializable {
 //        if (selectedFolder != null) {
 //            val dialog = Dialog<InstallModDialogResult>()
 //            val fxmlLoader = FXMLLoader(
-//                this.javaClass.getResource("/install_mod.fxml"),
+//                this.javaClass.getResource("/archive_content.fxml"),
 //                ResourceBundle.getBundle("install_mod")
 //            )
 //            val controller = UnpackModController(selectedFile, dialog).apply { game = starfield }
@@ -957,7 +987,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     // -- MANAGING PLUGINS
 
-    private fun getPartOf(plugin: Plugin): Mod? = game.availableMods.findLast { it.listPluginNames().contains(plugin.name) }
+    private fun getPartOf(plugin: Plugin): Mod? = modsRepository.availableMods.findLast { it.listPluginNames().contains(plugin.name) }
 
     @FXML
     fun onApplyLoadOrderChanges() {
@@ -1010,7 +1040,7 @@ class MainController(private val stage: Stage) : Initializable {
     // -- CONFLICT MANAGEMENT
 
     private fun updateAllConflicts(): Map<Mod, Conflict> {
-        val enabledMods = game.enabledMods.map { game.getModByName(it.name) }
+        val enabledMods = game.enabledMods.map { modsRepository.getModByName(it.name) }
         val conflicts = conflictManager.createAllBriefConflicts(enabledMods)
         enabledMods.forEachIndexed { index, mod ->
             conflicts[mod]?.let { conflict -> tableMods.items[index].updateConflict(conflict) }

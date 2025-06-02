@@ -58,15 +58,12 @@ interface Game {
     var savesDir: Path
     var useHardLinks: Boolean
     var invalidateArchives: Boolean
-
-    var pluginManager: PluginManager
-    var availableMods: MutableSet<Mod>
     var enabledMods: MutableList<EnabledMod>
 
-    fun getModByName(name: String): Mod = availableMods.first { it.name == name }
+    var pluginManager: PluginManager
+
     fun mocoModsDir(): Path = mocoDataDir.resolve("mods")
     fun mocoSavesDir(): Path = mocoDataDir.resolve("saves")
-    fun modSettingsFile(modName: String): File = mocoModsDir().resolve("$modName.moco").toFile()
 
     fun setDefaults()
 
@@ -82,39 +79,6 @@ interface Game {
             mocoModsDir().createDirectories()
         }
         pluginManager = createPluginManager()
-        loadMods()
-    }
-
-    private fun loadMods() {
-        availableMods.clear()
-        val loadedMods = Files
-            .walk(mocoModsDir(), 1)
-            .filter { it.isRegularFile() && it.extension == "moco" }
-            .map { serDeser.load<Mod>(modSettingsFile(it.nameWithoutExtension)) }
-            .toList()
-        availableMods.addAll(loadedMods)
-    }
-
-    fun listEnabledMods(): List<Mod> {
-        val gameModNames = availableMods.map { it.name }
-        return enabledMods.filter { gameModNames.contains(it.name) }.map { getModByName(it.name) }
-    }
-
-    fun getEnabledMod(name: String) = enabledMods.first { it.name == name }
-
-    fun modLocation(mod: Mod): Path = mocoModsDir().resolve(mod.name)
-
-    fun buildModContent(mod: Mod) {
-        val location = modLocation(mod)
-        mod.files.clear()
-        mod.files.addAll(location
-            .toFile()
-            .walk()
-            .filter { it.isFile }
-            .map { location.relativize(it.toPath()) }
-            .toList()
-        )
-        serDeser.save(modSettingsFile(mod.name), mod)
     }
 
     fun relocateModContent(oldName: String, newName: String) =
@@ -215,10 +179,9 @@ abstract class AbstractGame(override val name: String = "game") : Game {
     @Transient
     override lateinit var pluginManager: PluginManager
 
-    @Transient
-    override var availableMods = mutableSetOf<Mod>()
-
     override var enabledMods = mutableListOf<EnabledMod>()
+
+    fun getEnabledMod(name: String) = enabledMods.first { it.name == name }
 }
 
 
