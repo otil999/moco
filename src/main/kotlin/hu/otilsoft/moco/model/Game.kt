@@ -81,9 +81,6 @@ interface Game {
         pluginManager = createPluginManager()
     }
 
-    fun relocateModContent(oldName: String, newName: String) =
-        mocoModsDir().resolve(oldName).toFile().renameTo(mocoModsDir().resolve(newName).toFile())
-
     fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
         val modSourcePath = mocoModsDir().resolve(mod.name)
         mod.files.forEach {

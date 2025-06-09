@@ -14,11 +14,7 @@ import javafx.scene.control.ProgressBar
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.stage.StageStyle
-import java.io.OutputStream
-import java.io.PrintStream
 import java.net.URL
-import java.nio.BufferOverflowException
-import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.util.*
 import kotlin.io.path.name
@@ -75,7 +71,7 @@ class ExtractArchiveController(
             packageExtractor.extract(destDir, includes, packageRoot) {
                 line -> if (packageExtractor.isExtracted(line)) {
                     Platform.runLater {
-                        labelFile.text = "${resources.getString("LABEL.ARCHIVE")}: $line"
+                        labelFile.text = "${resources.getString("LABEL.FILE")}: $line"
                         progressBar.progress = cnt++ / includes.size
                     }
                 }

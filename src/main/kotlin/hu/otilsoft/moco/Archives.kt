@@ -1,10 +1,8 @@
 package hu.otilsoft.moco
 
-import javafx.application.Platform
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
-import java.io.PrintStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files

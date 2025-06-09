@@ -74,7 +74,6 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var game: Game
     private lateinit var saveGameManager: SaveGameManager
     private lateinit var modsRepository: ModsRepository
-    private lateinit var modManager: ModManager
 
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
@@ -403,14 +402,14 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        val location = modManager.location(mod)
+                        val location = getModLocation(game, mod)
                         ProcessBuilder().command(*arrayOf("explorer.exe", location.toString())).start()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.REBUILD_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item.mod
-                        modManager.buildContent(mod)
+                        buildModContent(game, mod)
                         updateAllConflicts()
                     } }
                 },
@@ -495,7 +494,6 @@ class MainController(private val stage: Stage) : Initializable {
             game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
             game.initialize()
 
-            modManager = ModManager(game)
             modsRepository = ModsRepository(game.mocoModsDir())
 
             val conflicts = conflictManager.createAllBriefConflicts(listEnabledMods()).toMutableMap()
@@ -835,9 +833,7 @@ class MainController(private val stage: Stage) : Initializable {
                     result.data["source"] as String,
                     origin = selectedFile.toPath()
                 )
-                modManager.buildContent(mod)
-
-                serDeser.save(modManager.settingsFile(modName), mod)
+                buildModContent(game, mod)
 
                 modsRepository.availableMods += mod
                 val enabledMod = EnabledMod(modName)
@@ -922,7 +918,7 @@ class MainController(private val stage: Stage) : Initializable {
 //        game.pluginManager.write(profile.plugins)
         game.pluginManager.write(tablePlugin.items.map { it.plugin })
         modsRepository.availableMods -= mod
-        modManager.settingsFile(mod.name).delete()
+        getModSettingsFile(game, mod).delete()
 
         tableMods.items.remove(fxMod)
 
@@ -944,7 +940,7 @@ class MainController(private val stage: Stage) : Initializable {
         ))
         if (result.action == OK) {
             val oldName = mod.name
-            modManager.settingsFile(oldName).delete()
+            getModSettingsFile(game, mod).delete()
 
             fxMod.modNameProperty.value = result.data["name"] as String
             fxMod.modVersionProperty.value = result.data["version"] as String
@@ -953,8 +949,8 @@ class MainController(private val stage: Stage) : Initializable {
 
             tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }
 
-            serDeser.save(modManager.settingsFile(mod.name), mod)
-            game.relocateModContent(oldName, mod.name)
+            serDeser.save(getModSettingsFile(game, mod), mod)
+            relocateModContent(game, oldName, mod.name)
 
             serDeser.save(gameSettingsFile(game.name), game)
         }
