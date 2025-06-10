@@ -918,7 +918,7 @@ class MainController(private val stage: Stage) : Initializable {
 //        game.pluginManager.write(profile.plugins)
         game.pluginManager.write(tablePlugin.items.map { it.plugin })
         modsRepository.availableMods -= mod
-        getModSettingsFile(game, mod).delete()
+        deleteModSettings(game, mod)
 
         tableMods.items.remove(fxMod)
 
@@ -940,7 +940,7 @@ class MainController(private val stage: Stage) : Initializable {
         ))
         if (result.action == OK) {
             val oldName = mod.name
-            getModSettingsFile(game, mod).delete()
+            deleteModSettings(game, mod)
 
             fxMod.modNameProperty.value = result.data["name"] as String
             fxMod.modVersionProperty.value = result.data["version"] as String
@@ -949,7 +949,7 @@ class MainController(private val stage: Stage) : Initializable {
 
             tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }
 
-            serDeser.save(getModSettingsFile(game, mod), mod)
+            saveModSettings(game, mod)
             relocateModContent(game, oldName, mod.name)
 
             serDeser.save(gameSettingsFile(game.name), game)

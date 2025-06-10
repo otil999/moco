@@ -15,7 +15,7 @@ fun buildModContent(game: Game, mod: Mod) {
         .map { location.relativize(it.toPath()) }
         .toList()
     )
-    serDeser.save(getModSettingsFile(game, mod), mod)
+    saveModSettings(game, mod)
 }
 
 fun getModLocation(game: Game, mod: Mod) = game.mocoModsDir().resolve(mod.name)
@@ -25,4 +25,12 @@ fun getModSettingsFile(game: Game, mod: Mod): File = game.mocoModsDir().resolve(
 fun relocateModContent(game: Game, oldName: String, newName: String) {
     val gameMocoModsDir = game.mocoModsDir()
     gameMocoModsDir.resolve(oldName).toFile().renameTo(gameMocoModsDir.resolve(newName).toFile())
+}
+
+fun deleteModSettings(game: Game, mod: Mod) {
+    getModSettingsFile(game, mod).delete()
+}
+
+fun saveModSettings(game: Game, mod: Mod) {
+    serDeser.save(getModSettingsFile(game, mod), mod)
 }
