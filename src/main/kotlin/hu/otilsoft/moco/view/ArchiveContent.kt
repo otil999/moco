@@ -3,7 +3,6 @@ package hu.otilsoft.moco.view
 import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
-import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
 import javafx.application.Platform
 import javafx.beans.property.SimpleBooleanProperty
@@ -23,7 +22,6 @@ import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
 import javafx.util.StringConverter
-import java.io.PrintStream
 import java.net.URL
 import java.nio.file.Path
 import java.util.*

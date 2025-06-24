@@ -4,6 +4,7 @@ import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
 import java.io.File
+import java.nio.file.Path
 
 fun buildModContent(game: Game, mod: Mod) {
     val location = game.mocoModsDir().resolve(mod.name)
@@ -18,7 +19,7 @@ fun buildModContent(game: Game, mod: Mod) {
     saveModSettings(game, mod)
 }
 
-fun getModLocation(game: Game, mod: Mod) = game.mocoModsDir().resolve(mod.name)
+fun getModLocation(game: Game, mod: Mod): Path = game.mocoModsDir().resolve(mod.name)
 
 fun getModSettingsFile(game: Game, mod: Mod): File = game.mocoModsDir().resolve("${mod.name}.moco").toFile()
 

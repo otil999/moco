@@ -37,7 +37,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToStream
 import java.awt.Desktop
-import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.net.URI
@@ -99,8 +98,6 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonSaveProfileDelete: Button
     @FXML private lateinit var buttonSaveProfileSettings: Button
 
-    private fun gameSettingsFile(gameName: String): File = Path.of(System.getenv("APPDATA"), "moco", "$gameName.moco").toFile()
-
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
             val dragBoard = row.startDragAndDrop(TransferMode.MOVE)
@@ -141,7 +138,7 @@ class MainController(private val stage: Stage) : Initializable {
         val enabledMod = game.enabledMods[incomingIndex]
         game.enabledMods -= enabledMod
         game.enabledMods.add(row.index, enabledMod)
-        serDeser.save(gameSettingsFile(game.name), game)
+        saveGameMetadata(game)
 
         val fxMod = row.item
         if (fxMod.hasConflicts()) {
@@ -441,10 +438,6 @@ class MainController(private val stage: Stage) : Initializable {
     private fun createTableRowContextMenuRequestedEventHandler() = EventHandler<ContextMenuEvent> {
         val tableRow = it.source as TableRow<FXMod>
 
-        println("ES=${tableRow.item.mod.externalSource.isNotBlank()}")
-        println("EI=${tableRow.item.mod.externalId.isNotBlank()}")
-        println("VI=${tableRow.item.externalIdProperty.value}")
-
         tableRow
             .contextMenu
             .items
@@ -491,14 +484,13 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun onGameSelected(supportedGame: SupportedGame) {
         try {
-            game = serDeser.load<Game>(gameSettingsFile(supportedGame.internalName))
+            game = loadGameFromMetadata(supportedGame.internalName)
             game.initialize()
 
             modsRepository = ModsRepository(game.mocoModsDir())
 
             val conflicts = conflictManager.createAllBriefConflicts(listEnabledMods()).toMutableMap()
             val fxMods = game.enabledMods.map {
-                println(it.name)
                 val mod = modsRepository.getModByName(it.name)
                 FXMod(mod, it).apply { updateConflict(conflicts[mod] ?: BriefConflict(mod)) }
             }
@@ -511,7 +503,7 @@ class MainController(private val stage: Stage) : Initializable {
             tablePlugin.items.addAll(
                 game.pluginManager.read().map {
                     val plugin = updatePluginManagedState(it)
-                    FXPlugin(plugin, getPartOf(plugin)?.name ?: "Base game/Creation")
+                    FXPlugin(plugin, getPartOf(plugin)?.name ?: resources.getString("UNMANAGED_MOD"))
                 }
             )
 
@@ -544,7 +536,7 @@ class MainController(private val stage: Stage) : Initializable {
             applicationSettings.games.add(supportedGame.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-            serDeser.save(gameSettingsFile(game.name), game)
+            saveGameMetadata(game)
 
             choiceBoxGame.items.add(supportedGame)
             choiceBoxGame.selectionModel.select(supportedGame)
@@ -563,7 +555,7 @@ class MainController(private val stage: Stage) : Initializable {
             applicationSettings.games.remove(choiceBoxGame.value.internalName)
             serDeser.save(applicationSettingsFile, applicationSettings)
 
-            gameSettingsFile(game.name).delete()
+            deleteGameMetadata(game)
 
             choiceBoxGame.items.remove(choiceBoxGame.value)
             choiceBoxGame.value = null
