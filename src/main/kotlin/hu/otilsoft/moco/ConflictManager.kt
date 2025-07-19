@@ -4,15 +4,13 @@ import hu.otilsoft.moco.model.*
 
 
 class ConflictManager {
-    fun createAllBriefConflicts(mods: List<Mod>): Map<Mod, Conflict> {
+    fun createAllBriefConflicts(mods: List<Mod>, listener: (String, Double) -> Unit): Map<Mod, Conflict> {
         val result = mutableMapOf<Mod, Conflict>()
-        for (mod in mods) {
-            val s = System.currentTimeMillis()
-            println(">>>${mod.name}")
+        for ((i, mod) in mods.withIndex()) {
             val conflict = BriefConflict(mod)
             conflict.findConflicts(mods)
             result[mod] = conflict
-            println("<<<${mod.name}:${System.currentTimeMillis() - s}")
+            listener(mod.name, i.toDouble() / mods.size)
         }
         return result
     }

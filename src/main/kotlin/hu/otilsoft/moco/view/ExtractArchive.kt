@@ -23,8 +23,7 @@ class ExtractArchiveDialog {
     fun showAndWait(owner: Stage, archive: Path, destDir: Path, includes: Set<Path>, packageRoot: Path) {
         val stage = Stage()
         val controller = ExtractArchiveController(stage, archive, destDir, includes, packageRoot)
-        val dialogName = "extract_package"
-        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), ResourceBundle.getBundle(dialogName))
+        val fxmlLoader = FXMLLoader(this.javaClass.getResource("/operation.fxml"), ResourceBundle.getBundle("extract_archive"))
         fxmlLoader.setController(controller)
 
         stage.scene = Scene(fxmlLoader.load())
@@ -45,8 +44,8 @@ class ExtractArchiveController(
     private val packageExtractor = createPackageExtractor(archive)
     private lateinit var resources: ResourceBundle
 
-    @FXML private lateinit var labelArchive: Label
-    @FXML private lateinit var labelFile: Label
+    @FXML private lateinit var labelOperation: Label
+    @FXML private lateinit var labelTask: Label
     @FXML private lateinit var progressBar: ProgressBar
 
     override fun initialize(url: URL, resources: ResourceBundle) {
@@ -56,7 +55,7 @@ class ExtractArchiveController(
         stage.title = resources.getString("WINDOW.TITLE")
         stage.onShown = OwnerCenterEventHandler()
 
-        labelArchive.text = "${resources.getString("LABEL.ARCHIVE")}: ${archive.name}"
+        labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${archive.name}"
 
         extractPackage()
     }
@@ -71,7 +70,7 @@ class ExtractArchiveController(
             packageExtractor.extract(destDir, includes, packageRoot) {
                 line -> if (packageExtractor.isExtracted(line)) {
                     Platform.runLater {
-                        labelFile.text = "${resources.getString("LABEL.FILE")}: $line"
+                        labelTask.text = "${resources.getString("LABEL.TASK")}: $line"
                         progressBar.progress = cnt++ / includes.size
                     }
                 }
@@ -87,35 +86,7 @@ class ExtractArchiveController(
         }
     }
 
-    /*
-    private inner class ProgressBarOutputStream : PrintStream() {
-        private val buffer = ByteArray(1024)
-        private var index = 0
-        private var cnt = 0.0
-
-        override fun write(b: Int) {
-            if (index == buffer.size) {
-                throw BufferOverflowException()
-            }
-            buffer[index++] = b.toByte()
-            if (b.toChar() == '\n') {
-                val line = String(buffer.take(index - 1).toByteArray()).trim()
-                if (packageExtractor.isExtracted(line)) {
-                    Platform.runLater {
-                        labelFile.text = "${resources.getString("LABEL.ARCHIVE")}: $line"
-                        progressBar.progress = cnt++ / includes.size
-                    }
-                }
-                index = 0
-            }
-        }
-    }
-     */
-
     private fun extractPackage() {
-        Thread(
-            UnpackTask(destDir, includes, packageRoot),
-            "UnpackTaskRunnerThread"
-        ).start()
+        Thread(UnpackTask(destDir, includes, packageRoot), "UnpackTaskRunnerThread").start()
     }
 }

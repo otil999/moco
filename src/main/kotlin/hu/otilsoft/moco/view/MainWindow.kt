@@ -482,6 +482,28 @@ class MainController(private val stage: Stage) : Initializable {
 
     // -- GAME MANAGEMENT
 
+    private inner class GameInitializerTask(private val game: Game) : OperationTask<Map<Mod, Conflict>>() {
+        override fun call(): Map<Mod, Conflict> {
+            val conflicts = conflictManager
+                .createAllBriefConflicts(listEnabledMods()) { modName, progressValue ->
+                    Platform.runLater {
+                        labelOperation.text = resources.getString("LABEL.OPERATION_DETECTING_CONFLICTS")
+                        labelTask.text = "${resources.getString("LABEL.TASK_MOD")}: $modName"
+                        progressBar.progress = progressValue
+                    }
+                }
+                .toMutableMap()
+            return conflicts
+        }
+
+        override fun succeeded() {
+            Platform.runLater {
+                progressBar.progress = 1.0
+                stage.close()
+            }
+        }
+    }
+
     private fun onGameSelected(supportedGame: SupportedGame) {
         try {
             game = loadGameFromMetadata(supportedGame.internalName)
@@ -489,7 +511,8 @@ class MainController(private val stage: Stage) : Initializable {
 
             modsRepository = ModsRepository(game.mocoModsDir())
 
-            val conflicts = conflictManager.createAllBriefConflicts(listEnabledMods()).toMutableMap()
+            val conflicts = OperationWindow().showAndWait(stage, ResourceBundle.getBundle("init_game"), GameInitializerTask(game))
+
             val fxMods = game.enabledMods.map {
                 val mod = modsRepository.getModByName(it.name)
                 FXMod(mod, it).apply { updateConflict(conflicts[mod] ?: BriefConflict(mod)) }
@@ -776,7 +799,7 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
-            saveGameManager.deployProfileSaves()
+            saveGameManager.deployProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
             loadCurrentSaves()
         }
     }
@@ -1029,7 +1052,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun updateAllConflicts(): Map<Mod, Conflict> {
         val enabledMods = game.enabledMods.map { modsRepository.getModByName(it.name) }
-        val conflicts = conflictManager.createAllBriefConflicts(enabledMods)
+        val conflicts = conflictManager.createAllBriefConflicts(enabledMods) { _, _ -> }
         enabledMods.forEachIndexed { index, mod ->
             conflicts[mod]?.let { conflict -> tableMods.items[index].updateConflict(conflict) }
         }

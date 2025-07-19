@@ -19,10 +19,10 @@ class SaveGameManager(game: Game) {
 
     fun availableProfiles() = mocoSavesDir.toFile().listFiles()?.filter { it.isDirectory }?.map { it.name }
 
-    fun deployProfileSaves() {
+    fun deployProfileSaves(profile: String) {
         gameSavesDir.createDirectories()
-        mocoSavesDir.toFile().listFiles()?.forEach {
-            println("$it => ${gameSavesDir.resolve(it.name)}")
+        mocoSavesDir.resolve(profile).toFile().listFiles()?.forEach {
+            println("$it => $gameSavesDir")
             Files.copy(it.toPath(), gameSavesDir.resolve(it.name), StandardCopyOption.REPLACE_EXISTING)
         }
     }
