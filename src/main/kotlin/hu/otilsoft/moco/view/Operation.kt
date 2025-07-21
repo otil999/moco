@@ -1,6 +1,5 @@
 package hu.otilsoft.moco.view
 
-import hu.otilsoft.moco.imageView
 import javafx.concurrent.Task
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -44,8 +43,10 @@ class OperationController<T>(private val stage: Stage, private val task: Operati
     private lateinit var labelTask: Label
 
     override fun initialize(url: URL, resources: ResourceBundle) {
-        stage.icons.add(imageView(resources,"WINDOW.ICON").image)
         stage.title = resources.getString("WINDOW.TITLE")
+
+        labelOperation.text = ""
+        labelTask.text = ""
 
         task.stage = stage
         task.resources = resources

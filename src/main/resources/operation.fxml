@@ -3,13 +3,29 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1">
    <children>
-      <Label fx:id="labelOperation" text="%LABEL.OPERATION" />
-      <Label fx:id="labelTask" layoutX="15.0" layoutY="32.0" text="%LABEL.TASK" />
-      <ProgressBar fx:id="progressBar" prefWidth="600.0" progress="0.0" />
+      <HBox VBox.vgrow="NEVER">
+         <children>
+            <ImageView fitHeight="56.0" fitWidth="56.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@system.png" />
+               </image>
+            </ImageView>
+            <VBox HBox.hgrow="NEVER">
+               <children>
+                  <Label fx:id="labelOperation" text="%LABEL.OPERATION" />
+                  <Label fx:id="labelTask" text="%LABEL.TASK" />
+                  <ProgressBar fx:id="progressBar" minWidth="-Infinity" prefWidth="500.0" progress="0.0" VBox.vgrow="NEVER" />
+               </children>
+            </VBox>
+         </children>
+      </HBox>
    </children>
    <padding>
       <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

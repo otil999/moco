@@ -3,8 +3,17 @@ package hu.otilsoft.moco
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.Mod
+import hu.otilsoft.moco.view.OperationTask
+import javafx.application.Platform
 import java.io.File
+import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.extension
+import kotlin.io.path.isRegularFile
+
+
+fun loadAllGameMods(game: Game): List<Mod> =
+    game.modNames.map { serDeser.load<Mod>(game.mocoModsDir().resolve("$it.moco").toFile()) }
 
 fun buildModContent(game: Game, mod: Mod) {
     val location = game.mocoModsDir().resolve(mod.name)
@@ -34,4 +43,87 @@ fun deleteModSettings(game: Game, mod: Mod) {
 
 fun saveModSettings(game: Game, mod: Mod) {
     serDeser.save(getModSettingsFile(game, mod), mod)
+}
+
+fun externalLink(game: Game, mod: Mod) =
+    if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
+        "https://www.nexusmods.com/${game.name}/mods/${mod.externalId}"
+    else
+        ""
+
+fun findModByPlugin(plugin: Plugin, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(plugin.name) }
+
+class DeployModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
+    private var counter = 0
+
+    override fun call(): Any {
+        game.deployMod(mod) { file -> Platform.runLater {
+            labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
+            labelTask.text = "${resources.getString("LABEL.TASK")}: $file"
+            progressBar.progress = counter++.toDouble() / mod.files.size
+        } }
+        return Any()
+    }
+
+    override fun failed() {
+        println("WTF!")
+        this.exception.printStackTrace()
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            progressBar.progress = 1.0
+            stage.close()
+        }
+    }
+}
+
+class UndeployModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
+    private var counter = 0
+
+    override fun call(): Any {
+        game.undeployMod(mod) { file -> Platform.runLater {
+            labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
+            labelTask.text = "${resources.getString("LABEL.TASK")}: $file"
+            progressBar.progress = counter++.toDouble() / mod.files.size
+        } }
+        return Any()
+    }
+
+    override fun failed() {
+        println("WTF!")
+        this.exception.printStackTrace()
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            progressBar.progress = 1.0
+            stage.close()
+        }
+    }
+}
+
+class UninstallModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
+    private var counter = 0
+
+    override fun call(): Any {
+        game.deleteMod(mod) { file -> Platform.runLater {
+            labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
+            labelTask.text = "${resources.getString("LABEL.TASK")}: $file"
+            progressBar.progress = counter++.toDouble() / mod.files.size
+        } }
+        return Any()
+    }
+
+    override fun failed() {
+        println("WTF!")
+        this.exception.printStackTrace()
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            progressBar.progress = 1.0
+            stage.close()
+        }
+    }
 }

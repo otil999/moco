@@ -1,5 +1,7 @@
 package hu.otilsoft.moco
 
+import hu.otilsoft.moco.view.OperationTask
+import javafx.application.Platform
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -61,7 +63,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
         val extractedTempDir = destDir.parent.resolve("${destDir.name}.mocotemp")
         val source = if (packageRoot != defaultPath) extractedTempDir.resolve(packageRoot) else extractedTempDir
         move(source, destDir)
-        extractedTempDir.recursiveDelete { _, _ -> ; }
+        extractedTempDir.recursiveDelete { _ -> ; }
     }
 
     private fun move(source: Path, destination: Path) {
@@ -158,3 +160,34 @@ fun createPackageExtractor(pack: Path): PackageExtractor =
         "7z" -> SevenZip(pack)
         else -> throw IllegalStateException("Unsupported file format.")
     }
+
+
+class UnpackTask(
+    private val archive: Path,
+    private val destDir: Path,
+    private val includes: Set<Path>,
+    private val packageRoot: Path
+) : OperationTask<Any>() {
+    override fun call(): Any {
+        Platform.runLater { labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${archive.name}" }
+
+        var cnt = 0.0
+        val packageExtractor = createPackageExtractor(archive)
+        packageExtractor.extract(destDir, includes, packageRoot) {
+            line -> if (packageExtractor.isExtracted(line)) {
+                Platform.runLater {
+                    labelTask.text = "${resources.getString("LABEL.TASK")}: $line"
+                    progressBar.progress = cnt++ / includes.size
+                }
+            }
+        }
+        return Any()
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            progressBar.progress = 1.0
+            stage.close()
+        }
+    }
+}

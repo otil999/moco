@@ -10,7 +10,7 @@ import java.time.ZoneOffset
 import kotlin.io.path.*
 
 
-data class Plugin(val name: String, var enabled: Boolean = false, var managed: Boolean = true)
+data class Plugin(val name: String, var enabled: Boolean = false)
 
 
 interface PluginManager {
@@ -39,7 +39,7 @@ abstract class TES4PluginsManager(private val gameModDir: Path) : TESPluginManag
     fun readPluginsFromGameDataDir() = gameModDir
             .walk()
             .filter { isFilePlugin(it) }
-            .map { Plugin(it.name, enabled = true, managed = false) }
+            .map { Plugin(it.name, enabled = true) }
             .toList()
 
     fun readPluginsTxt(): List<String> {
@@ -76,7 +76,7 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : TES
                         continue
                     }
                     val pluginName = line.split("=")[1]
-                    plugins.add(Plugin(pluginName, enabled = true, managed = false))
+                    plugins.add(Plugin(pluginName, enabled = true))
                 }
             }
         }
@@ -84,7 +84,7 @@ class MorrowindPluginsManager(gameDir: Path, private val gameModDir: Path) : TES
         Files
             .walk(gameModDir, 1)
             .filter { isFilePlugin(it) && !pluginNames(plugins).contains(it.name) }
-            .forEach { plugins += Plugin(it.name, enabled = false, managed = false) }
+            .forEach { plugins += Plugin(it.name, enabled = false) }
         return plugins
     }
 
@@ -162,7 +162,7 @@ open class OblivionPluginManager(private val gameModDir: Path) : TESPluginManage
             plugins.addAll(pluginsFileReader
                 .readLines()
                 .filter { !it.startsWith("#") }
-                .map { Plugin(it, enabled = true, managed = false) }
+                .map { Plugin(it, enabled = true) }
             )
         }
 
@@ -170,7 +170,7 @@ open class OblivionPluginManager(private val gameModDir: Path) : TESPluginManage
         Files
             .walk(gameModDir, 1)
             .filter { it.extension.uppercase() in setOf("ESM", "ESP") && !pluginNames.contains(it.name) }
-            .forEach { plugins += Plugin(it.name, enabled = false, managed = false) }
+            .forEach { plugins += Plugin(it.name, enabled = false) }
         return plugins
     }
 
@@ -246,7 +246,7 @@ class SkyrimPluginManager(private val gameModDir: Path): PluginManager {
         gameModDir
             .walk()
             .filter { it.extension in setOf("esm", "esp", "esl") }
-            .forEach { plugins += Plugin(it.name, enabled = true, managed = false) }
+            .forEach { plugins += Plugin(it.name, enabled = true) }
         if (pluginsFile.exists()) {
             val pluginNames = plugins.map { it.name }
             val pluginsFileReader = FileReader(pluginsFile.toString())
@@ -322,14 +322,14 @@ open class Fallout4PluginManager(private val gameModDir: Path) : PluginManager {
                 pluginsFileReader
                     .readLines()
                     .filter { !it.startsWith("#") } }
-                    .forEach { plugins.add(Plugin(it.replace("*", ""), enabled = it[0] == '*', managed = false)) }
+                    .forEach { plugins.add(Plugin(it.replace("*", ""), enabled = it[0] == '*')) }
         }
 
         val pluginNames = plugins.map { it.name }
         gameModDir
             .walk()
             .filter { it.extension in setOf("esm", "esp", "esl") && !pluginNames.contains(it.name) }
-            .forEach { plugins += Plugin(it.name, enabled = true, managed = false) }
+            .forEach { plugins += Plugin(it.name, enabled = true) }
         return plugins
     }
 

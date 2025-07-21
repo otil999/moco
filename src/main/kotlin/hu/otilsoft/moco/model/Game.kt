@@ -1,8 +1,6 @@
 package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.*
-import hu.otilsoft.moco.SerDeser.Companion.serDeser
-import hu.otilsoft.moco.view.UpdateGameContentController.Action
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.io.*
@@ -58,7 +56,7 @@ interface Game {
     var savesDir: Path
     var useHardLinks: Boolean
     var invalidateArchives: Boolean
-    var enabledMods: MutableList<EnabledMod>
+    var modNames: MutableList<String>
 
     var pluginManager: PluginManager
 
@@ -81,10 +79,10 @@ interface Game {
         pluginManager = createPluginManager()
     }
 
-    fun deployMod(mod: Mod, listener: (Action, String) -> Unit) {
+    fun deployMod(mod: Mod, listener: (file: String) -> Unit) {
         val modSourcePath = mocoModsDir().resolve(mod.name)
         mod.files.forEach {
-            listener(Action.DEPLOY, it.toString())
+            listener(it.toString())
             val contentFile = gameModDir.resolve(it)
             contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
 
@@ -102,12 +100,12 @@ interface Game {
         }
     }
 
-    fun undeployMod(mod: Mod, listener: (Action, String) -> Unit) {
+    fun undeployMod(mod: Mod, listener: (file: String) -> Unit) {
         val subDirsToDelete = mutableSetOf<Path>()
         mod.files.forEach { path ->
             println(path)
             val sourcePath = gameModDir.resolve(path)
-            listener(Action.UNDEPLOY, path.toString())
+            listener(path.toString())
             if (sourcePath.isRegularFile()) {
                 try {
                     sourcePath.deleteIfExists()
@@ -130,8 +128,7 @@ interface Game {
         }
     }
 
-    fun deleteMod(mod: Mod, listener: (Action, String) -> Unit) {
-        undeployMod(mod, listener)
+    fun deleteMod(mod: Mod, listener: (file: String) -> Unit) {
         mocoModsDir().resolve(mod.name).recursiveDelete(listener)
     }
 
@@ -176,9 +173,7 @@ abstract class AbstractGame(override val name: String = "game") : Game {
     @Transient
     override lateinit var pluginManager: PluginManager
 
-    override var enabledMods = mutableListOf<EnabledMod>()
-
-    fun getEnabledMod(name: String) = enabledMods.first { it.name == name }
+    override var modNames = mutableListOf<String>()
 }
 
 

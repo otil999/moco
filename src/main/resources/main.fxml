@@ -118,7 +118,6 @@
                                 <columns>
                                   <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.INDEX" />
                                   <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" resizable="false" sortable="false" text="%COLUMN.LOAD_ORDER.ENABLED" />
-                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="70.0" prefWidth="-1.0" resizable="false" text="%COLUMN.LOAD_ORDER.MANAGED" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PLUGIN" />
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="-1.0" text="%COLUMN.LOAD_ORDER.PART_OF" />
                                 </columns>

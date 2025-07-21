@@ -2,6 +2,10 @@ package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.view.ExceptionDialog
+import javafx.application.Platform
+import javafx.concurrent.Task
+import javafx.scene.Scene
+import javafx.stage.Stage
 import java.io.File
 import java.io.IOException
 import java.nio.file.Path
@@ -55,3 +59,25 @@ fun launch(game: Game) {
 //    .map { it.info().command() }
 //    .peek { println(it) }
 //    .anyMatch { it.isPresent && it.get().contains(processName) }
+
+
+class LaunchGameTask(private val scene: Scene, private val game: Game) : Task<Any>() {
+    override fun call(): Any {
+        launch(game)
+        return Any()
+    }
+
+    override fun failed() {
+        super.failed()
+        ExceptionDialog().showAndWait(scene.window as Stage, "Unable to start game.", exception)
+        Platform.runLater {
+            scene.root.isDisable = false
+        }
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            scene.root.isDisable = false
+        }
+    }
+}

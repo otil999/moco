@@ -1,7 +1,6 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.view.MainWindow
-import hu.otilsoft.moco.view.UpdateGameContentController
 import javafx.application.Application
 import javafx.event.EventHandler
 import javafx.scene.image.Image
@@ -12,6 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.nio.file.Path
 import java.util.*
@@ -45,13 +45,13 @@ fun Path.split(): List<String> {
     return parts
 }
 
-fun Path.recursiveDelete(listener: (action: UpdateGameContentController.Action, file: String) -> Unit) {
+fun Path.recursiveDelete(listener: (file: String) -> Unit) {
     this.toFile().listFiles()?.forEach {
         if (it.isDirectory()) {
             println("Entering $it...")
             it.toPath().recursiveDelete(listener)
         } else {
-            listener(UpdateGameContentController.Action.UNINSTALL, it.toString())
+            listener(it.toString())
         }
         println("Deleting $it...")
         it.delete()
@@ -79,6 +79,13 @@ class ModCoordinatorApplication : Application() {
         MainWindow(primaryStage)
     }
 }
+
+
+@Serializable
+data class ApplicationSettings(
+    var autoStartWithLastGameProfile: Boolean = false,
+    var games: MutableSet<String> = mutableSetOf()
+)
 
 
 fun main(args: Array<String>) {
