@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.beans.value.ObservableValue
+import javafx.event.Event
 import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -19,6 +20,7 @@ import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
+import javafx.scene.control.skin.TableViewSkin
 import javafx.scene.image.Image
 import javafx.scene.input.ClipboardContent
 import javafx.scene.input.ContextMenuEvent
@@ -101,10 +103,30 @@ class MainController(private val stage: Stage) : Initializable {
             dragBoard.setContent(content)
         }
 
+    private fun <T> getVisibleRowCount(table: TableView<T>): Int {
+        // Only works if the table is displayed and has been laid out
+        return table
+            .lookupAll(".table-row-cell")
+            .filterIsInstance<TableRow<Mod>>()
+            .count { !it.isEmpty && it.isVisible }
+    }
+
     private fun createRowDragOverEventHandler(row: TableRow<*>): EventHandler<DragEvent> =
         EventHandler { event ->
             val dragBoard = event.dragboard
             if (dragBoard.hasString()) {
+                val eventY = event.sceneY
+                val sceneY = tableMods.localToScene(0.0, 0.0).y
+                if (eventY - sceneY < 45.0) {
+                    tableMods.scrollTo(row.index - 1)
+                } else if (sceneY + tableMods.height - 45.0 < eventY) {
+                    val visibleRowCount = getVisibleRowCount(row.tableView)
+                    val scrollToValue = row.index - visibleRowCount + 3
+                    if (scrollToValue <= row.tableView.items.size - visibleRowCount) {
+                        tableMods.scrollTo(scrollToValue)
+                    }
+                }
+
                 val srcIndex = dragBoard.string.toInt()
                 if (row.index != srcIndex && !row.isEmpty) {
                     event.acceptTransferModes(TransferMode.MOVE)
@@ -126,7 +148,7 @@ class MainController(private val stage: Stage) : Initializable {
         event.isDropCompleted = true
     }
 
-    private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> { it ->
+    private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> {
         rowDragged(it, row)
 
         val incomingIndex = it.dragboard.string.toInt()

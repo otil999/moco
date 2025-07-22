@@ -43,7 +43,7 @@ abstract class TES3PluginManager(private val gameModDir: Path) : PluginManager {
         file.setLastModifiedTime(FileTime.from(fileDate))
     }
 
-    fun pluginNames(plugins: List<Plugin>) = plugins.map { it.name }
+    fun getPluginNames(plugins: List<Plugin>) = plugins.map { it.name }
     private fun isFilePlugin(file: Path) = file.extension.uppercase() in pluginExtensions
 }
 
@@ -159,8 +159,9 @@ open class OblivionPluginManager(private val gameModDir: Path) : TES4PluginManag
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
 
     override fun read(mods: List<Mod>): List<Plugin> {
-        val plugins = readPluginsFromGameDataDir(mods).toMutableList()
-        readPluginsTxt().forEach { getPluginByName(plugins, it)?.enabled = true }
+        val plugins = readPluginsTxt().map { Plugin(it, true, findModByPluginName(it, mods)) }.toMutableList()
+        val pluginNames = getPluginNames(plugins)
+        plugins.addAll(readPluginsFromGameDataDir(mods).filter { !pluginNames.contains(it.name) })
         return plugins
     }
 
