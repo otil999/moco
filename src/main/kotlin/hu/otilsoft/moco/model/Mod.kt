@@ -2,14 +2,12 @@ package hu.otilsoft.moco.model
 
 import hu.otilsoft.moco.LocalDateTimeSerializer
 import hu.otilsoft.moco.PathSerializer
-import hu.otilsoft.moco.Plugin
 import hu.otilsoft.moco.defaultPath
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import java.net.URL
 import java.nio.file.Path
 import java.time.LocalDateTime
 import kotlin.io.path.extension

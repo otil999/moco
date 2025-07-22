@@ -5,6 +5,7 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
+import hu.otilsoft.moco.model.Game
 import hu.otilsoft.moco.model.SupportedGame
 import javafx.beans.binding.Bindings
 import javafx.fxml.FXML
@@ -25,9 +26,9 @@ import java.util.*
 class NewGameDialog {
     private val dialogName = "new_game"
 
-    fun showAndWait(stage: Stage): DialogResult {
+    fun showAndWait(stage: Stage, existingGames: List<SupportedGame>): DialogResult {
         val dialog = Stage()
-        val controller = NewGameController(dialog)
+        val controller = NewGameController(dialog, existingGames)
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), ResourceBundle.getBundle(dialogName))
         fxmlLoader.setController(controller)
 
@@ -42,7 +43,7 @@ class NewGameDialog {
 }
 
 
-class NewGameController(val stage: Stage) : Initializable {
+class NewGameController(val stage: Stage, val existingGames: List<SupportedGame>) : Initializable {
     var dialogResult: DialogResult = DialogResult(CANCEL)
 
     @FXML private lateinit var listGames: ListView<Pair<String, SupportedGame>>
@@ -77,7 +78,8 @@ class NewGameController(val stage: Stage) : Initializable {
                 }
             }
         }
-        listGames.items.addAll(listOf(
+
+        val availableGames = listOf(
             "The Elder Scrolls III: Morrowind" to SupportedGame.MORROWIND,
             "The Elder Scrolls IV: Oblivion" to SupportedGame.OBLIVION,
             "Fallout 3" to SupportedGame.FALLOUT3,
@@ -86,7 +88,9 @@ class NewGameController(val stage: Stage) : Initializable {
             "Fallout 4" to SupportedGame.FALLOUT4,
             "Starfield" to SupportedGame.STARFIELD,
             "Stalker: Clear Sky" to SupportedGame.STALKER_CLEAR_SKY
-        ))
+        )
+
+        listGames.items.addAll(availableGames.filter { !existingGames.contains(it.second) })
 
         buttonOk.text = resources.getString("BUTTON.OK")
         buttonOk.graphic = imageView(resources, "BUTTON.OK.ICON")

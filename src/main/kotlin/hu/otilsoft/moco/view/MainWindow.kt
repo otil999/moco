@@ -72,7 +72,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
     @FXML private lateinit var buttonApplyLoadOrderChanges: Button
-    @FXML private lateinit var tablePlugin: TableView<FXPlugin>
+    @FXML private lateinit var tablePlugin: TableView<Plugin>
     @FXML private lateinit var tableMods: TableView<Mod>
     @FXML private lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
     @FXML private lateinit var buttonDeployAllMods: Button
@@ -260,27 +260,27 @@ class MainController(private val stage: Stage) : Initializable {
         buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
         buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
 
-        val indexTableColumn = tablePlugin.columns[0] as TableColumn<FXPlugin, Int>
-        indexTableColumn.cellFactory = Callback { IndexTableCell() as TableCell<FXPlugin, Int> }
+        val indexTableColumn = tablePlugin.columns[0] as TableColumn<Plugin, Int>
+        indexTableColumn.cellFactory = Callback { IndexTableCell() as TableCell<Plugin, Int> }
 
-        val enabledTableColumn = tablePlugin.columns[1] as TableColumn<FXPlugin, Boolean>
+        val enabledTableColumn = tablePlugin.columns[1] as TableColumn<Plugin, Boolean>
         enabledTableColumn.cellFactory = Callback { CheckBoxTableCell() }
         enabledTableColumn.cellValueFactory = Callback { data ->
-            SimpleBooleanProperty(data.value.plugin.enabled).apply {
-                addListener { _, _, newValue -> data.value.plugin.enabled = newValue }
+            SimpleBooleanProperty(data.value.enabled).apply {
+                addListener { _, _, newValue -> data.value.enabled = newValue }
             }
         }
 
-        val pluginTableColumn = tablePlugin.columns[2] as TableColumn<FXPlugin, String>
-        pluginTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<FXPlugin, String> }
-        pluginTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXPlugin, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.plugin.name)
+        val pluginTableColumn = tablePlugin.columns[2] as TableColumn<Plugin, String>
+        pluginTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
+        pluginTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, String>, ObservableValue<String>> {
+                data -> SimpleStringProperty(data.value.name)
         }
 
-        val partOfTableColumn = tablePlugin.columns[3] as TableColumn<FXPlugin, String>
-        partOfTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<FXPlugin, String> }
-        partOfTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<FXPlugin, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.partOf)
+        val modTableColumn = tablePlugin.columns[3] as TableColumn<Plugin, String>
+        modTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
+        modTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, String>, ObservableValue<String>> {
+                data -> SimpleStringProperty(data.value.mod?.name ?: resources.getString("UNMANAGED_PLUGIN"))
         }
 
         val modIndexTableColumn = tableMods.columns[0] as TableColumn<Mod, Int>
@@ -309,7 +309,7 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).deployTimeProperty }
 
         tablePlugin.rowFactory = Callback {
-            TableRow<FXPlugin>().apply {
+            TableRow<Plugin>().apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
                 onDragDropped = createRowDragDroppedEventHandler(this)
@@ -484,12 +484,8 @@ class MainController(private val stage: Stage) : Initializable {
             tableMods.items.addAll(mods)
             tableMods.scrollTo(0)
 
-            val plugins = game.pluginManager.read().map {
-                FXPlugin(it, findModByPlugin(it, mods)?.name ?: resources.getString("UNMANAGED_MOD"))
-            }
-
             tablePlugin.items.clear()
-            tablePlugin.items.addAll(plugins)
+            tablePlugin.items.addAll(game.pluginManager.read(mods))
             tablePlugin.scrollTo(0)
 
             saveGameManager = SaveGameManager(game)
@@ -512,7 +508,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onAddGame() {
-        val result = NewGameDialog().showAndWait(stage)
+        val result = NewGameDialog().showAndWait(stage, choiceBoxGame.items)
         if (result.action == OK) {
             val supportedGame = result.data["supportedGame"] as SupportedGame
             game = supportedGame.newInstance()
@@ -805,7 +801,7 @@ class MainController(private val stage: Stage) : Initializable {
                 }
         }
 
-        val modPlugins = mod.listPluginNames().map { FXPlugin(Plugin(it), mod.name) }.toSet()
+        val modPlugins = mod.listPluginNames().map { Plugin(it, true, mod) }
         if (!tablePlugin.items.containsAll(modPlugins)) {
             tablePlugin.items.addAll(modPlugins)
         }
@@ -837,7 +833,7 @@ class MainController(private val stage: Stage) : Initializable {
         }
 
         val modPluginNames = mod.listPluginNames()
-        val modPlugins = tablePlugin.items.filter { modPluginNames.contains(it.plugin.name) }
+        val modPlugins = tablePlugin.items.filter { modPluginNames.contains(it.name) }
         tablePlugin.items.removeAll(modPlugins)
     }
 
@@ -850,7 +846,7 @@ class MainController(private val stage: Stage) : Initializable {
         game.modNames -= mod.name
         serDeser.save(gameSettingsFile(game.name), game)
 
-        game.pluginManager.write(tablePlugin.items.map { it.plugin })
+        game.pluginManager.write(tablePlugin.items)
         deleteModSettings(game, mod)
 
         if (mod.hasConflicts()) {
@@ -879,7 +875,7 @@ class MainController(private val stage: Stage) : Initializable {
             mod.externalIdProperty.value = result.data["externalId"] as String
             mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
 
-            tablePlugin.items.filter { it.partOf == oldName }.map { it.partOf = mod.name }
+            tablePlugin.items.filter { it.mod?.name == oldName }.forEach { it.mod?.name = mod.name }
 
             saveModSettings(game, mod)
             relocateModContent(game, oldName, mod.name)
@@ -917,8 +913,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyLoadOrderChanges() {
-        println("KUTYA:${game.invalidateArchives}")
-        game.pluginManager.write(tablePlugin.items.map { it.plugin }, game.invalidateArchives)
+        game.pluginManager.write(tablePlugin.items, game.invalidateArchives)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

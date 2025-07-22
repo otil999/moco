@@ -6,10 +6,7 @@ import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.view.OperationTask
 import javafx.application.Platform
 import java.io.File
-import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.extension
-import kotlin.io.path.isRegularFile
 
 
 fun loadAllGameMods(game: Game): List<Mod> =
@@ -51,11 +48,26 @@ fun externalLink(game: Game, mod: Mod) =
     else
         ""
 
-fun findModByPlugin(plugin: Plugin, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(plugin.name) }
+fun findModByPluginName(pluginName: String, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(pluginName) }
 
-class DeployModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
-    private var counter = 0
 
+abstract class AbstractModTask : OperationTask<Any>() {
+    var counter = 0
+
+    override fun failed() {
+        this.exception.printStackTrace()
+    }
+
+    override fun succeeded() {
+        Platform.runLater {
+            progressBar.progress = 1.0
+            stage.close()
+        }
+    }
+}
+
+
+class DeployModTask(private val game: Game, private val mod: Mod) : AbstractModTask() {
     override fun call(): Any {
         game.deployMod(mod) { file -> Platform.runLater {
             labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
@@ -64,23 +76,9 @@ class DeployModTask(private val game: Game, private val mod: Mod) : OperationTas
         } }
         return Any()
     }
-
-    override fun failed() {
-        println("WTF!")
-        this.exception.printStackTrace()
-    }
-
-    override fun succeeded() {
-        Platform.runLater {
-            progressBar.progress = 1.0
-            stage.close()
-        }
-    }
 }
 
-class UndeployModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
-    private var counter = 0
-
+class UndeployModTask(private val game: Game, private val mod: Mod) : AbstractModTask() {
     override fun call(): Any {
         game.undeployMod(mod) { file -> Platform.runLater {
             labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
@@ -89,23 +87,9 @@ class UndeployModTask(private val game: Game, private val mod: Mod) : OperationT
         } }
         return Any()
     }
-
-    override fun failed() {
-        println("WTF!")
-        this.exception.printStackTrace()
-    }
-
-    override fun succeeded() {
-        Platform.runLater {
-            progressBar.progress = 1.0
-            stage.close()
-        }
-    }
 }
 
-class UninstallModTask(private val game: Game, private val mod: Mod) : OperationTask<Any>() {
-    private var counter = 0
-
+class UninstallModTask(private val game: Game, private val mod: Mod) : AbstractModTask() {
     override fun call(): Any {
         game.deleteMod(mod) { file -> Platform.runLater {
             labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
@@ -113,17 +97,5 @@ class UninstallModTask(private val game: Game, private val mod: Mod) : Operation
             progressBar.progress = counter++.toDouble() / mod.files.size
         } }
         return Any()
-    }
-
-    override fun failed() {
-        println("WTF!")
-        this.exception.printStackTrace()
-    }
-
-    override fun succeeded() {
-        Platform.runLater {
-            progressBar.progress = 1.0
-            stage.close()
-        }
     }
 }
