@@ -6,12 +6,19 @@ import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.model.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
+import javafx.beans.property.ListProperty
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleSetProperty
 import javafx.beans.property.SimpleStringProperty
+import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
-import javafx.event.Event
+import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import javafx.event.ActionEvent
 import javafx.event.EventHandler
+import javafx.event.EventType
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -20,13 +27,8 @@ import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
-import javafx.scene.control.skin.TableViewSkin
 import javafx.scene.image.Image
-import javafx.scene.input.ClipboardContent
-import javafx.scene.input.ContextMenuEvent
-import javafx.scene.input.DragEvent
-import javafx.scene.input.MouseEvent
-import javafx.scene.input.TransferMode
+import javafx.scene.input.*
 import javafx.scene.layout.HBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
@@ -45,6 +47,7 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
+import java.util.concurrent.Callable
 import kotlin.io.path.createDirectories
 
 
@@ -90,10 +93,9 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonSaveProfileSaves: Button
     @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
-    @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
-    @FXML private lateinit var buttonSaveProfileAdd: Button
-    @FXML private lateinit var buttonSaveProfileDelete: Button
-    @FXML private lateinit var buttonSaveProfileSettings: Button
+    @FXML private lateinit var comboBoxSaveProfile: ComboBox<String>
+    @FXML private lateinit var buttonAddSaveProfile: Button
+    @FXML private lateinit var buttonDeleteSaveProfile: Button
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -382,9 +384,34 @@ class MainController(private val stage: Stage) : Initializable {
             TableRow<Pair<LocalDateTime, String>>().also { createCurrentSaveGamesTableRowContextMenu(it, resources) }
         }
 
-        buttonSaveProfileAdd.graphic = imageView(resources,"BUTTON.GAME_ADD.ICON")
-        buttonSaveProfileDelete.graphic = imageView(resources,"BUTTON.GAME_DELETE.ICON")
-        buttonSaveProfileSettings.graphic = imageView(resources,"BUTTON.GAME_SETTINGS.ICON")
+        buttonDeleteSaveProfile.graphic = imageView(resources,"BUTTON.GAME_DELETE.ICON")
+        buttonDeleteSaveProfile.disableProperty().bind(
+            Bindings.createBooleanBinding(
+                { comboBoxSaveProfile.items.size <= 1 },
+                comboBoxSaveProfile.itemsProperty()
+            )
+        )
+
+        buttonAddSaveProfile.graphic = imageView(resources,"BUTTON.GAME_ADD.ICON")
+        buttonAddSaveProfile.disableProperty().bind(
+            Bindings.createBooleanBinding(
+                { comboBoxSaveProfile.items.contains(comboBoxSaveProfile.editor.text) },
+                comboBoxSaveProfile.editorProperty().value.textProperty(),
+                comboBoxSaveProfile.itemsProperty()
+            )
+        )
+
+        comboBoxSaveProfile.editor.setOnKeyPressed { EventHandler<KeyEvent> {
+            println("JJJ:$it")
+        }}
+
+//            if (oldValue != null && newValue != null && oldValue != newValue && !comboBoxSaveProfile.items.contains(newValue)) {
+//                comboBoxSaveProfile.items.remove(oldValue)
+//                val newItem = comboBoxSaveProfile.editor.text
+//                comboBoxSaveProfile.items.add(newItem)
+//                comboBoxSaveProfile.selectionModel.select(newItem)
+//                saveGameManager.renameProfile(oldValue, newValue)
+//            }
 
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
@@ -459,7 +486,7 @@ class MainController(private val stage: Stage) : Initializable {
             items.addAll(
                 MenuItem(resources.getString("TABLE_ROW.BACKUP_SAVE.CONTEXT_MENU.DELETE")).apply {
                     onAction = EventHandler { _ ->
-                        val profile = choiceBoxSaveProfile.selectionModel.selectedItem
+                        val profile = comboBoxSaveProfile.selectionModel.selectedItem
                         saveGameManager.deleteProfileSave(profile, tableRow.item.second)
                         tableBackupSaves.items.clear()
                         tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(profile))
@@ -511,12 +538,11 @@ class MainController(private val stage: Stage) : Initializable {
             tablePlugin.scrollTo(0)
 
             saveGameManager = SaveGameManager(game)
-            saveGameManager.createProfile("default")
 
-            choiceBoxSaveProfile.items.clear()
+            comboBoxSaveProfile.items.clear()
             saveGameManager.availableProfiles()?.let {
-                choiceBoxSaveProfile.items.addAll(it)
-                choiceBoxSaveProfile.selectionModel.select(0)
+                comboBoxSaveProfile.itemsProperty().bind(SimpleListProperty(FXCollections.observableList(it)))
+                comboBoxSaveProfile.selectionModel.select(0)
                 onReloadSaves()
             }
         } catch (fse: FileSystemException) {
@@ -625,103 +651,18 @@ class MainController(private val stage: Stage) : Initializable {
     // -- SAVE PROFILE MANAGEMENT
 
     @FXML
-    fun onAddSaveProfile() {}
-
-    @FXML
-    fun onDeleteSaveProfile() {}
-
-    @FXML
-    fun onSaveProfileSettingsPressed() {}
-
-    private fun onProfileSelected(profileName: String) {
-//        profile = game.getProfile(profileName)
-//        saveGameManager = SaveGameManager(game, profile)
-//        val profileMods = game.listModsInProfile(profile)
-//        val conflicts = conflictManager.createAllBriefConflicts(profileMods).toMutableMap()
-//        val fxMods = profileMods.map {
-//            FXMod(it, profile.getProfileModByModName(it.name)).apply { updateConflict(conflicts[it] ?: BriefConflict(it)) }
-//        }
-//
-//        tableMods.items.clear()
-//        tableMods.items.addAll(fxMods)
-//
-//        tableLoadOrder.items.clear()
-//        tableLoadOrder.items.addAll(
-//            game.pluginManager.read().map { updatePluginManagedState(it) }
-//        )
+    fun onAddSaveProfile() {
+        val profile = comboBoxSaveProfile.selectionModel.selectedItem
+        comboBoxSaveProfile.items.add(profile)
+        saveGameManager.createProfile(profile)
     }
 
     @FXML
-    fun onAddProfile() {
-//        val profile = Profile()
-//        val result = ProfileSettingsDialog().showAndWait(
-//            stage,
-//            mapOf(
-//                "name" to profile.name,
-//                "profileSaves" to profile.useProfileSaves,
-//                "invalidateArchives" to profile.invalidateArchives
-//            )
-//        )
-//        if (result.action == OK) {
-//            profile.name = result.data["name"] as String
-//            profile.useProfileSaves = result.data["profileSaves"] as Boolean
-//            profile.invalidateArchives = result.data["invalidateArchives"] as Boolean
-//            profile.plugins.addAll(game.pluginManager.defaults())
-
-//            game.profiles.add(profile)
-//            serDeser.save(gameSettingsFile(game.internalName), game)
-//
-//            choiceBoxProfile.items.add(profile.name)
-//            choiceBoxProfile.selectionModel.select(profile.name)
-//        }
-    }
-
-    @FXML
-    fun onDeleteProfile() {
-//        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("PROFILE_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
-//        alert.headerText = "Are you sure?"
-//        (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
-//        (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
-//        (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
-//        if (alert.showAndWait().get() == ButtonType.YES) {
-//            choiceBoxProfile.items.remove(profile.name)
-//            serDeser.save(gameSettingsFile(game.internalName), game)
-//            val mocoProfileSavesDir = game.mocoSavesDir().resolve(profile.name)
-//            if (mocoProfileSavesDir.isDirectory()) {
-//                mocoProfileSavesDir.recursiveDelete { _, _ -> }
-//            }
-//            if (choiceBoxProfile.items.isNotEmpty()) {
-//                choiceBoxProfile.selectionModel.select(0)
-//            }
-//        }
-    }
-
-    @FXML
-    fun onButtonProfileSettingsPressed() {
-//        val result = ProfileSettingsDialog().showAndWait(
-//            stage,
-//            mapOf(
-//                "name" to profile.name,
-//                "profileSaves" to profile.useProfileSaves,
-//                "invalidateArchives" to profile.invalidateArchives
-//            )
-//        )
-//        if (result.action == OK) {
-//            val selectedProfileIndex = choiceBoxProfile.selectionModel.selectedIndex
-//
-//            val newProfileName = result.data["name"] as String
-//            profile.name = newProfileName
-//            profile.useProfileSaves = result.data["profileSaves"] as Boolean
-//            profile.invalidateArchives = result.data["invalidateArchives"] as Boolean
-//            serDeser.save(gameSettingsFile(game.internalName), game)
-//
-//            choiceBoxProfile.itemsProperty().value[selectedProfileIndex] = choiceBoxProfile.value
-//            choiceBoxProfile.selectionModel.select(selectedProfileIndex)
-//        }
-    }
-
-    @FXML
-    fun onCloneProfile() {
+    fun onDeleteSaveProfile() {
+        val profile = comboBoxSaveProfile.selectionModel.selectedItem
+        saveGameManager.deleteProfile(profile)
+        comboBoxSaveProfile.items.remove(comboBoxSaveProfile.selectionModel.selectedItem)
+        comboBoxSaveProfile.selectionModel.select(0)
     }
 
     // -- SAVES MANAGEMENT
@@ -739,7 +680,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun loadBackupSaves() {
         tableBackupSaves.items.clear()
-        val selectedSaveGameProfile = choiceBoxSaveProfile.selectionModel.selectedItem
+        val selectedSaveGameProfile = comboBoxSaveProfile.selectionModel.selectedItem
         selectedSaveGameProfile?.let {
             tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(it))
         }
@@ -753,14 +694,14 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
-            saveGameManager.deployProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
+            saveGameManager.deployProfileSaves(comboBoxSaveProfile.selectionModel.selectedItem)
             loadCurrentSaves()
         }
     }
 
     @FXML
     fun onSaveProfileSaves() {
-        saveGameManager.takeProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
+        saveGameManager.takeProfileSaves(comboBoxSaveProfile.selectionModel.selectedItem)
         loadBackupSaves()
     }
 

@@ -17,6 +17,12 @@ class SaveGameManager(game: Game) {
     private val gameSavesDir = game.savesDir
     private val mocoSavesDir = game.mocoSavesDir()
 
+    init {
+        if (availableProfiles()?.isEmpty() == true) {
+            createProfile("default")
+        }
+    }
+
     fun availableProfiles() = mocoSavesDir.toFile().listFiles()?.filter { it.isDirectory }?.map { it.name }
 
     fun deployProfileSaves(profile: String) {
@@ -56,5 +62,19 @@ class SaveGameManager(game: Game) {
         if (profileDir.notExists()) {
             profileDir.createDirectories()
         }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    fun deleteProfile(profile: String) {
+        val profileDir = mocoSavesDir.resolve(profile)
+        if (profileDir.exists()) {
+            profileDir.deleteRecursively()
+        }
+    }
+
+    fun renameProfile(oldProfile: String, newProfile: String) {
+        val oldProfileDir = mocoSavesDir.resolve(oldProfile)
+        val newProfileDir = mocoSavesDir.resolve(newProfile)
+        oldProfileDir.toFile().renameTo(newProfileDir.toFile())
     }
 }
