@@ -401,9 +401,20 @@ class MainController(private val stage: Stage) : Initializable {
             )
         )
 
-        comboBoxSaveProfile.editor.setOnKeyPressed { EventHandler<KeyEvent> {
-            println("JJJ:$it")
-        }}
+        var oldSelectedIndex = -1
+
+        comboBoxSaveProfile.isEditable = true
+        comboBoxSaveProfile.setOnAction {
+            println(it)
+            val selectedIndex = comboBoxSaveProfile.selectionModel.selectedIndex
+            if (selectedIndex == -1) {
+                val newValue = comboBoxSaveProfile.editor.text
+                comboBoxSaveProfile.items[oldSelectedIndex] = newValue
+                comboBoxSaveProfile.selectionModel.select(oldSelectedIndex)
+            } else {
+                oldSelectedIndex = selectedIndex
+            }
+        }
 
 //            if (oldValue != null && newValue != null && oldValue != newValue && !comboBoxSaveProfile.items.contains(newValue)) {
 //                comboBoxSaveProfile.items.remove(oldValue)
