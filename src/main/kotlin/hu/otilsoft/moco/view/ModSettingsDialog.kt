@@ -49,6 +49,7 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
     @FXML private lateinit var choiceBoxExternalSource: ChoiceBox<Mod.ExternalSource>
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
+    @FXML private lateinit var choiceBoxPrimaryTag: ChoiceBox<String>
 
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         stage.title = resources.getString("WINDOW.TITLE")
@@ -71,6 +72,16 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
 
         buttonCancel.text = resources.getString("BUTTON.CANCEL")
         buttonCancel.graphic = imageView(resources, "BUTTON.CANCEL.ICON")
+
+        val modTags = initials["modTags"] as List<String>
+        choiceBoxPrimaryTag.items.add(0, "")
+        choiceBoxPrimaryTag.items.addAll(1, modTags)
+        if (modTags.isNotEmpty()) {
+            choiceBoxPrimaryTag.selectionModel.select(modTags[0])
+        }
+        (initials["gameTags"] as Set<String>)
+            .filter { !choiceBoxPrimaryTag.items.contains(it) }
+            .forEach { choiceBoxPrimaryTag.items.add(it) }
     }
 
     @FXML
@@ -80,7 +91,8 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
             "name" to textFieldModName.text,
             "version" to textFieldModVersion.text,
             "externalId" to textFieldModExternalId.text,
-            "externalSource" to choiceBoxExternalSource.selectionModel.selectedItem
+            "externalSource" to choiceBoxExternalSource.selectionModel.selectedItem,
+            "tags" to listOf(choiceBoxPrimaryTag.selectionModel.selectedItem)
         )
         stage.close()
     }

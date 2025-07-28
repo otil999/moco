@@ -30,8 +30,10 @@ fun getModLocation(game: Game, mod: Mod): Path = game.mocoModsDir().resolve(mod.
 fun getModSettingsFile(game: Game, mod: Mod): File = game.mocoModsDir().resolve("${mod.name}.moco").toFile()
 
 fun relocateModContent(game: Game, oldName: String, newName: String) {
-    val gameMocoModsDir = game.mocoModsDir()
-    gameMocoModsDir.resolve(oldName).toFile().renameTo(gameMocoModsDir.resolve(newName).toFile())
+    if (newName != oldName) {
+        val gameMocoModsDir = game.mocoModsDir()
+        gameMocoModsDir.resolve(oldName).toFile().renameTo(gameMocoModsDir.resolve(newName).toFile())
+    }
 }
 
 fun deleteModSettings(game: Game, mod: Mod) {

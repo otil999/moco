@@ -57,6 +57,7 @@ interface Game {
     var useHardLinks: Boolean
     var invalidateArchives: Boolean
     var modNames: MutableList<String>
+    var tags: MutableSet<String>
 
     var pluginManager: PluginManager
 
@@ -174,6 +175,9 @@ abstract class AbstractGame(override val name: String = "game") : Game {
     override lateinit var pluginManager: PluginManager
 
     override var modNames = mutableListOf<String>()
+
+    @Transient
+    override var tags: MutableSet<String> = mutableSetOf()
 }
 
 

@@ -4,8 +4,11 @@ import hu.otilsoft.moco.LocalDateTimeSerializer
 import hu.otilsoft.moco.PathSerializer
 import hu.otilsoft.moco.defaultPath
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
+import javafx.collections.FXCollections
+import javafx.collections.ListChangeListener
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.nio.file.Path
@@ -29,7 +32,9 @@ data class Mod(
     val registrationTime: LocalDateTime = LocalDateTime.now(),
 
     @Serializable(with = LocalDateTimeSerializer::class)
-    var deployTime: LocalDateTime = LocalDateTime.MIN
+    var deployTime: LocalDateTime = LocalDateTime.MIN,
+
+    val tags: MutableList<String> = mutableListOf()
 ) {
     @Transient
     val deployedProperty = SimpleBooleanProperty(isDeployed())
@@ -60,6 +65,9 @@ data class Mod(
     val externalIdProperty = SimpleStringProperty(externalId).apply {
         addListener { _, _, new -> externalId = new }
     }
+
+    @Transient
+    val modTagsProperty = SimpleListProperty(FXCollections.observableList(tags))
 
     init {
         nameProperty.addListener { _, _, new -> name = new }

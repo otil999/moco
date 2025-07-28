@@ -18,12 +18,12 @@ class SaveGameManager(game: Game) {
     private val mocoSavesDir = game.mocoSavesDir()
 
     init {
-        if (availableProfiles()?.isEmpty() == true) {
+        if (availableProfiles().isEmpty()) {
             createProfile("default")
         }
     }
 
-    fun availableProfiles() = mocoSavesDir.toFile().listFiles()?.filter { it.isDirectory }?.map { it.name }
+    fun availableProfiles() = mocoSavesDir.toFile().listFiles()?.filter { it.isDirectory }?.map { it.name } ?: mutableListOf()
 
     fun deployProfileSaves(profile: String) {
         gameSavesDir.createDirectories()

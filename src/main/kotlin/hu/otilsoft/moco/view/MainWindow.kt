@@ -6,19 +6,13 @@ import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.model.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
-import javafx.beans.property.ListProperty
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
-import javafx.beans.property.SimpleSetProperty
 import javafx.beans.property.SimpleStringProperty
-import javafx.beans.value.ChangeListener
 import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
-import javafx.collections.ObservableList
-import javafx.event.ActionEvent
 import javafx.event.EventHandler
-import javafx.event.EventType
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -47,7 +41,6 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.*
-import java.util.concurrent.Callable
 import kotlin.io.path.createDirectories
 
 
@@ -93,9 +86,9 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonSaveProfileSaves: Button
     @FXML private lateinit var tableCurrentSaves: TableView<Pair<LocalDateTime, String>>
     @FXML private lateinit var tableBackupSaves: TableView<Pair<LocalDateTime, String>>
-    @FXML private lateinit var comboBoxSaveProfile: ComboBox<String>
-    @FXML private lateinit var buttonAddSaveProfile: Button
-    @FXML private lateinit var buttonDeleteSaveProfile: Button
+    @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
+    @FXML private lateinit var buttonManageSaveProfiles: Button
+    @FXML private lateinit var buttonManageTags: Button
 
     private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
         EventHandler {
@@ -332,6 +325,15 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
         modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).deployTimeProperty }
 
+        val modTagsColumn = tableMods.columns[7] as TableColumn<Mod, String>
+        modTagsColumn.cellValueFactory = Callback {
+            val mod = it.value as Mod
+            val modTags = mod.tags
+            var cellValue = if (modTags.isNotEmpty()) modTags[0] else ""
+            if (modTags.size > 1) cellValue += ",..."
+            SimpleStringProperty(cellValue)
+        }
+
         tablePlugin.rowFactory = Callback {
             TableRow<Plugin>().apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
@@ -354,6 +356,7 @@ class MainController(private val stage: Stage) : Initializable {
         }
         tableMods.isEditable = false
 
+        buttonManageSaveProfiles.graphic = imageView(resources,"BUTTON.MANAGE_SAVE_PROFILES.ICON")
         fileChooser.title = resources.getString("WINDOW.MOD_FILE_CHOOSER.TITLE")
         buttonAddPackedMod.graphic = imageView(resources,"BUTTON.ADD_PACKED_MOD.ICON")
         buttonAddUnpackedMod.graphic = imageView(resources,"BUTTON.ADD_UNPACKED_MOD.ICON")
@@ -384,45 +387,11 @@ class MainController(private val stage: Stage) : Initializable {
             TableRow<Pair<LocalDateTime, String>>().also { createCurrentSaveGamesTableRowContextMenu(it, resources) }
         }
 
-        buttonDeleteSaveProfile.graphic = imageView(resources,"BUTTON.GAME_DELETE.ICON")
-        buttonDeleteSaveProfile.disableProperty().bind(
-            Bindings.createBooleanBinding(
-                { comboBoxSaveProfile.items.size <= 1 },
-                comboBoxSaveProfile.itemsProperty()
-            )
-        )
-
-        buttonAddSaveProfile.graphic = imageView(resources,"BUTTON.GAME_ADD.ICON")
-        buttonAddSaveProfile.disableProperty().bind(
-            Bindings.createBooleanBinding(
-                { comboBoxSaveProfile.items.contains(comboBoxSaveProfile.editor.text) },
-                comboBoxSaveProfile.editorProperty().value.textProperty(),
-                comboBoxSaveProfile.itemsProperty()
-            )
-        )
-
-        var oldSelectedIndex = -1
-
-        comboBoxSaveProfile.isEditable = true
-        comboBoxSaveProfile.setOnAction {
-            println(it)
-            val selectedIndex = comboBoxSaveProfile.selectionModel.selectedIndex
-            if (selectedIndex == -1) {
-                val newValue = comboBoxSaveProfile.editor.text
-                comboBoxSaveProfile.items[oldSelectedIndex] = newValue
-                comboBoxSaveProfile.selectionModel.select(oldSelectedIndex)
-            } else {
-                oldSelectedIndex = selectedIndex
-            }
+        choiceBoxSaveProfile.onAction = EventHandler {
+            onReloadSaves()
         }
 
-//            if (oldValue != null && newValue != null && oldValue != newValue && !comboBoxSaveProfile.items.contains(newValue)) {
-//                comboBoxSaveProfile.items.remove(oldValue)
-//                val newItem = comboBoxSaveProfile.editor.text
-//                comboBoxSaveProfile.items.add(newItem)
-//                comboBoxSaveProfile.selectionModel.select(newItem)
-//                saveGameManager.renameProfile(oldValue, newValue)
-//            }
+        buttonManageTags.graphic = imageView(resources,"BUTTON.MANAGE_TAGS.ICON")
 
         Platform.runLater { choiceBoxGame.requestFocus() }
     }
@@ -497,7 +466,7 @@ class MainController(private val stage: Stage) : Initializable {
             items.addAll(
                 MenuItem(resources.getString("TABLE_ROW.BACKUP_SAVE.CONTEXT_MENU.DELETE")).apply {
                     onAction = EventHandler { _ ->
-                        val profile = comboBoxSaveProfile.selectionModel.selectedItem
+                        val profile = choiceBoxSaveProfile.selectionModel.selectedItem
                         saveGameManager.deleteProfileSave(profile, tableRow.item.second)
                         tableBackupSaves.items.clear()
                         tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(profile))
@@ -533,6 +502,7 @@ class MainController(private val stage: Stage) : Initializable {
         try {
             game = loadGameFromMetadata(supportedGame.internalName).apply { initialize() }
             val mods = loadAllGameMods(game)
+            mods.forEach { game.tags.addAll(it.tags) }
             val conflicts = OperationWindow().showAndWait(
                 stage,
                 ResourceBundle.getBundle("detect_conflicts"),
@@ -544,18 +514,14 @@ class MainController(private val stage: Stage) : Initializable {
             tableMods.items.addAll(mods)
             tableMods.scrollTo(0)
 
-            tablePlugin.items.clear()
-            tablePlugin.items.addAll(game.pluginManager.read(mods))
+            fillTablePlugin(mods)
             tablePlugin.scrollTo(0)
 
             saveGameManager = SaveGameManager(game)
 
-            comboBoxSaveProfile.items.clear()
-            saveGameManager.availableProfiles()?.let {
-                comboBoxSaveProfile.itemsProperty().bind(SimpleListProperty(FXCollections.observableList(it)))
-                comboBoxSaveProfile.selectionModel.select(0)
-                onReloadSaves()
-            }
+            choiceBoxSaveProfile.items.clear()
+            choiceBoxSaveProfile.itemsProperty().bind(SimpleListProperty(FXCollections.observableList(saveGameManager.availableProfiles())))
+            choiceBoxSaveProfile.selectionModel.select(0)
         } catch (fse: FileSystemException) {
             ExceptionDialog().showAndWait(stage, "Unable to initialize game.", fse)
             choiceBoxGame.selectionModel.clearSelection()
@@ -563,6 +529,11 @@ class MainController(private val stage: Stage) : Initializable {
             ExceptionDialog().showAndWait(stage, "Unable to load game configuration file.", fnfe)
             choiceBoxGame.selectionModel.clearSelection()
         }
+    }
+
+    private fun fillTablePlugin(mods: List<Mod>) {
+        tablePlugin.items.clear()
+        tablePlugin.items.addAll(game.pluginManager.read(mods))
     }
 
     @FXML
@@ -663,17 +634,31 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onAddSaveProfile() {
-        val profile = comboBoxSaveProfile.selectionModel.selectedItem
-        comboBoxSaveProfile.items.add(profile)
+        val profile = choiceBoxSaveProfile.selectionModel.selectedItem
+        choiceBoxSaveProfile.items.add(profile)
         saveGameManager.createProfile(profile)
     }
 
     @FXML
     fun onDeleteSaveProfile() {
-        val profile = comboBoxSaveProfile.selectionModel.selectedItem
+        val profile = choiceBoxSaveProfile.selectionModel.selectedItem
         saveGameManager.deleteProfile(profile)
-        comboBoxSaveProfile.items.remove(comboBoxSaveProfile.selectionModel.selectedItem)
-        comboBoxSaveProfile.selectionModel.select(0)
+        choiceBoxSaveProfile.items.remove(choiceBoxSaveProfile.selectionModel.selectedItem)
+        choiceBoxSaveProfile.selectionModel.select(0)
+    }
+
+    @FXML
+    fun onManageSaveProfiles() {
+        SaveProfileManagerDialog().showAndWait(stage, saveGameManager)
+
+        val oldSelectedProfile = choiceBoxSaveProfile.selectionModel.selectedItem
+        choiceBoxSaveProfile.items.clear()
+        choiceBoxSaveProfile.items.addAll(saveGameManager.availableProfiles())
+        if (choiceBoxSaveProfile.items.contains(oldSelectedProfile)) {
+            choiceBoxSaveProfile.selectionModel.select(oldSelectedProfile)
+        } else {
+            choiceBoxSaveProfile.selectionModel.select(0)
+        }
     }
 
     // -- SAVES MANAGEMENT
@@ -691,7 +676,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun loadBackupSaves() {
         tableBackupSaves.items.clear()
-        val selectedSaveGameProfile = comboBoxSaveProfile.selectionModel.selectedItem
+        val selectedSaveGameProfile = choiceBoxSaveProfile.selectionModel.selectedItem
         selectedSaveGameProfile?.let {
             tableBackupSaves.items.addAll(saveGameManager.listProfileSaves(it))
         }
@@ -705,14 +690,14 @@ class MainController(private val stage: Stage) : Initializable {
         (alert.dialogPane.lookupButton(ButtonType.YES) as Button).graphic = imageView(resources, "BUTTON.YES.ICON")
         (alert.dialogPane.lookupButton(ButtonType.NO) as Button).graphic = imageView(resources, "BUTTON.NO.ICON")
         if (alert.showAndWait().get() == ButtonType.YES) {
-            saveGameManager.deployProfileSaves(comboBoxSaveProfile.selectionModel.selectedItem)
+            saveGameManager.deployProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
             loadCurrentSaves()
         }
     }
 
     @FXML
     fun onSaveProfileSaves() {
-        saveGameManager.takeProfileSaves(comboBoxSaveProfile.selectionModel.selectedItem)
+        saveGameManager.takeProfileSaves(choiceBoxSaveProfile.selectionModel.selectedItem)
         loadBackupSaves()
     }
 
@@ -775,10 +760,7 @@ class MainController(private val stage: Stage) : Initializable {
                 }
         }
 
-        val modPlugins = mod.listPluginNames().map { Plugin(it, true, mod) }
-        if (!tablePlugin.items.containsAll(modPlugins)) {
-            tablePlugin.items.addAll(modPlugins)
-        }
+        fillTablePlugin(tableMods.items)
     }
 
     private fun undeployMod(mod: Mod) {
@@ -806,9 +788,7 @@ class MainController(private val stage: Stage) : Initializable {
                 }
         }
 
-        val modPluginNames = mod.listPluginNames()
-        val modPlugins = tablePlugin.items.filter { modPluginNames.contains(it.name) }
-        tablePlugin.items.removeAll(modPlugins)
+        fillTablePlugin(tableMods.items)
     }
 
     private fun uninstallMod(mod: Mod) {
@@ -838,7 +818,9 @@ class MainController(private val stage: Stage) : Initializable {
             "name" to mod.name,
             "version" to mod.version,
             "externalId" to mod.externalId,
-            "externalSource" to externalSource
+            "externalSource" to externalSource,
+            "modTags" to mod.tags,
+            "gameTags" to game.tags
         ))
         if (result.action == OK) {
             val oldName = mod.name
@@ -848,12 +830,17 @@ class MainController(private val stage: Stage) : Initializable {
             mod.versionProperty.value = result.data["version"] as String
             mod.externalIdProperty.value = result.data["externalId"] as String
             mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
+            mod.modTagsProperty.value.clear()
+            mod.modTagsProperty.value.addAll(result.data["tags"] as List<String>)
 
             tablePlugin.items.filter { it.mod?.name == oldName }.forEach { it.mod?.name = mod.name }
 
             saveModSettings(game, mod)
             relocateModContent(game, oldName, mod.name)
 
+            val idx = game.modNames.indexOf(oldName)
+            game.modNames.remove(oldName)
+            game.modNames.add(idx, mod.name)
             serDeser.save(gameSettingsFile(game.name), game)
         }
     }
@@ -943,5 +930,13 @@ class MainController(private val stage: Stage) : Initializable {
             conflict -> allGameMods[index].updateConflict(conflict)
         } }
         return conflicts
+    }
+
+    @FXML
+    fun onManageTags() {
+        val dialogResult = TagsManagerDialog().showAndWait(stage, game.tags)
+        if (dialogResult.action == OK) {
+            game.tags.addAll(dialogResult.data["tags"] as Set<String>)
+        }
     }
 }
