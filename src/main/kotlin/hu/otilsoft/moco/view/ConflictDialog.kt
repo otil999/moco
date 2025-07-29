@@ -2,7 +2,8 @@ package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.Conflict
+//import hu.otilsoft.moco.model.Conflict
+import hu.otilsoft.moco.model.DetailedConflict
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -17,7 +18,8 @@ import java.util.*
 
 
 class ConflictDialog {
-    fun showAndWait(stage: Stage, conflict: Conflict) {
+//    fun showAndWait(stage: Stage, conflict: Conflict) {
+    fun showAndWait(stage: Stage, conflict: DetailedConflict) {
         val resources = ResourceBundle.getBundle("conflicts")
         val dialog = Stage()
         val controller = ConflictController(dialog, conflict)
@@ -33,7 +35,8 @@ class ConflictDialog {
 }
 
 
-class ConflictController(private val dialog: Stage, private val conflict: Conflict) : Initializable {
+//class ConflictController(private val dialog: Stage, private val conflict: Conflict) : Initializable {
+class ConflictController(private val dialog: Stage, private val conflict: DetailedConflict) : Initializable {
     @FXML lateinit var buttonClose: Button
     @FXML lateinit var listViewWinners: ListView<String>
     @FXML lateinit var listViewLosers: ListView<String>
@@ -48,11 +51,11 @@ class ConflictController(private val dialog: Stage, private val conflict: Confli
         dialog.initModality(Modality.WINDOW_MODAL)
         buttonClose.graphic = imageView(resources,"ICON.TRUE")
 
-        conflict.listWinners()
+        conflict.winners
             .forEach { listViewLosers.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        conflict.listLosers()
+        conflict.losers
             .forEach { listViewWinners.items.add("${it.key} [${it.value.joinToString(", ") { mod -> mod.name }}]") }
-        conflict.listNoConflicts()
+        conflict.noConflicts
             .forEach { listViewNoConflicts.items.add(it.toString()) }
 
         titledPaneWinners.isExpanded = listViewWinners.items.isNotEmpty()

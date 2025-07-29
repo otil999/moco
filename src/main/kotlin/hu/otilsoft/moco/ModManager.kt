@@ -101,3 +101,19 @@ class UninstallModTask(private val game: Game, private val mod: Mod) : AbstractM
         return Any()
     }
 }
+
+class DeployConflictResolverTask(private val game: Game, private val files: Map<Path, Mod>): AbstractModTask() {
+    override fun call(): Any {
+        files
+            .forEach { (file, mod) ->
+                game.deployModFiles(mod, listOf(file)) { deployFile ->
+                    Platform.runLater {
+                        labelOperation.text = "${resources.getString("LABEL.OPERATION")}: ${mod.name}"
+                        labelTask.text = "${resources.getString("LABEL.TASK")}: $deployFile"
+                        progressBar.progress = 1.0
+                    }
+                }
+            }
+        return Any()
+    }
+}

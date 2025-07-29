@@ -508,13 +508,14 @@ class MainController(private val stage: Stage) : Initializable {
                 ResourceBundle.getBundle("detect_conflicts"),
                 ConflictDetectorTask(mods)
             )
-            mods.forEach { it.updateConflict(conflicts[it] ?: BriefConflict(it)) }
+//            mods.forEach { it.updateConflict(conflicts[it] ?: BriefConflict(it)) }
+            mods.forEach { it.updateConflict(conflicts[it] ?: DetailedConflict(it)) }
 
             tableMods.items.clear()
             tableMods.items.addAll(mods)
             tableMods.scrollTo(0)
 
-            fillTablePlugin(mods)
+            fillTablePlugin()
             tablePlugin.scrollTo(0)
 
             saveGameManager = SaveGameManager(game)
@@ -531,9 +532,10 @@ class MainController(private val stage: Stage) : Initializable {
         }
     }
 
-    private fun fillTablePlugin(mods: List<Mod>) {
+    private fun fillTablePlugin() {
+        val deployedMods = tableMods.items.filter { it.isDeployed() }
         tablePlugin.items.clear()
-        tablePlugin.items.addAll(game.pluginManager.read(mods))
+        tablePlugin.items.addAll(game.pluginManager.read(deployedMods))
     }
 
     @FXML
@@ -556,7 +558,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onDeleteGame() {
-        val alert = Alert(Alert.AlertType.CONFIRMATION, resources.getString("GAME_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
+        val alert = Alert(AlertType.CONFIRMATION, resources.getString("GAME_DELETE_CONFIRMATION.TEXT"), ButtonType.YES, ButtonType.NO)
         alert.initOwner(stage)
         alert.headerText = "Are you sure?"
         (alert.dialogPane.scene.window as Stage).icons.add(imageView(resources, "WINDOW.MAIN.ICON").image)
@@ -743,6 +745,11 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun deployMod(mod: Mod) {
+        var conflicts: DetailedConflict? = null
+        if (mod.hasConflicts()) {
+            conflicts = createDetailedConflicts(mod, tableMods.items)
+        }
+
         OperationWindow().showAndWait(
             stage,
             ResourceBundle.getBundle("deploy_mod"),
@@ -751,19 +758,24 @@ class MainController(private val stage: Stage) : Initializable {
         mod.deployTimeProperty.value = LocalDateTime.now()
         saveModSettings(game, mod)
 
-        if (mod.hasConflicts()) {
-            createBriefConflict(mod, tableMods.items)
-                .listWinnerMods()
-                .filter { it.isDeployed() }
-                .forEach {
-                    winnerMod -> OperationWindow().showAndWait(stage, ResourceBundle.getBundle("deploy_mod"), DeployModTask(game, winnerMod))
-                }
+        conflicts?.let {
+            OperationWindow().showAndWait(
+                stage,
+                ResourceBundle.getBundle("deploy_mod"),
+                DeployConflictResolverTask(game, conflicts.winnerOfWinners())
+            )
         }
 
-        fillTablePlugin(tableMods.items)
+        fillTablePlugin()
+        onApplyLoadOrderChanges()
     }
 
     private fun undeployMod(mod: Mod) {
+        var conflicts: DetailedConflict? = null
+        if (mod.hasConflicts()) {
+            conflicts = createDetailedConflicts(mod, tableMods.items)
+        }
+
         OperationWindow().showAndWait(
             stage,
             ResourceBundle.getBundle("undeploy_mod"),
@@ -772,23 +784,21 @@ class MainController(private val stage: Stage) : Initializable {
         mod.deployTimeProperty.value = LocalDateTime.MIN
         saveModSettings(game, mod)
 
-        if (mod.hasConflicts()) {
-            val conflicts = createBriefConflict(mod, tableMods.items)
-            conflicts
-                .listLoserMods()
-                .filter { it.isDeployed() }
-                .forEach {
-                    loserMod -> OperationWindow().showAndWait(stage, ResourceBundle.getBundle("deploy_mod"), DeployModTask(game, loserMod))
-                }
-            conflicts
-                .listWinnerMods()
-                .filter { it.isDeployed() }
-                .forEach {
-                    winnerMod -> OperationWindow().showAndWait(stage, ResourceBundle.getBundle("deploy_mod"), DeployModTask(game, winnerMod))
-                }
+        conflicts?.let {
+            OperationWindow().showAndWait(
+                stage,
+                ResourceBundle.getBundle("deploy_mod"),
+                DeployConflictResolverTask(game, conflicts.winnerOfLosers())
+            )
+            OperationWindow().showAndWait(
+                stage,
+                ResourceBundle.getBundle("deploy_mod"),
+                DeployConflictResolverTask(game, conflicts.winnerOfWinners())
+            )
         }
 
-        fillTablePlugin(tableMods.items)
+        fillTablePlugin()
+        onApplyLoadOrderChanges()
     }
 
     private fun uninstallMod(mod: Mod) {
@@ -919,7 +929,8 @@ class MainController(private val stage: Stage) : Initializable {
         val dialogResult: DialogResult = MocoSettingsDialog().showAndWait(stage)
     }
 
-    private fun updateAllConflicts(): Map<Mod, Conflict> {
+//    private fun updateAllConflicts(): Map<Mod, Conflict> {
+    private fun updateAllConflicts(): Map<Mod, DetailedConflict> {
         val allGameMods = tableMods.items
         val conflicts = OperationWindow().showAndWait(
             stage,

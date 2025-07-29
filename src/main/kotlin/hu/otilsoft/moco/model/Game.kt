@@ -80,46 +80,51 @@ interface Game {
         pluginManager = createPluginManager()
     }
 
-    fun deployMod(mod: Mod, listener: (file: String) -> Unit) {
-        val modSourcePath = mocoModsDir().resolve(mod.name)
-        mod.files.forEach {
-            listener(it.toString())
-            val contentFile = gameModDir.resolve(it)
-            contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
+    fun deployMod(mod: Mod, listener: (file: String) -> Unit) = deployModFiles(mod, mod.files, listener)
 
-            if (useHardLinks) {
-                try {
-                    println("Creating link $it.")
-                    Files.deleteIfExists(contentFile)
-                    Files.createLink(contentFile, modSourcePath.resolve(it))
-                } catch (ex: IOException) {
-                    println("Link already exists: $it.")
+    fun deployModFiles(mod: Mod, files: List<Path>, listener: (file: String) -> Unit) {
+        val modSourcePath = mocoModsDir().resolve(mod.name)
+        mod.files
+            .filter { files.contains(it) }
+            .forEach {
+                listener(it.toString())
+                val contentFile = gameModDir.resolve(it)
+                contentFile.parent?.let { Files.createDirectories(contentFile.parent) }
+
+                if (useHardLinks) {
+                    try {
+//                      println("Creating link $it.")
+                        Files.deleteIfExists(contentFile)
+                        Files.createLink(contentFile, modSourcePath.resolve(it))
+                    } catch (ex: IOException) {
+                        println("Link already exists: $it.")
+                    }
+                } else {
+                    Files.copy(modSourcePath.resolve(it), contentFile)
                 }
-            } else {
-                Files.copy(modSourcePath.resolve(it), contentFile)
             }
-        }
     }
 
     fun undeployMod(mod: Mod, listener: (file: String) -> Unit) {
         val subDirsToDelete = mutableSetOf<Path>()
-        mod.files.forEach { path ->
-            println(path)
-            val sourcePath = gameModDir.resolve(path)
-            listener(path.toString())
-            if (sourcePath.isRegularFile()) {
-                try {
-                    sourcePath.deleteIfExists()
-                    var parent = sourcePath.parent
-                    while (parent != gameModDir) {
-                        subDirsToDelete.add(parent)
-                        parent = parent.parent
+        mod.files
+            .forEach { path ->
+//            println(path)
+                val sourcePath = gameModDir.resolve(path)
+                listener(path.toString())
+                if (sourcePath.isRegularFile()) {
+                    try {
+                        sourcePath.deleteIfExists()
+                        var parent = sourcePath.parent
+                        while (parent != gameModDir) {
+                            subDirsToDelete.add(parent)
+                            parent = parent.parent
+                        }
+                    } catch (ex: IOException) {
+                        ex.printStackTrace()
                     }
-                } catch (ex: IOException) {
-                    ex.printStackTrace()
                 }
             }
-        }
         subDirsToDelete.sortedDescending().forEach {
             try {
                 it.deleteIfExists()

@@ -93,7 +93,11 @@ data class Mod(
 
     fun hasConflicts() = conflictsProperty.value.first || conflictsProperty.value.second
 
-    fun updateConflict(conflict: Conflict) {
+//    fun updateConflict(conflict: Conflict) {
+//        conflictsProperty.value = (conflict.numOfLoserMods() > 0) to (conflict.numOfWinnerMods() > 0)
+//    }
+
+    fun updateConflict(conflict: DetailedConflict) {
         conflictsProperty.value = (conflict.numOfLoserMods() > 0) to (conflict.numOfWinnerMods() > 0)
     }
 
