@@ -2,8 +2,7 @@ package hu.otilsoft.moco.view
 
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
-//import hu.otilsoft.moco.model.Conflict
-import hu.otilsoft.moco.model.DetailedConflict
+import hu.otilsoft.moco.model.Conflict
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
@@ -18,8 +17,7 @@ import java.util.*
 
 
 class ConflictDialog {
-//    fun showAndWait(stage: Stage, conflict: Conflict) {
-    fun showAndWait(stage: Stage, conflict: DetailedConflict) {
+    fun showAndWait(stage: Stage, conflict: Conflict) {
         val resources = ResourceBundle.getBundle("conflicts")
         val dialog = Stage()
         val controller = ConflictController(dialog, conflict)
@@ -35,8 +33,7 @@ class ConflictDialog {
 }
 
 
-//class ConflictController(private val dialog: Stage, private val conflict: Conflict) : Initializable {
-class ConflictController(private val dialog: Stage, private val conflict: DetailedConflict) : Initializable {
+class ConflictController(private val dialog: Stage, private val conflict: Conflict) : Initializable {
     @FXML lateinit var buttonClose: Button
     @FXML lateinit var listViewWinners: ListView<String>
     @FXML lateinit var listViewLosers: ListView<String>

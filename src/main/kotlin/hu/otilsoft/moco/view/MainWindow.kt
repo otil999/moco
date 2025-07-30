@@ -102,7 +102,7 @@ class MainController(private val stage: Stage) : Initializable {
         // Only works if the table is displayed and has been laid out
         return table
             .lookupAll(".table-row-cell")
-            .filterIsInstance<TableRow<Mod>>()
+            .filterIsInstance<TableRow<T>>()
             .count { !it.isEmpty && it.isVisible }
     }
 
@@ -154,9 +154,10 @@ class MainController(private val stage: Stage) : Initializable {
 
         val mod = row.item
         if (mod.hasConflicts()) {
-            updateAllConflicts()
             if (mod.isDeployed()) {
                 deployMod(mod)
+            } else {
+                updateAllConflicts()
             }
         }
     }
@@ -167,6 +168,13 @@ class MainController(private val stage: Stage) : Initializable {
             text = if (empty) null else item.toString()
         }
     }
+
+//    class ModTagTableCell : TableCell<Mod, List<String>>() {
+//        override fun updateItem(item: String?, empty: Boolean) {
+//            super.updateItem(item, empty)
+//            text = if (empty) null else this.table
+//        }
+//    }
 
     class IndexTableCell : SimpleTableCell() {
         override fun updateItem(item: Any?, empty: Boolean) {
@@ -325,14 +333,9 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
         modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).deployTimeProperty }
 
-        val modTagsColumn = tableMods.columns[7] as TableColumn<Mod, String>
-        modTagsColumn.cellValueFactory = Callback {
-            val mod = it.value as Mod
-            val modTags = mod.tags
-            var cellValue = if (modTags.isNotEmpty()) modTags[0] else ""
-            if (modTags.size > 1) cellValue += ",..."
-            SimpleStringProperty(cellValue)
-        }
+        val modTagsColumn = tableMods.columns[7] as TableColumn<Mod, List<String>>
+//        modTagsColumn.cellFactory = Callback { ModTagTableCell() }
+//        modTagsColumn.cellValueFactory = Callback { (it.value as Mod).tagsProperty }
 
         tablePlugin.rowFactory = Callback {
             TableRow<Plugin>().apply {
@@ -502,18 +505,15 @@ class MainController(private val stage: Stage) : Initializable {
         try {
             game = loadGameFromMetadata(supportedGame.internalName).apply { initialize() }
             val mods = loadAllGameMods(game)
-            mods.forEach { game.tags.addAll(it.tags) }
-            val conflicts = OperationWindow().showAndWait(
-                stage,
-                ResourceBundle.getBundle("detect_conflicts"),
-                ConflictDetectorTask(mods)
-            )
-//            mods.forEach { it.updateConflict(conflicts[it] ?: BriefConflict(it)) }
-            mods.forEach { it.updateConflict(conflicts[it] ?: DetailedConflict(it)) }
+            mods.forEach {
+                game.tags.addAll(it.tags)
+                OperationWindow().showAndWait(stage, ResourceBundle.getBundle("detect_conflicts"), ConflictDetectorTask(mods))
+            }
 
             tableMods.items.clear()
             tableMods.items.addAll(mods)
             tableMods.scrollTo(0)
+            updateAllConflicts()
 
             fillTablePlugin()
             tablePlugin.scrollTo(0)
@@ -745,7 +745,7 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun deployMod(mod: Mod) {
-        var conflicts: DetailedConflict? = null
+        var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, tableMods.items)
         }
@@ -771,7 +771,7 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun undeployMod(mod: Mod) {
-        var conflicts: DetailedConflict? = null
+        var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, tableMods.items)
         }
@@ -810,7 +810,8 @@ class MainController(private val stage: Stage) : Initializable {
         game.modNames -= mod.name
         serDeser.save(gameSettingsFile(game.name), game)
 
-        game.pluginManager.write(tablePlugin.items)
+        fillTablePlugin()
+        onApplyLoadOrderChanges()
         deleteModSettings(game, mod)
 
         if (mod.hasConflicts()) {
@@ -840,8 +841,10 @@ class MainController(private val stage: Stage) : Initializable {
             mod.versionProperty.value = result.data["version"] as String
             mod.externalIdProperty.value = result.data["externalId"] as String
             mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
-            mod.modTagsProperty.value.clear()
-            mod.modTagsProperty.value.addAll(result.data["tags"] as List<String>)
+            println(result.data["tags"] as List<String>)
+            mod.tagsProperty.clear()
+            mod.tagsProperty.addAll(result.data["tags"] as List<String>)
+            println(mod.tags)
 
             tablePlugin.items.filter { it.mod?.name == oldName }.forEach { it.mod?.name = mod.name }
 
@@ -929,8 +932,7 @@ class MainController(private val stage: Stage) : Initializable {
         val dialogResult: DialogResult = MocoSettingsDialog().showAndWait(stage)
     }
 
-//    private fun updateAllConflicts(): Map<Mod, Conflict> {
-    private fun updateAllConflicts(): Map<Mod, DetailedConflict> {
+    private fun updateAllConflicts() {
         val allGameMods = tableMods.items
         val conflicts = OperationWindow().showAndWait(
             stage,
@@ -940,7 +942,6 @@ class MainController(private val stage: Stage) : Initializable {
         allGameMods.forEachIndexed { index, mod -> conflicts[mod]?.let {
             conflict -> allGameMods[index].updateConflict(conflict)
         } }
-        return conflicts
     }
 
     @FXML

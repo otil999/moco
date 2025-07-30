@@ -76,23 +76,24 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
         val modTags = initials["modTags"] as List<String>
         choiceBoxPrimaryTag.items.add(0, "")
         choiceBoxPrimaryTag.items.addAll(1, modTags)
-        if (modTags.isNotEmpty()) {
-            choiceBoxPrimaryTag.selectionModel.select(modTags[0])
-        }
         (initials["gameTags"] as Set<String>)
             .filter { !choiceBoxPrimaryTag.items.contains(it) }
             .forEach { choiceBoxPrimaryTag.items.add(it) }
+        choiceBoxPrimaryTag.selectionModel.select(0)
     }
 
     @FXML
     fun onButtonOkPressed() {
+        val selectedTag = choiceBoxPrimaryTag.selectionModel.selectedItem
+        val tags = if (selectedTag.isEmpty()) emptyList() else listOf(selectedTag)
+
         dialogResult.action = OK
         dialogResult.data = mapOf(
             "name" to textFieldModName.text,
             "version" to textFieldModVersion.text,
             "externalId" to textFieldModExternalId.text,
             "externalSource" to choiceBoxExternalSource.selectionModel.selectedItem,
-            "tags" to listOf(choiceBoxPrimaryTag.selectionModel.selectedItem)
+            "tags" to tags
         )
         stage.close()
     }

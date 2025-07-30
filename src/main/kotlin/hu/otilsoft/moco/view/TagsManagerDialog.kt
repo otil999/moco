@@ -121,7 +121,7 @@ class TagsController(private val dialog: Stage, private val gameMods: Set<String
     @FXML
     fun onOk() {
         dialogResult.action = OK
-        dialogResult.data = mapOf("tags" to listViewTags.items.toSet())
+        dialogResult.data = mapOf("tags" to listViewTags.items.filter { it.isNotEmpty() }.toSet())
         dialog.close()
     }
 

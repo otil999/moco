@@ -18,10 +18,10 @@ import javafx.application.Platform
 //
 //fun createBriefConflict(mod: Mod, otherMods: List<Mod>) = BriefConflict(mod).apply { findConflicts(otherMods) }
 
-fun createAllDetailedConflicts(mods: List<Mod>, listener: (String, Double) -> Unit): Map<Mod, DetailedConflict> {
-    val result = mutableMapOf<Mod, DetailedConflict>()
+fun createAllDetailedConflicts(mods: List<Mod>, listener: (String, Double) -> Unit): Map<Mod, Conflict> {
+    val result = mutableMapOf<Mod, Conflict>()
     for ((i, mod) in mods.withIndex()) {
-        val conflict = DetailedConflict(mod)
+        val conflict = Conflict(mod)
         conflict.findConflicts(mods)
         result[mod] = conflict
         listener(mod.name, i.toDouble() / mods.size)
@@ -29,7 +29,7 @@ fun createAllDetailedConflicts(mods: List<Mod>, listener: (String, Double) -> Un
     return result
 }
 
-fun createDetailedConflicts(mod: Mod, otherMods: List<Mod>) = DetailedConflict(mod).apply { findConflicts(otherMods) }
+fun createDetailedConflicts(mod: Mod, otherMods: List<Mod>) = Conflict(mod).apply { findConflicts(otherMods) }
 
 //class ConflictDetectorTask(private val mods: List<Mod>) : OperationTask<Map<Mod, Conflict>>() {
 //    override fun call(): Map<Mod, Conflict> =
@@ -49,8 +49,8 @@ fun createDetailedConflicts(mod: Mod, otherMods: List<Mod>) = DetailedConflict(m
 //    }
 //}
 
-class ConflictDetectorTask(private val mods: List<Mod>) : OperationTask<Map<Mod, DetailedConflict>>() {
-    override fun call(): Map<Mod, DetailedConflict> =
+class ConflictDetectorTask(private val mods: List<Mod>) : OperationTask<Map<Mod, Conflict>>() {
+    override fun call(): Map<Mod, Conflict> =
         createAllDetailedConflicts(mods) { modName, progressValue ->
             Platform.runLater {
                 labelOperation.text = "${resources.getString("LABEL.TASK")}: $modName"
