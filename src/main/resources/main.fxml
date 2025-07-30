@@ -94,7 +94,7 @@
                                     <TableColumn maxWidth="1.7976931348623157E308" minWidth="50.0" prefWidth="-1.0" sortable="false" text="%COLUMN.MOD.VERSION" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="80.0" prefWidth="-1.0" text="%COLUMN.MOD.REGISTRATION_TIME" />
                                     <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="80.0" prefWidth="-1.0" text="%COLUMN.MOD.DEPLOY_TIME" />
-                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="60.0" prefWidth="-1.0" text="%COLUMN.MOD.PRIMARY_TAG" />
+                                    <TableColumn editable="false" maxWidth="1.7976931348623157E308" minWidth="60.0" prefWidth="-1.0" text="%COLUMN.MOD.TAGS" />
                                  </columns>
                                  <columnResizePolicy>
                                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />

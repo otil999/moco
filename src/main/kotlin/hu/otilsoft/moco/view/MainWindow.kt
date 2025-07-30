@@ -4,6 +4,7 @@ import hu.otilsoft.moco.*
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.SerDeser.Companion.serDeser
 import hu.otilsoft.moco.model.*
+import hu.otilsoft.moco.view.table.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
@@ -90,141 +91,18 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonManageSaveProfiles: Button
     @FXML private lateinit var buttonManageTags: Button
 
-    private fun createRowDragDetectedEventHandler(row: TableRow<*>): EventHandler<MouseEvent> =
-        EventHandler {
-            val dragBoard = row.startDragAndDrop(TransferMode.MOVE)
-            val content = ClipboardContent()
-            content.putString(row.index.toString())
-            dragBoard.setContent(content)
-        }
-
-    private fun <T> getVisibleRowCount(table: TableView<T>): Int {
-        // Only works if the table is displayed and has been laid out
-        return table
-            .lookupAll(".table-row-cell")
-            .filterIsInstance<TableRow<T>>()
-            .count { !it.isEmpty && it.isVisible }
-    }
-
-    private fun createRowDragOverEventHandler(row: TableRow<*>): EventHandler<DragEvent> =
-        EventHandler { event ->
-            val dragBoard = event.dragboard
-            if (dragBoard.hasString()) {
-                val eventY = event.sceneY
-                val sceneY = tableMods.localToScene(0.0, 0.0).y
-                if (eventY - sceneY < 45.0) {
-                    tableMods.scrollTo(row.index - 1)
-                } else if (sceneY + tableMods.height - 45.0 < eventY) {
-                    val visibleRowCount = getVisibleRowCount(row.tableView)
-                    val scrollToValue = row.index - visibleRowCount + 3
-                    if (scrollToValue <= row.tableView.items.size - visibleRowCount) {
-                        tableMods.scrollTo(scrollToValue)
-                    }
-                }
-
-                val srcIndex = dragBoard.string.toInt()
-                if (row.index != srcIndex && !row.isEmpty) {
-                    event.acceptTransferModes(TransferMode.MOVE)
-                }
-            }
-        }
-
-    private fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { rowDragged(it, row) }
-
-    private fun <T> rowDragged(event: DragEvent, row: TableRow<T>) {
-        val incomingIndex = event.dragboard.string.toInt()
-        val tableView = row.tableView
-        val tableItems = tableView.items
-        val incomingRow = tableItems[incomingIndex]
-        tableItems.remove(incomingRow)
-        tableItems.add(row.index, incomingRow)
-        tableView.selectionModel.select(incomingRow)
-
-        event.isDropCompleted = true
-    }
-
     private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> {
-        rowDragged(it, row)
+        val draggedMod = rowDragged(it, row)
 
-        val incomingIndex = it.dragboard.string.toInt()
-        val modName = game.modNames[incomingIndex]
-        game.modNames -= modName
-        game.modNames.add(row.index, modName)
+        game.modNames -= draggedMod.name
+        game.modNames.add(row.index, draggedMod.name)
         saveGameMetadata(game)
 
-        val mod = row.item
-        if (mod.hasConflicts()) {
-            if (mod.isDeployed()) {
-                deployMod(mod)
+        if (draggedMod.hasConflicts()) {
+            if (draggedMod.isDeployed()) {
+                deployMod(draggedMod)
             } else {
                 updateAllConflicts()
-            }
-        }
-    }
-
-    open class SimpleTableCell : TableCell<Plugin, Any>() {
-        override fun updateItem(item: Any?, empty: Boolean) {
-            super.updateItem(item, empty)
-            text = if (empty) null else item.toString()
-        }
-    }
-
-//    class ModTagTableCell : TableCell<Mod, List<String>>() {
-//        override fun updateItem(item: String?, empty: Boolean) {
-//            super.updateItem(item, empty)
-//            text = if (empty) null else this.table
-//        }
-//    }
-
-    class IndexTableCell : SimpleTableCell() {
-        override fun updateItem(item: Any?, empty: Boolean) {
-            text = if (empty) null else index.toString()
-        }
-    }
-
-    class ModIndexTableCell : TableCell<Mod, Int>() {
-        override fun updateItem(item: Int?, empty: Boolean) {
-            text = if (empty) null else (index + 1).toString()
-        }
-    }
-
-    class LocalDateTimeCell : TableCell<Any, LocalDateTime>() {
-        override fun updateItem(item: LocalDateTime?, empty: Boolean) {
-            if (empty) {
-                text = null
-            } else {
-                item?.let { text = if (it == LocalDateTime.MIN) "" else DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(it) }
-            }
-        }
-    }
-
-    class ConflictTableCell(private val resources: ResourceBundle): TableCell<Mod, Pair<Boolean, Boolean>>() {
-        private val hbox = HBox()
-
-        init {
-            hbox.alignment = Pos.CENTER
-            graphic = hbox
-        }
-
-        override fun updateItem(item: Pair<Boolean, Boolean>?, empty: Boolean) {
-            super.updateItem(item, empty)
-            hbox.children.clear()
-            if (!empty && item != null) {
-                val label1 = Label()
-                if (!item.first && !item.second) {
-                    label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_NONE.ICON")
-                    hbox.children.add(label1)
-                } else {
-                    if (item.first) {
-                        label1.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_WIN.ICON")
-                        hbox.children.add(label1)
-                    }
-                    if (item.second) {
-                        val label2 = Label()
-                        label2.graphic = imageView(resources, "TABLE_ROW.MOD.CONFLICT_LOSE.ICON")
-                        hbox.children.add(label2)
-                    }
-                }
             }
         }
     }
@@ -334,8 +212,11 @@ class MainController(private val stage: Stage) : Initializable {
         modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).deployTimeProperty }
 
         val modTagsColumn = tableMods.columns[7] as TableColumn<Mod, List<String>>
-//        modTagsColumn.cellFactory = Callback { ModTagTableCell() }
-//        modTagsColumn.cellValueFactory = Callback { (it.value as Mod).tagsProperty }
+        modTagsColumn.cellFactory = Callback { ModTagsTableCell() }
+        modTagsColumn.cellValueFactory = Callback {
+            val listProperty = (it.value as Mod).tagsProperty
+            Bindings.createObjectBinding({ listProperty.toList() }, listProperty)
+        }
 
         tablePlugin.rowFactory = Callback {
             TableRow<Plugin>().apply {
@@ -505,10 +386,7 @@ class MainController(private val stage: Stage) : Initializable {
         try {
             game = loadGameFromMetadata(supportedGame.internalName).apply { initialize() }
             val mods = loadAllGameMods(game)
-            mods.forEach {
-                game.tags.addAll(it.tags)
-                OperationWindow().showAndWait(stage, ResourceBundle.getBundle("detect_conflicts"), ConflictDetectorTask(mods))
-            }
+            mods.forEach { game.tags.addAll(it.tags) }
 
             tableMods.items.clear()
             tableMods.items.addAll(mods)
@@ -797,7 +675,9 @@ class MainController(private val stage: Stage) : Initializable {
             )
         }
 
-        fillTablePlugin()
+        val modPlugins = tablePlugin.items.filter { mod.listPluginNames().contains(it.name) }
+        tablePlugin.items.removeAll(modPlugins)
+
         onApplyLoadOrderChanges()
     }
 

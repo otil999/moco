@@ -3,12 +3,11 @@ package hu.otilsoft.moco.model
 import hu.otilsoft.moco.LocalDateTimeSerializer
 import hu.otilsoft.moco.PathSerializer
 import hu.otilsoft.moco.defaultPath
-import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
-import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.nio.file.Path
@@ -67,9 +66,7 @@ data class Mod(
     }
 
     @Transient
-    val tagsProperty = FXCollections.observableList(tags)
-
-    fun tagsAsString() = tagsProperty.joinToString(",")
+    val tagsProperty: ObservableList<String> = FXCollections.observableList(tags)
 
     init {
         nameProperty.addListener { _, _, new -> name = new }
@@ -80,7 +77,6 @@ data class Mod(
     private val pluginNames: MutableSet<String> = mutableSetOf()
 
     private fun listMasterFiles(): List<Path> = files.filter { it.extension.uppercase() == "ESM" }
-    private fun listArchives(): List<Path> = files.filter { it.extension in sequenceOf("ba2", "bsa") }
     private fun listPluginFiles(): List<Path> = files.filter { it.extension.uppercase() in sequenceOf("ESP", "ESL") }
 
     fun listPluginNames(): Set<String> {
