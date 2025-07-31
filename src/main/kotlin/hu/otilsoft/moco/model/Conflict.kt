@@ -59,7 +59,13 @@ class Conflict(private val mod: Mod) {
         noConflicts.addAll(content)
     }
 
-    fun winnerOfLosers(): Map<Path, Mod> = losers.map { (file, mods) -> file to mods.last { mod -> mod.isDeployed() } }.toMap()
+    private fun lastDeployedMod(mods: Set<Mod>) = mods.lastOrNull { mod -> mod.isDeployed() }
 
-    fun winnerOfWinners(): Map<Path, Mod> = winners.map { (file, mods) -> file to mods.last { mod -> mod.isDeployed() } }.toMap()
+    private fun conflictWinnerDeployedMods(fileConflicts: Map<Path, Set<Mod>>) = fileConflicts
+        .filterValues { mods -> lastDeployedMod(mods) != null }
+        .map { (file, mods) -> file to lastDeployedMod(mods)!! }
+        .toMap()
+
+    fun winnerOfLosers(): Map<Path, Mod> = conflictWinnerDeployedMods(losers)
+    fun winnerOfWinners(): Map<Path, Mod> = conflictWinnerDeployedMods(winners)
 }

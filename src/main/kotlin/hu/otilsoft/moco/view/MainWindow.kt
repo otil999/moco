@@ -17,14 +17,12 @@ import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
-import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.Alert.AlertType
 import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.*
-import javafx.scene.layout.HBox
 import javafx.stage.DirectoryChooser
 import javafx.stage.FileChooser
 import javafx.stage.Stage
@@ -40,7 +38,6 @@ import java.net.URL
 import java.nio.file.FileSystemException
 import java.nio.file.Path
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import java.util.*
 import kotlin.io.path.createDirectories
 
@@ -163,8 +160,7 @@ class MainController(private val stage: Stage) : Initializable {
         buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
         buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
 
-        val indexTableColumn = tablePlugin.columns[0] as TableColumn<Plugin, Int>
-        indexTableColumn.cellFactory = Callback { IndexTableCell() as TableCell<Plugin, Int> }
+        createModTableColumns()
 
         val enabledTableColumn = tablePlugin.columns[1] as TableColumn<Plugin, Boolean>
         enabledTableColumn.cellFactory = Callback { CheckBoxTableCell() }
@@ -626,6 +622,8 @@ class MainController(private val stage: Stage) : Initializable {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, tableMods.items)
+            println("WOL:${conflicts.winnerOfLosers()}")
+            println("WOW:${conflicts.winnerOfWinners()}")
         }
 
         OperationWindow().showAndWait(
@@ -652,6 +650,8 @@ class MainController(private val stage: Stage) : Initializable {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, tableMods.items)
+            println("WOL:${conflicts.winnerOfLosers()}")
+            println("WOW:${conflicts.winnerOfWinners()}")
         }
 
         OperationWindow().showAndWait(
@@ -689,9 +689,6 @@ class MainController(private val stage: Stage) : Initializable {
 
         game.modNames -= mod.name
         serDeser.save(gameSettingsFile(game.name), game)
-
-        fillTablePlugin()
-        onApplyLoadOrderChanges()
         deleteModSettings(game, mod)
 
         if (mod.hasConflicts()) {
