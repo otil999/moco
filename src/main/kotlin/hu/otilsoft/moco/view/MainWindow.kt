@@ -7,11 +7,9 @@ import hu.otilsoft.moco.model.*
 import hu.otilsoft.moco.view.table.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
-import javafx.beans.property.SimpleBooleanProperty
 import javafx.beans.property.SimpleListProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
-import javafx.beans.value.ObservableValue
 import javafx.collections.FXCollections
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -160,59 +158,8 @@ class MainController(private val stage: Stage) : Initializable {
         buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
         buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
 
-        createModTableColumns()
-
-        val enabledTableColumn = tablePlugin.columns[1] as TableColumn<Plugin, Boolean>
-        enabledTableColumn.cellFactory = Callback { CheckBoxTableCell() }
-        enabledTableColumn.cellValueFactory = Callback { data ->
-            SimpleBooleanProperty(data.value.enabled).apply {
-                addListener { _, _, newValue -> data.value.enabled = newValue }
-            }
-        }
-
-        val pluginTableColumn = tablePlugin.columns[2] as TableColumn<Plugin, String>
-        pluginTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
-        pluginTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.name)
-        }
-
-        val modTableColumn = tablePlugin.columns[3] as TableColumn<Plugin, String>
-        modTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
-        modTableColumn.cellValueFactory = Callback<TableColumn.CellDataFeatures<Plugin, String>, ObservableValue<String>> {
-                data -> SimpleStringProperty(data.value.mod?.name ?: resources.getString("UNMANAGED_PLUGIN"))
-        }
-
-        val modIndexTableColumn = tableMods.columns[0] as TableColumn<Mod, Int>
-        modIndexTableColumn.cellFactory = Callback { ModIndexTableCell() }
-
-        val modDeployedTableColumn = tableMods.columns[1] as TableColumn<Mod, Boolean>
-        modDeployedTableColumn.cellFactory = Callback { CheckBoxTableCell() }
-        modDeployedTableColumn.cellValueFactory = Callback { it.value.deployedProperty }
-
-        val modConflictTableColumn = tableMods.columns[2] as TableColumn<Mod, Pair<Boolean, Boolean>>
-        modConflictTableColumn.cellFactory = Callback { ConflictTableCell(resources) }
-        modConflictTableColumn.cellValueFactory = Callback { it.value.conflictsProperty }
-
-        val modNameTableColumn = tableMods.columns[3] as TableColumn<Mod, String>
-        modNameTableColumn.cellValueFactory = Callback { it.value.nameProperty }
-
-        val modVersionTableColumn = tableMods.columns[4] as TableColumn<Mod, String>
-        modVersionTableColumn.cellValueFactory = Callback { it.value.versionProperty }
-
-        val modRegisteredTimeTableColumn = tableMods.columns[5] as TableColumn<Any, LocalDateTime>
-        modRegisteredTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modRegisteredTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).registrationTimeProperty }
-
-        val modDeployTimeTableColumn = tableMods.columns[6] as TableColumn<Any, LocalDateTime>
-        modDeployTimeTableColumn.cellFactory = Callback { LocalDateTimeCell() }
-        modDeployTimeTableColumn.cellValueFactory = Callback { (it.value as Mod).deployTimeProperty }
-
-        val modTagsColumn = tableMods.columns[7] as TableColumn<Mod, List<String>>
-        modTagsColumn.cellFactory = Callback { ModTagsTableCell() }
-        modTagsColumn.cellValueFactory = Callback {
-            val listProperty = (it.value as Mod).tagsProperty
-            Bindings.createObjectBinding({ listProperty.toList() }, listProperty)
-        }
+        createPluginTableColumns(tablePlugin)
+        createModsTableColumns(tableMods, resources)
 
         tablePlugin.rowFactory = Callback {
             TableRow<Plugin>().apply {
