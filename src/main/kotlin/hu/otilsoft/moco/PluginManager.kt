@@ -288,9 +288,14 @@ open class Fallout4PluginManager(private val gameModDir: Path) : TES4PluginManag
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
     override var pluginExtensions = setOf("ESP", "ESM", "ESL")
 
+    private fun isPluginEnabled(line: String) = line.startsWith("*")
+
     override fun read(mods: List<Mod>): List<Plugin> {
-        val plugins = readPluginsFromGameDataDir(mods)
-        readPluginsTxt().forEach { getPluginByName(plugins, it)?.enabled = true }
+        val plugins = readPluginsTxt()
+            .map { Plugin(it.replace("*", ""), isPluginEnabled(it), findModByPluginName(it, mods)) }
+            .toMutableList()
+        val pluginNames = getPluginNames(plugins)
+        plugins.addAll(readPluginsFromGameDataDir(mods).filter { !pluginNames.contains(it.name) })
         return plugins
     }
 
