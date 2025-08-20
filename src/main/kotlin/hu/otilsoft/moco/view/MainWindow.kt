@@ -8,8 +8,6 @@ import hu.otilsoft.moco.view.table.*
 import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleListProperty
-import javafx.beans.property.SimpleObjectProperty
-import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -18,7 +16,6 @@ import javafx.fxml.Initializable
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.Alert.AlertType
-import javafx.scene.control.cell.CheckBoxTableCell
 import javafx.scene.image.Image
 import javafx.scene.input.*
 import javafx.stage.DirectoryChooser
@@ -131,19 +128,11 @@ class MainController(private val stage: Stage) : Initializable {
 
         choiceBoxGame.converter = object : StringConverter<SupportedGame>() {
             override fun toString(supportedGame: SupportedGame?): String = supportedGame?.displayName?: ""
-            override fun fromString(string: String): SupportedGame {
-                TODO("Not yet implemented")
-            }
+            override fun fromString(string: String): SupportedGame { TODO("Not yet implemented") }
         }
-        choiceBoxGame.onAction = EventHandler {
-            val selectedGame = choiceBoxGame.value
-            selectedGame?.let { onGameSelected(selectedGame) }
-        }
+        choiceBoxGame.onAction = EventHandler { choiceBoxGame.value?.let { onGameSelected(it) } }
         choiceBoxGame.disableProperty().bind(Bindings.isEmpty(choiceBoxGame.itemsProperty().value))
         choiceBoxGame.items.addAll(applicationSettings.games.map { SupportedGame.of(it) })
-
-        buttonMocoSettings.graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
-        buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
 
         buttonGameStart.graphic = imageView(resources, "BUTTON.GAME_START.ICON")
         buttonGameStart.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
@@ -154,13 +143,6 @@ class MainController(private val stage: Stage) : Initializable {
         buttonGameSettings.graphic = imageView(resources, "BUTTON.GAME_SETTINGS.ICON")
         buttonGameSettings.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
-        buttonReloadSaves.graphic = imageView(resources, "BUTTON.RELOAD_SAVES.ICON")
-        buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
-        buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
-
-        createPluginTableColumns(tablePlugin)
-        createModsTableColumns(tableMods, resources)
-
         tablePlugin.rowFactory = Callback {
             TableRow<Plugin>().apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
@@ -168,7 +150,6 @@ class MainController(private val stage: Stage) : Initializable {
                 onDragDropped = createRowDragDroppedEventHandler(this)
             }
         }
-
         tablePlugin.isEditable = true
 
         tableMods.rowFactory = Callback {
@@ -183,29 +164,26 @@ class MainController(private val stage: Stage) : Initializable {
         }
         tableMods.isEditable = false
 
+        buttonMocoSettings.graphic = imageView(resources, "BUTTON.MOCO_SETTINGS.ICON")
+        buttonGameAdd.graphic = imageView(resources, "BUTTON.GAME_ADD.ICON")
+        buttonReloadSaves.graphic = imageView(resources, "BUTTON.RELOAD_SAVES.ICON")
+        buttonDeployProfileSaves.graphic = imageView(resources, "BUTTON.RESTORE_SAVES.ICON")
+        buttonSaveProfileSaves.graphic = imageView(resources, "BUTTON.BACKUP_SAVES.ICON")
+        choiceBoxSaveProfile.onAction = EventHandler { onReloadSaves() }
+        buttonManageTags.graphic = imageView(resources,"BUTTON.MANAGE_TAGS.ICON")
         buttonManageSaveProfiles.graphic = imageView(resources,"BUTTON.MANAGE_SAVE_PROFILES.ICON")
-        fileChooser.title = resources.getString("WINDOW.MOD_FILE_CHOOSER.TITLE")
         buttonAddPackedMod.graphic = imageView(resources,"BUTTON.ADD_PACKED_MOD.ICON")
         buttonAddUnpackedMod.graphic = imageView(resources,"BUTTON.ADD_UNPACKED_MOD.ICON")
         buttonApplyLoadOrderChanges.graphic = imageView(resources,"BUTTON.APPLY_LOAD_ORDER_CHANGES.ICON")
         buttonDeployAllMods.graphic = imageView(resources,"BUTTON.DEPLOY_ALL.ICON")
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
+        fileChooser.title = resources.getString("WINDOW.MOD_FILE_CHOOSER.TITLE")
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
         tabPane.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
-        val currentSavesTimeColumn = tableCurrentSaves.columns[0] as TableColumn<Any, LocalDateTime>
-        currentSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
-        currentSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
-
-        val currentSavesNameColumn = tableCurrentSaves.columns[1] as TableColumn<Any, String>
-        currentSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
-
-        val backupSavesTimeColumn = tableBackupSaves.columns[0] as TableColumn<Any, LocalDateTime>
-        backupSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
-        backupSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
-
-        val backupSavesNameColumn = tableBackupSaves.columns[1] as TableColumn<Any, String>
-        backupSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
+        createPluginTableColumns(tablePlugin)
+        createModsTableColumns(tableMods, resources)
+        createSaveGameTableColumns(tableCurrentSaves, tableBackupSaves)
 
         tableBackupSaves.rowFactory = Callback {
             TableRow<Pair<LocalDateTime, String>>().also { createProfileSaveGamesTableRowContextMenu(it, resources) }
@@ -213,12 +191,6 @@ class MainController(private val stage: Stage) : Initializable {
         tableCurrentSaves.rowFactory = Callback {
             TableRow<Pair<LocalDateTime, String>>().also { createCurrentSaveGamesTableRowContextMenu(it, resources) }
         }
-
-        choiceBoxSaveProfile.onAction = EventHandler {
-            onReloadSaves()
-        }
-
-        buttonManageTags.graphic = imageView(resources,"BUTTON.MANAGE_TAGS.ICON")
 
         Platform.runLater { choiceBoxGame.requestFocus() }
     }

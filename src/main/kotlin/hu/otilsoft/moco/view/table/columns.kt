@@ -3,6 +3,8 @@ package hu.otilsoft.moco.view.table
 import hu.otilsoft.moco.model.Mod
 import hu.otilsoft.moco.model.Plugin
 import javafx.beans.binding.Bindings
+import javafx.beans.property.SimpleObjectProperty
+import javafx.beans.property.SimpleStringProperty
 import javafx.scene.control.TableCell
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
@@ -62,4 +64,24 @@ fun createModsTableColumns(tableMods: TableView<Mod>, resources: ResourceBundle)
         val listProperty = (it.value as Mod).tagsProperty
         Bindings.createObjectBinding({ listProperty.toList() }, listProperty)
     }
+}
+
+
+fun createSaveGameTableColumns(
+    tableCurrentSaves: TableView<Pair<LocalDateTime, String>>,
+    tableBackupSaves: TableView<Pair<LocalDateTime, String>>
+) {
+    val currentSavesTimeColumn = tableCurrentSaves.columns[0] as TableColumn<Any, LocalDateTime>
+    currentSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
+    currentSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
+
+    val currentSavesNameColumn = tableCurrentSaves.columns[1] as TableColumn<Any, String>
+    currentSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
+
+    val backupSavesTimeColumn = tableBackupSaves.columns[0] as TableColumn<Any, LocalDateTime>
+    backupSavesTimeColumn.cellFactory = Callback { LocalDateTimeCell() }
+    backupSavesTimeColumn.cellValueFactory = Callback { SimpleObjectProperty((it.value as Pair<LocalDateTime, String>).first) }
+
+    val backupSavesNameColumn = tableBackupSaves.columns[1] as TableColumn<Any, String>
+    backupSavesNameColumn.cellValueFactory = Callback { SimpleStringProperty((it.value as Pair<LocalDateTime, String>).second) }
 }
