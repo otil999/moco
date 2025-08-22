@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ButtonBar?>
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
@@ -23,7 +24,7 @@
             <RowConstraints fillHeight="false" vgrow="NEVER" />
             <RowConstraints fillHeight="false" vgrow="NEVER" />
             <RowConstraints fillHeight="false" vgrow="NEVER" />
-            <RowConstraints fillHeight="false" vgrow="NEVER" />
+            <RowConstraints valignment="TOP" />
         </rowConstraints>
          <children>
             <Label text="%LABEL.MOD_NAME" />
@@ -34,8 +35,8 @@
             <TextField fx:id="textFieldModExternalId" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.rowIndex="2" />
             <Label text="%LABEL.MOD_EXTERNAL_SOURCE" GridPane.rowIndex="3" />
             <ChoiceBox fx:id="choiceBoxExternalSource" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="3" />
-            <Label text="%LABEL.MOD_PRIMARY_TAG" GridPane.rowIndex="4" />
-            <ChoiceBox fx:id="choiceBoxPrimaryTag" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+            <Label text="%LABEL.MOD_TAGS" GridPane.rowIndex="4" />
+            <ListView fx:id="listViewTags" prefHeight="100.0" GridPane.columnIndex="1" GridPane.rowIndex="4" GridPane.vgrow="ALWAYS" />
          </children>
          <padding>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

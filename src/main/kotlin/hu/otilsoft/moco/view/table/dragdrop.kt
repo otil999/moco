@@ -1,5 +1,7 @@
 package hu.otilsoft.moco.view.table
 
+import hu.otilsoft.moco.model.Mod
+import javafx.collections.ObservableList
 import javafx.event.EventHandler
 import javafx.scene.control.TableRow
 import javafx.scene.control.TableView
@@ -49,10 +51,10 @@ fun createRowDragOverEventHandler(row: TableRow<*>) = EventHandler<DragEvent> { 
     }
 
 
-fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { rowDragged(it, row) }
+fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { dragRow(it, row) }
 
 
-fun <T> rowDragged(event: DragEvent, row: TableRow<T>): T {
+fun <T> dragRow(event: DragEvent, row: TableRow<T>): T {
     val incomingIndex = event.dragboard.string.toInt()
     val tableView = row.tableView
     val tableItems = tableView.items
@@ -60,6 +62,20 @@ fun <T> rowDragged(event: DragEvent, row: TableRow<T>): T {
     val incomingValue = tableItems[incomingIndex]
     tableItems.remove(incomingValue)
     tableItems.add(row.index, incomingValue)
+    tableView.selectionModel.select(incomingValue)
+
+    event.isDropCompleted = true
+
+    return incomingValue
+}
+
+fun dragModRow(event: DragEvent, row: TableRow<Mod>, mods: ObservableList<Mod>): Mod {
+    val incomingIndex = event.dragboard.string.toInt()
+    val tableView = row.tableView
+
+    val incomingValue = mods[incomingIndex]
+    mods.remove(incomingValue)
+    mods.add(row.index, incomingValue)
     tableView.selectionModel.select(incomingValue)
 
     event.isDropCompleted = true

@@ -9,6 +9,8 @@ import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleListProperty
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
+import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
@@ -34,6 +36,7 @@ import java.nio.file.FileSystemException
 import java.nio.file.Path
 import java.time.LocalDateTime
 import java.util.*
+import java.util.function.Predicate
 import kotlin.io.path.createDirectories
 
 
@@ -54,6 +57,7 @@ class MainController(private val stage: Stage) : Initializable {
     private val applicationSettingsFile = Path.of(System.getenv("APPDATA"), "moco", "settings.moco").toFile()
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
+    private val mods = FXCollections.observableArrayList(mutableListOf<Mod>())
 
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
@@ -82,9 +86,10 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
     @FXML private lateinit var buttonManageSaveProfiles: Button
     @FXML private lateinit var buttonManageTags: Button
+    @FXML private lateinit var textFieldNameFilter: TextField
 
     private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> {
-        val draggedMod = rowDragged(it, row)
+        val draggedMod = dragModRow(it, row, mods)
 
         game.modNames -= draggedMod.name
         game.modNames.add(row.index, draggedMod.name)
@@ -300,11 +305,13 @@ class MainController(private val stage: Stage) : Initializable {
     private fun onGameSelected(supportedGame: SupportedGame) {
         try {
             game = loadGameFromMetadata(supportedGame.internalName).apply { initialize() }
-            val mods = loadAllGameMods(game)
-            mods.forEach { game.tags.addAll(it.tags) }
+            val loadedMods = loadAllGameMods(game)
+            loadedMods.forEach { game.tags.addAll(it.tags) }
 
-            tableMods.items.clear()
-            tableMods.items.addAll(mods)
+            mods.clear()
+            mods.addAll(loadedMods)
+
+            tableMods.items = FilteredList(mods)
             tableMods.scrollTo(0)
             updateAllConflicts()
 
@@ -529,7 +536,7 @@ class MainController(private val stage: Stage) : Initializable {
                 game.modNames += mod.name
                 serDeser.save(gameSettingsFile(game.name), game)
 
-                tableMods.items += mod
+                mods += mod
                 tableMods.scrollTo(mod)
 
                 updateAllConflicts()
@@ -541,8 +548,6 @@ class MainController(private val stage: Stage) : Initializable {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, tableMods.items)
-            println("WOL:${conflicts.winnerOfLosers()}")
-            println("WOW:${conflicts.winnerOfWinners()}")
         }
 
         OperationWindow().showAndWait(
@@ -601,7 +606,7 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun uninstallMod(mod: Mod) {
-        tableMods.items.remove(mod)
+        mods -= mod
         undeployMod(mod)
 
         OperationWindow().showAndWait(stage, ResourceBundle.getBundle("delete_mod"), UninstallModTask(game, mod))
@@ -637,10 +642,8 @@ class MainController(private val stage: Stage) : Initializable {
             mod.versionProperty.value = result.data["version"] as String
             mod.externalIdProperty.value = result.data["externalId"] as String
             mod.externalSource = (result.data["externalSource"] as Mod.ExternalSource).name
-            println(result.data["tags"] as List<String>)
             mod.tagsProperty.clear()
             mod.tagsProperty.addAll(result.data["tags"] as List<String>)
-            println(mod.tags)
 
             tablePlugin.items.filter { it.mod?.name == oldName }.forEach { it.mod?.name = mod.name }
 
@@ -677,6 +680,13 @@ class MainController(private val stage: Stage) : Initializable {
 //            profileMod.install()
 //            tableMods.items.add(profileMod)
 //        }
+    }
+
+    @FXML
+    fun onKeyTypedInNameFilter() {
+        (tableMods.items as FilteredList<Mod>).predicate = Predicate {
+            value -> value.name.lowercase().contains(textFieldNameFilter.text.lowercase()) or value.tags.contains(textFieldNameFilter.text)
+        }
     }
 
     // -- MANAGING PLUGINS

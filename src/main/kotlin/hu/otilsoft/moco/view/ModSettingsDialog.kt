@@ -6,16 +6,17 @@ import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
 import hu.otilsoft.moco.model.Mod
+import javafx.beans.property.SimpleBooleanProperty
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
 import javafx.scene.Scene
-import javafx.scene.control.Button
-import javafx.scene.control.ChoiceBox
-import javafx.scene.control.TextField
+import javafx.scene.control.*
+import javafx.scene.control.cell.CheckBoxListCell
 import javafx.scene.image.Image
 import javafx.stage.Modality
 import javafx.stage.Stage
+import javafx.util.Callback
 import javafx.util.StringConverter
 import java.net.URL
 import java.util.*
@@ -49,7 +50,7 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
     @FXML private lateinit var choiceBoxExternalSource: ChoiceBox<Mod.ExternalSource>
     @FXML private lateinit var buttonOk: Button
     @FXML private lateinit var buttonCancel: Button
-    @FXML private lateinit var choiceBoxPrimaryTag: ChoiceBox<String>
+    @FXML private lateinit var listViewTags: ListView<Pair<String, SimpleBooleanProperty>>
 
     override fun initialize(fxml: URL, resources: ResourceBundle) {
         stage.title = resources.getString("WINDOW.TITLE")
@@ -73,19 +74,26 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
         buttonCancel.text = resources.getString("BUTTON.CANCEL")
         buttonCancel.graphic = imageView(resources, "BUTTON.CANCEL.ICON")
 
+        listViewTags.cellFactory = Callback {
+            CheckBoxListCell(
+                { item -> item.second },
+                object : StringConverter<Pair<String, SimpleBooleanProperty>>() {
+                    override fun toString(pair: Pair<String, SimpleBooleanProperty>) = pair.first
+                    override fun fromString(p0: String?): Pair<String, SimpleBooleanProperty> = TODO("Not yet implemented")
+                }
+            )
+        }
         val modTags = initials["modTags"] as List<String>
-        choiceBoxPrimaryTag.items.add(0, "")
-        choiceBoxPrimaryTag.items.addAll(1, modTags)
-        (initials["gameTags"] as Set<String>)
-            .filter { !choiceBoxPrimaryTag.items.contains(it) }
-            .forEach { choiceBoxPrimaryTag.items.add(it) }
-        choiceBoxPrimaryTag.selectionModel.select(0)
+        listViewTags.items.addAll(modTags.map { it to SimpleBooleanProperty(true) })
+        val gameTags = initials["gameTags"] as Set<String>
+        gameTags
+            .filter { !modTags.contains(it) }
+            .forEach { listViewTags.items.add(it to SimpleBooleanProperty(false)) }
     }
 
     @FXML
     fun onButtonOkPressed() {
-        val selectedTag = choiceBoxPrimaryTag.selectionModel.selectedItem
-        val tags = if (selectedTag.isEmpty()) emptyList() else listOf(selectedTag)
+        val selectedTags = listViewTags.items.filter { it.second.value }.map { it.first }
 
         dialogResult.action = OK
         dialogResult.data = mapOf(
@@ -93,7 +101,7 @@ class ModSettingsController(val stage: Stage, private val initials: Map<String, 
             "version" to textFieldModVersion.text,
             "externalId" to textFieldModExternalId.text,
             "externalSource" to choiceBoxExternalSource.selectionModel.selectedItem,
-            "tags" to tags
+            "tags" to selectedTags
         )
         stage.close()
     }
