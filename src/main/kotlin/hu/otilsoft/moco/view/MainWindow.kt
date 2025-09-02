@@ -62,6 +62,7 @@ class MainController(private val stage: Stage) : Initializable {
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
     private lateinit var game: Game
+    private lateinit var modManager: ModManager
     private lateinit var saveGameManager: SaveGameManager
 
     @FXML private lateinit var buttonAddPackedMod: Button
@@ -87,9 +88,13 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonManageSaveProfiles: Button
     @FXML private lateinit var buttonManageTags: Button
     @FXML private lateinit var textFieldNameFilter: TextField
+    @FXML private lateinit var buttonManageProfiles: Button
+    @FXML private lateinit var choiceBoxProfile: ChoiceBox<String>
 
     private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> {
         val draggedMod = dragModRow(it, row, mods)
+
+        mods.filter { it.indexProperty.value > row.index }.forEachIndexed { index, mod -> mod.indexProperty.value = row.index + index + 1 }
 
         game.modNames -= draggedMod.name
         game.modNames.add(row.index, draggedMod.name)
@@ -152,7 +157,13 @@ class MainController(private val stage: Stage) : Initializable {
             TableRow<Plugin>().apply {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
-                onDragDropped = createRowDragDroppedEventHandler(this)
+                onDragDropped = EventHandler {
+                    dragPluginRow(it, this)
+                    tablePlugin
+                        .items
+                        .filter { plugin -> plugin.indexProperty.value > this.index }
+                        .forEachIndexed { index, mod -> mod.indexProperty.value = this.index + index + 1 }
+                }
             }
         }
         tablePlugin.isEditable = true
@@ -207,7 +218,7 @@ class MainController(private val stage: Stage) : Initializable {
                     id = "CtxMenuItemVisit"
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.VISIT_NEXUS.ICON")
                     onAction = EventHandler { _ ->
-                        Desktop.getDesktop().browse(URI(externalLink(game, tableRow.item)))
+                        Desktop.getDesktop().browse(URI(modManager.externalLink(tableRow.item)))
                     }
                 },
                 SeparatorMenuItem(),
@@ -219,14 +230,14 @@ class MainController(private val stage: Stage) : Initializable {
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.VIEW_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item
-                        val location = getModLocation(game, mod)
+                        val location = modManager.getModLocation(mod)
                         ProcessBuilder().command(*arrayOf("explorer.exe", location.toString())).start()
                     } }
                 },
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.REBUILD_CONTENT")).apply {
                     onAction = EventHandler { _ -> run {
                         val mod = tableRow.item
-                        buildModContent(game, mod)
+                        modManager.buildModContent(mod)
                         updateAllConflicts()
                     } }
                 },
@@ -305,8 +316,12 @@ class MainController(private val stage: Stage) : Initializable {
     private fun onGameSelected(supportedGame: SupportedGame) {
         try {
             game = loadGameFromMetadata(supportedGame.internalName).apply { initialize() }
-            val loadedMods = loadAllGameMods(game)
-            loadedMods.forEach { game.tags.addAll(it.tags) }
+            modManager = ModManager(game)
+            val loadedMods = modManager.loadAllGameMods()
+            loadedMods.forEachIndexed { idx, mod ->
+                mod.indexProperty.value = idx + 1
+                game.tags.addAll(mod.tags)
+            }
 
             mods.clear()
             mods.addAll(loadedMods)
@@ -335,7 +350,9 @@ class MainController(private val stage: Stage) : Initializable {
     private fun fillTablePlugin() {
         val deployedMods = tableMods.items.filter { it.isDeployed() }
         tablePlugin.items.clear()
-        tablePlugin.items.addAll(game.pluginManager.read(deployedMods))
+        val plugins = game.pluginManager.read(deployedMods)
+        plugins.forEachIndexed { idx, plugin -> plugin.indexProperty.value = idx + 1 }
+        tablePlugin.items.addAll(plugins)
     }
 
     @FXML
@@ -531,12 +548,13 @@ class MainController(private val stage: Stage) : Initializable {
                     result.data["source"] as String,
                     origin = selectedFile.toPath()
                 )
-                buildModContent(game, mod)
+                modManager.buildModContent(mod)
 
                 game.modNames += mod.name
                 serDeser.save(gameSettingsFile(game.name), game)
 
                 mods += mod
+                mod.indexProperty.value = mods.indexOf(mod) + 1
                 tableMods.scrollTo(mod)
 
                 updateAllConflicts()
@@ -556,7 +574,7 @@ class MainController(private val stage: Stage) : Initializable {
             DeployModTask(game, mod)
         )
         mod.deployTimeProperty.value = LocalDateTime.now()
-        saveModSettings(game, mod)
+        modManager.saveModSettings(mod)
 
         conflicts?.let {
             OperationWindow().showAndWait(
@@ -584,7 +602,7 @@ class MainController(private val stage: Stage) : Initializable {
             UndeployModTask(game, mod)
         )
         mod.deployTimeProperty.value = LocalDateTime.MIN
-        saveModSettings(game, mod)
+        modManager.saveModSettings(mod)
 
         conflicts?.let {
             OperationWindow().showAndWait(
@@ -613,7 +631,7 @@ class MainController(private val stage: Stage) : Initializable {
 
         game.modNames -= mod.name
         serDeser.save(gameSettingsFile(game.name), game)
-        deleteModSettings(game, mod)
+        modManager.deleteModSettings(mod)
 
         if (mod.hasConflicts()) {
             updateAllConflicts()
@@ -636,7 +654,7 @@ class MainController(private val stage: Stage) : Initializable {
         ))
         if (result.action == OK) {
             val oldName = mod.name
-            deleteModSettings(game, mod)
+            modManager.deleteModSettings(mod)
 
             mod.nameProperty.value = result.data["name"] as String
             mod.versionProperty.value = result.data["version"] as String
@@ -647,8 +665,8 @@ class MainController(private val stage: Stage) : Initializable {
 
             tablePlugin.items.filter { it.mod?.name == oldName }.forEach { it.mod?.name = mod.name }
 
-            saveModSettings(game, mod)
-            relocateModContent(game, oldName, mod.name)
+            modManager.saveModSettings(mod)
+            modManager.relocateModContent(oldName, mod.name)
 
             val idx = game.modNames.indexOf(oldName)
             game.modNames.remove(oldName)
@@ -693,7 +711,7 @@ class MainController(private val stage: Stage) : Initializable {
 
     @FXML
     fun onApplyLoadOrderChanges() {
-        game.pluginManager.write(tablePlugin.items, game.invalidateArchives)
+        game.pluginManager.write(tablePlugin.items)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

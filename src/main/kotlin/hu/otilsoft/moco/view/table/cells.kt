@@ -11,30 +11,6 @@ import java.time.format.DateTimeFormatter
 import java.util.*
 
 
-class SimpleTableCell : TableCell<Any, Any>() {
-    override fun updateItem(item: Any?, empty: Boolean) {
-        super.updateItem(item, empty)
-        text = if (empty) null else item.toString()
-    }
-}
-
-
-class IndexTableCell : TableCell<Any, Any>() {
-    override fun updateItem(item: Any?, empty: Boolean) {
-        super.updateItem(item, empty)
-        text = if (empty) null else index.toString()
-    }
-}
-
-
-class ModIndexTableCell : TableCell<Mod, Int>() {
-    override fun updateItem(item: Int?, empty: Boolean) {
-        super.updateItem(item, empty)
-        text = if (empty) null else (index + 1).toString()
-    }
-}
-
-
 class LocalDateTimeCell : TableCell<Any, LocalDateTime>() {
     override fun updateItem(item: LocalDateTime?, empty: Boolean) {
         super.updateItem(item, empty)

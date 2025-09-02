@@ -4,6 +4,7 @@ import hu.otilsoft.moco.LocalDateTimeSerializer
 import hu.otilsoft.moco.PathSerializer
 import hu.otilsoft.moco.defaultPath
 import javafx.beans.property.SimpleBooleanProperty
+import javafx.beans.property.SimpleIntegerProperty
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
 import javafx.collections.FXCollections
@@ -67,6 +68,9 @@ data class Mod(
 
     @Transient
     val tagsProperty: ObservableList<String> = FXCollections.observableList(tags)
+
+    @Transient
+    val indexProperty = SimpleIntegerProperty(0)
 
     init {
         nameProperty.addListener { _, _, new -> name = new }

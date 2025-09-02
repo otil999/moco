@@ -73,9 +73,9 @@
         <tabs>
           <Tab closable="false" text="%LABEL.MOD">
                <content>
-                  <VBox prefHeight="200.0" prefWidth="100.0">
+                  <VBox>
                      <children>
-                        <ToolBar prefHeight="40.0" prefWidth="200.0">
+                        <ToolBar>
                           <items>
                               <Button fx:id="buttonAddPackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddPackedModButtonPressed" text="%BUTTON.ADD_PACKED_MOD.TEXT" />
                               <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" />

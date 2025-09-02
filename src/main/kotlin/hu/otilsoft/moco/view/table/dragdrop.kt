@@ -1,7 +1,9 @@
 package hu.otilsoft.moco.view.table
 
 import hu.otilsoft.moco.model.Mod
+import hu.otilsoft.moco.model.Plugin
 import javafx.collections.ObservableList
+import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.scene.control.TableRow
 import javafx.scene.control.TableView
@@ -9,6 +11,7 @@ import javafx.scene.input.ClipboardContent
 import javafx.scene.input.DragEvent
 import javafx.scene.input.MouseEvent
 import javafx.scene.input.TransferMode
+import kotlin.math.min
 
 
 fun <T> getVisibleRowCount(table: TableView<T>) =
@@ -51,10 +54,7 @@ fun createRowDragOverEventHandler(row: TableRow<*>) = EventHandler<DragEvent> { 
     }
 
 
-fun <T> createRowDragDroppedEventHandler(row: TableRow<T>) = EventHandler<DragEvent> { dragRow(it, row) }
-
-
-fun <T> dragRow(event: DragEvent, row: TableRow<T>): T {
+fun dragPluginRow(event: DragEvent, row: TableRow<Plugin>): Plugin {
     val incomingIndex = event.dragboard.string.toInt()
     val tableView = row.tableView
     val tableItems = tableView.items
@@ -70,15 +70,18 @@ fun <T> dragRow(event: DragEvent, row: TableRow<T>): T {
 }
 
 fun dragModRow(event: DragEvent, row: TableRow<Mod>, mods: ObservableList<Mod>): Mod {
-    val incomingIndex = event.dragboard.string.toInt()
     val tableView = row.tableView
+    val targetMod = tableView.items[row.index]
+    val incomingIdx = event.dragboard.string.toInt()
+    val incomingMod = tableView.items[incomingIdx]
+    mods.remove(incomingMod)
+    mods.add(mods.indexOf(targetMod), incomingMod)
 
-    val incomingValue = mods[incomingIndex]
-    mods.remove(incomingValue)
-    mods.add(row.index, incomingValue)
-    tableView.selectionModel.select(incomingValue)
-
+    tableView.selectionModel.select(incomingMod)
     event.isDropCompleted = true
 
-    return incomingValue
+    val startIdx = min(incomingIdx, row.index)
+    mods.filter { it.indexProperty.value >= startIdx }.forEachIndexed { index, mod -> mod.indexProperty.value = startIdx + index }
+
+    return incomingMod
 }

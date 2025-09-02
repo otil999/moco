@@ -198,7 +198,7 @@ class Morrowind : AbstractGame(SupportedGame.MORROWIND.internalName) {
         mocoDataDir = mocoDataDir.resolve("morrowind")
     }
 
-    override fun createPluginManager() = MorrowindPluginsManager(gameDir, gameModDir)
+    override fun createPluginManager() = MorrowindPluginsManager(this)
 }
 
 
@@ -214,7 +214,7 @@ class Oblivion : AbstractGame(SupportedGame.OBLIVION.internalName) {
         mocoDataDir = mocoDataDir.resolve("oblivion")
     }
 
-    override fun createPluginManager() = OblivionPluginManager(gameModDir)
+    override fun createPluginManager() = OblivionPluginManager(this)
 }
 
 
@@ -229,7 +229,7 @@ class Fallout3 : AbstractGame(SupportedGame.FALLOUT3.internalName) {
         mocoDataDir = mocoDataDir.resolve("fallout3")
     }
 
-    override fun createPluginManager() = Fallout3PluginManager(gameModDir)
+    override fun createPluginManager() = Fallout3PluginManager(this)
 }
 
 
@@ -244,7 +244,7 @@ class NewVegas : AbstractGame(SupportedGame.NEWVEGAS.internalName) {
         mocoDataDir = mocoDataDir.resolve(SupportedGame.NEWVEGAS.internalName)
     }
 
-    override fun createPluginManager() = FalloutNewVegasPluginManager(gameModDir)
+    override fun createPluginManager() = FalloutNewVegasPluginManager(this)
 
     private fun invalidateArchives() {
         val customIni = savesDir.parent.resolve("Fallout.ini")
@@ -280,7 +280,7 @@ class Skyrim : AbstractGame(SupportedGame.SKYRIM.internalName) {
         mocoDataDir = mocoDataDir.resolve(SupportedGame.SKYRIM.internalName)
     }
 
-    override fun createPluginManager() = SkyrimPluginManager(gameModDir)
+    override fun createPluginManager() = SkyrimPluginManager(this)
 }
 
 
@@ -295,7 +295,7 @@ class Fallout4 : AbstractGame(SupportedGame.FALLOUT4.internalName) {
         mocoDataDir = mocoDataDir.resolve(SupportedGame.FALLOUT4.internalName)
     }
 
-    override fun createPluginManager() = Fallout4PluginManager(gameModDir)
+    override fun createPluginManager() = Fallout4PluginManager(this)
 }
 
 @Serializable
@@ -310,7 +310,7 @@ class Starfield : AbstractGame(SupportedGame.STARFIELD.internalName) {
         mocoDataDir = mocoDataDir.resolve(SupportedGame.STARFIELD.internalName)
     }
 
-    override fun createPluginManager() = StarfieldPluginManager(gameModDir)
+    override fun createPluginManager() = StarfieldPluginManager(this)
 }
 
 @Serializable
@@ -325,5 +325,5 @@ class StalkerClearSky : AbstractGame(SupportedGame.STALKER_CLEAR_SKY.internalNam
         mocoDataDir = mocoDataDir.resolve(SupportedGame.STALKER_CLEAR_SKY.internalName)
     }
 
-    override fun createPluginManager() = StalkerClearSkyPluginManager()
+    override fun createPluginManager() = StalkerClearSkyPluginManager(this)
 }

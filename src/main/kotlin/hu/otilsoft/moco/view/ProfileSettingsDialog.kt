@@ -5,7 +5,6 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.OwnerCenterEventHandler
 import hu.otilsoft.moco.imageView
-import hu.otilsoft.moco.model.Profile
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable

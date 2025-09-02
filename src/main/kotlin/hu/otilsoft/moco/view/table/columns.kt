@@ -5,7 +5,6 @@ import hu.otilsoft.moco.model.Plugin
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleObjectProperty
 import javafx.beans.property.SimpleStringProperty
-import javafx.scene.control.TableCell
 import javafx.scene.control.TableColumn
 import javafx.scene.control.TableView
 import javafx.scene.control.cell.CheckBoxTableCell
@@ -15,26 +14,24 @@ import java.util.ResourceBundle
 
 
 fun createPluginTableColumns(tablePlugin: TableView<Plugin>) {
-    val indexTableColumn = tablePlugin.columns[0] as TableColumn<Plugin, Int>
-    indexTableColumn.cellFactory = Callback { IndexTableCell() as TableCell<Plugin, Int> }
+    val indexTableColumn = tablePlugin.columns[0] as TableColumn<Plugin, Number>
+    indexTableColumn.cellValueFactory = Callback { it.value.indexProperty }
 
     val enabledTableColumn = tablePlugin.columns[1] as TableColumn<Plugin, Boolean>
     enabledTableColumn.cellFactory = Callback { CheckBoxTableCell() }
     enabledTableColumn.cellValueFactory = Callback { it.value.enabledProperty }
 
     val pluginTableColumn = tablePlugin.columns[2] as TableColumn<Plugin, String>
-    pluginTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
     pluginTableColumn.cellValueFactory = Callback { it.value.nameProperty }
 
     val modTableColumn = tablePlugin.columns[3] as TableColumn<Plugin, String>
-    modTableColumn.cellFactory = Callback { SimpleTableCell() as TableCell<Plugin, String> }
     modTableColumn.cellValueFactory = Callback { it.value.modNameProperty }
 }
 
 
 fun createModsTableColumns(tableMods: TableView<Mod>, resources: ResourceBundle) {
-    val modIndexTableColumn = tableMods.columns[0] as TableColumn<Mod, Int>
-    modIndexTableColumn.cellFactory = Callback { ModIndexTableCell() }
+    val modIndexTableColumn = tableMods.columns[0] as TableColumn<Mod, Number>
+    modIndexTableColumn.cellValueFactory = Callback { it.value.indexProperty }
 
     val modDeployedTableColumn = tableMods.columns[1] as TableColumn<Mod, Boolean>
     modDeployedTableColumn.cellFactory = Callback { CheckBoxTableCell() }

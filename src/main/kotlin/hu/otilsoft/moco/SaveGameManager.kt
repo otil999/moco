@@ -1,10 +1,6 @@
 package hu.otilsoft.moco
 
 import hu.otilsoft.moco.model.Game
-import hu.otilsoft.moco.model.Profile
-import hu.otilsoft.moco.view.ExceptionDialog
-import javafx.scene.control.Alert
-import java.nio.file.CopyOption
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption

@@ -9,49 +9,49 @@ import java.io.File
 import java.nio.file.Path
 
 
-fun loadAllGameMods(game: Game): List<Mod> =
-    game.modNames.map { serDeser.load<Mod>(game.mocoModsDir().resolve("$it.moco").toFile()) }
+class ModManager(private val game: Game) {
+    fun loadAllGameMods(): List<Mod> =
+        game.modNames.map { serDeser.load<Mod>(game.mocoModsDir().resolve("$it.moco").toFile()) }
 
-fun buildModContent(game: Game, mod: Mod) {
-    val location = game.mocoModsDir().resolve(mod.name)
-    mod.files.clear()
-    mod.files.addAll(location
-        .toFile()
-        .walk()
-        .filter { it.isFile }
-        .map { location.relativize(it.toPath()) }
-        .toList()
-    )
-    saveModSettings(game, mod)
-}
-
-fun getModLocation(game: Game, mod: Mod): Path = game.mocoModsDir().resolve(mod.name)
-
-fun getModSettingsFile(game: Game, mod: Mod): File = game.mocoModsDir().resolve("${mod.name}.moco").toFile()
-
-fun relocateModContent(game: Game, oldName: String, newName: String) {
-    if (newName != oldName) {
-        val gameMocoModsDir = game.mocoModsDir()
-        gameMocoModsDir.resolve(oldName).toFile().renameTo(gameMocoModsDir.resolve(newName).toFile())
+    fun buildModContent(mod: Mod) {
+        val location = game.mocoModsDir().resolve(mod.name)
+        mod.files.clear()
+        mod.files.addAll(
+            location
+            .toFile()
+            .walk()
+            .filter { it.isFile }
+            .map { location.relativize(it.toPath()) }
+            .toList()
+        )
+        saveModSettings(mod)
     }
+
+    fun getModLocation(mod: Mod): Path = game.mocoModsDir().resolve(mod.name)
+
+    fun getModSettingsFile(mod: Mod): File = game.mocoModsDir().resolve("${mod.name}.moco").toFile()
+
+    fun relocateModContent(oldName: String, newName: String) {
+        if (newName != oldName) {
+            val gameMocoModsDir = game.mocoModsDir()
+            gameMocoModsDir.resolve(oldName).toFile().renameTo(gameMocoModsDir.resolve(newName).toFile())
+        }
+    }
+
+    fun deleteModSettings(mod: Mod) {
+        getModSettingsFile(mod).delete()
+    }
+
+    fun saveModSettings(mod: Mod) {
+        serDeser.save(getModSettingsFile(mod), mod)
+    }
+
+    fun externalLink(mod: Mod) =
+        if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
+            "https://www.nexusmods.com/${game.name}/mods/${mod.externalId}"
+        else
+            ""
 }
-
-fun deleteModSettings(game: Game, mod: Mod) {
-    getModSettingsFile(game, mod).delete()
-}
-
-fun saveModSettings(game: Game, mod: Mod) {
-    serDeser.save(getModSettingsFile(game, mod), mod)
-}
-
-fun externalLink(game: Game, mod: Mod) =
-    if (Mod.ExternalSource.NEXUS.name == mod.externalSource)
-        "https://www.nexusmods.com/${game.name}/mods/${mod.externalId}"
-    else
-        ""
-
-fun findModByPluginName(pluginName: String, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(pluginName) }
-
 
 abstract class AbstractModTask : OperationTask<Any>() {
     var counter = 0
