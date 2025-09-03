@@ -9,7 +9,6 @@ import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleListProperty
 import javafx.collections.FXCollections
-import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -565,7 +564,7 @@ class MainController(private val stage: Stage) : Initializable {
     private fun deployMod(mod: Mod) {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
-            conflicts = createDetailedConflicts(mod, tableMods.items)
+            conflicts = createDetailedConflicts(mod, mods)
         }
 
         OperationWindow().showAndWait(
@@ -591,7 +590,7 @@ class MainController(private val stage: Stage) : Initializable {
     private fun undeployMod(mod: Mod) {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
-            conflicts = createDetailedConflicts(mod, tableMods.items)
+            conflicts = createDetailedConflicts(mod, mods)
             println("WOL:${conflicts.winnerOfLosers()}")
             println("WOW:${conflicts.winnerOfWinners()}")
         }
@@ -720,35 +719,14 @@ class MainController(private val stage: Stage) : Initializable {
         json.encodeToStream(applicationSettings, FileOutputStream(applicationSettingsFile))
     }
 
-//    @FXML
-//    fun onApplyGameChanges() {
-//        game!!.save()
-//    }
-
     @FXML
     fun onButtonDeployAllModsPressed() {
-//        tableMods.items.forEach {
-//            it.deploy()
-//            val modMasters = it.mod.settings.masters.map { master -> Plugin(master) }
-//            tableLoadOrder.items.addAll(modMasters)
-//            val modPlugins = it.mod.settings.plugins.map { plugin -> Plugin(plugin) }
-//            tableLoadOrder.items.addAll(modPlugins)
-//        }
-//        tableLoadOrder.refresh()
-//        game!!.pluginManager.write(tableLoadOrder.items)
+        tableMods.items.forEach { deployMod(it) }
     }
 
     @FXML
     fun onButtonUndeployAllModsPressed() {
-//        tableMods.items.forEach {
-//            it.undeploy()
-//
-//            val modPlugins = it.mod.settings.masters.map { master -> Plugin(master) }
-//            tableLoadOrder.items.removeAll(modPlugins)
-//            tableLoadOrder.refresh()
-//
-//            game!!.pluginManager.write(tableLoadOrder.items)
-//        }
+        tableMods.items.forEach { undeployMod(it) }
     }
 
     @FXML
@@ -757,14 +735,13 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     private fun updateAllConflicts() {
-        val allGameMods = tableMods.items
         val conflicts = OperationWindow().showAndWait(
             stage,
             ResourceBundle.getBundle("detect_conflicts"),
-            ConflictDetectorTask(allGameMods)
+            ConflictDetectorTask(mods)
         )
-        allGameMods.forEachIndexed { index, mod -> conflicts[mod]?.let {
-            conflict -> allGameMods[index].updateConflict(conflict)
+        mods.forEachIndexed { index, mod -> conflicts[mod]?.let {
+            conflict -> mods[index].updateConflict(conflict)
         } }
     }
 
