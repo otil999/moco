@@ -5,19 +5,16 @@ import hu.otilsoft.moco.DialogResult.DialogAction.CANCEL
 import hu.otilsoft.moco.DialogResult.DialogAction.OK
 import hu.otilsoft.moco.model.Mod
 import javafx.application.Platform
+import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleBooleanProperty
 import javafx.concurrent.Task
 import javafx.event.EventHandler
 import javafx.fxml.FXML
 import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
-import javafx.geometry.Insets
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.control.cell.CheckBoxTreeCell
-import javafx.scene.layout.BorderPane
-import javafx.scene.layout.Priority
-import javafx.scene.layout.VBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
@@ -30,11 +27,11 @@ import kotlin.io.path.nameWithoutExtension
 
 
 class ArchiveContentDialog {
-    fun showAndWait(stage: Stage, archive: Path): DialogResult {
+    fun showAndWait(stage: Stage, archive: Path, modNames: List<String>): DialogResult {
         val dialogName = "archive_content"
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), ResourceBundle.getBundle(dialogName))
         val dialog = Stage()
-        val controller = ArchiveContentController(dialog, archive)
+        val controller = ArchiveContentController(dialog, archive, modNames)
         fxmlLoader.setController(controller)
 
         dialog.initOwner(stage)
@@ -47,7 +44,9 @@ class ArchiveContentDialog {
 }
 
 
-class ArchiveContentController(private val dialog: Stage, private val archive: Path) : Initializable {
+class ArchiveContentController(
+    private val dialog: Stage, private val archive: Path, private val modNames: List<String>
+) : Initializable {
     val dialogResult = DialogResult(CANCEL)
     private var packageRoot: Path = defaultPath
 
@@ -87,6 +86,8 @@ class ArchiveContentController(private val dialog: Stage, private val archive: P
         dialog.title = resources.getString("WINDOW.TITLE")
 
         buttonExtract.graphic = imageView(resources, "ICON.TRUE")
+        buttonExtract.disableProperty().bind(Bindings.createBooleanBinding({ modNames.contains(textFieldModName.text) },textFieldModName.textProperty()))
+
         buttonCancel.graphic = imageView(resources, "ICON.FALSE")
 
         choiceBoxSource.converter = object : StringConverter<Mod.ExternalSource>() {
@@ -153,11 +154,13 @@ class ArchiveContentController(private val dialog: Stage, private val archive: P
     }
 
     @FXML
+    @Suppress("unused")
     fun onCancel() {
         dialog.close()
     }
 
     @FXML
+    @Suppress("unused")
     fun onExtract() {
         dialogResult.action = OK
         dialogResult.data = mapOf(
@@ -170,22 +173,6 @@ class ArchiveContentController(private val dialog: Stage, private val archive: P
         )
         dialog.close()
     }
-
-    private fun createLogView(): ListView<String> {
-        val logView = ListView<String>()
-        val vbox = VBox()
-        vbox.isFillWidth = true
-        vbox.children.add(logView)
-        VBox.setMargin(logView, Insets(0.0, 5.0, 5.0, 5.0))
-        VBox.setVgrow(logView, Priority.ALWAYS)
-
-        val borderPane = dialog.scene.root as BorderPane
-        borderPane.center = vbox
-
-        buttonCancel.isDisable = true
-        return logView
-    }
-
 
     private inner class ScanTask : Task<Any>() {
         override fun call(): Any {

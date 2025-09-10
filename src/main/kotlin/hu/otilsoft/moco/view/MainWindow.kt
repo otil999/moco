@@ -132,8 +132,8 @@ class MainController(private val stage: Stage) : Initializable {
 
         stage.icons.add(Image(resources.getString("WINDOW.MAIN.ICON")))
         stage.title = resources.getString("WINDOW.MAIN.TITLE")
-        stage.width = 1024.0
-        stage.height = 768.0
+        stage.width = 1778.0
+        stage.height = 1000.0
 
         choiceBoxGame.converter = object : StringConverter<SupportedGame>() {
             override fun toString(supportedGame: SupportedGame?): String = supportedGame?.displayName?: ""
@@ -253,7 +253,7 @@ class MainController(private val stage: Stage) : Initializable {
                 SeparatorMenuItem(),
                 MenuItem(resources.getString("TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS")).apply {
                     onAction = EventHandler { _ -> run {
-                        val conflict = createDetailedConflicts(tableRow.item, tableMods.items)
+                        val conflict = createDetailedConflicts(tableRow.item, mods)
                         ConflictDialog().showAndWait(stage, conflict)
                     } }
                     graphic = imageView(resources, "TABLE_ROW.MOD.CONTEXT_MENU.SHOW_CONFLICTS.ICON")
@@ -526,7 +526,7 @@ class MainController(private val stage: Stage) : Initializable {
         val selectedFile = FileChooser().showOpenDialog(stage)
         selectedFile?.let {
             val archive = selectedFile.toPath()
-            val result = ArchiveContentDialog().showAndWait(stage, archive)
+            val result = ArchiveContentDialog().showAndWait(stage, archive, game.modNames)
             if (result.action == OK) {
                 val modName = result.data["name"] as String
                 OperationWindow().showAndWait(
