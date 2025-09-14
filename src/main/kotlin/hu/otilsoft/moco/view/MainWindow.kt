@@ -9,6 +9,7 @@ import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleListProperty
 import javafx.collections.FXCollections
+import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -57,6 +58,7 @@ class MainController(private val stage: Stage) : Initializable {
     private val fileChooser = FileChooser()
     private val directoryChooser = DirectoryChooser()
     private val mods = FXCollections.observableArrayList(mutableListOf<Mod>())
+    private val plugins = FXCollections.observableArrayList(mutableListOf<Plugin>())
 
     private lateinit var applicationSettings: ApplicationSettings
     private lateinit var resources: ResourceBundle
@@ -86,9 +88,10 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var choiceBoxSaveProfile: ChoiceBox<String>
     @FXML private lateinit var buttonManageSaveProfiles: Button
     @FXML private lateinit var buttonManageTags: Button
-    @FXML private lateinit var textFieldNameFilter: TextField
-    @FXML private lateinit var buttonManageProfiles: Button
-    @FXML private lateinit var choiceBoxProfile: ChoiceBox<String>
+    @FXML private lateinit var textFieldModFilter: TextField
+    @FXML private lateinit var buttonClearModFilter: Button
+    @FXML private lateinit var textFieldPluginFilter: TextField
+    @FXML private lateinit var buttonClearPluginFilter: Button
 
     private fun createModRowDragDroppedEventHandler(row: TableRow<Mod>) = EventHandler<DragEvent> {
         val draggedMod = dragModRow(it, row, mods)
@@ -192,6 +195,8 @@ class MainController(private val stage: Stage) : Initializable {
         buttonApplyLoadOrderChanges.graphic = imageView(resources,"BUTTON.APPLY_LOAD_ORDER_CHANGES.ICON")
         buttonDeployAllMods.graphic = imageView(resources,"BUTTON.DEPLOY_ALL.ICON")
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
+        buttonClearModFilter.graphic = imageView(resources, "BUTTON.CLEAR_MOD_FILTER.ICON")
+        buttonClearPluginFilter.graphic = imageView(resources, "BUTTON.CLEAR_PLUGIN_FILTER.ICON")
         fileChooser.title = resources.getString("WINDOW.MOD_FILE_CHOOSER.TITLE")
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
         tabPane.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
@@ -348,10 +353,10 @@ class MainController(private val stage: Stage) : Initializable {
 
     private fun fillTablePlugin() {
         val deployedMods = tableMods.items.filter { it.isDeployed() }
-        tablePlugin.items.clear()
-        val plugins = game.pluginManager.read(deployedMods)
-        plugins.forEachIndexed { idx, plugin -> plugin.indexProperty.value = idx + 1 }
-        tablePlugin.items.addAll(plugins)
+        val deployedPlugins = game.pluginManager.read(deployedMods)
+        deployedPlugins.forEachIndexed { idx, plugin -> plugin.indexProperty.value = idx + 1 }
+        plugins.addAll(deployedPlugins)
+        tablePlugin.items = FilteredList(plugins)
     }
 
     @FXML
@@ -616,8 +621,8 @@ class MainController(private val stage: Stage) : Initializable {
             )
         }
 
-        val modPlugins = tablePlugin.items.filter { mod.listPluginNames().contains(it.name) }
-        tablePlugin.items.removeAll(modPlugins)
+        val modPlugins = plugins.filter { mod.listPluginNames().contains(it.name) }
+        plugins.removeAll(modPlugins)
 
         onApplyLoadOrderChanges()
     }
@@ -635,6 +640,8 @@ class MainController(private val stage: Stage) : Initializable {
         if (mod.hasConflicts()) {
             updateAllConflicts()
         }
+
+        mods.forEach { it.indexProperty.value = mods.indexOf(it) + 1}
     }
 
     private fun editModProperties(mod: Mod) {
@@ -700,10 +707,16 @@ class MainController(private val stage: Stage) : Initializable {
     }
 
     @FXML
-    fun onKeyTypedInNameFilter() {
+    fun onKeyTypedInModFilterTextField() {
         (tableMods.items as FilteredList<Mod>).predicate = Predicate {
-            value -> value.name.lowercase().contains(textFieldNameFilter.text.lowercase()) or value.tags.contains(textFieldNameFilter.text)
+            value -> value.name.lowercase().contains(textFieldModFilter.text.lowercase()) or value.tags.contains(textFieldModFilter.text)
         }
+    }
+
+    @FXML
+    fun onClearModFilterButtonPressed() {
+        textFieldModFilter.text = ""
+        onKeyTypedInModFilterTextField()
     }
 
     // -- MANAGING PLUGINS
@@ -751,5 +764,18 @@ class MainController(private val stage: Stage) : Initializable {
         if (dialogResult.action == OK) {
             game.tags.addAll(dialogResult.data["tags"] as Set<String>)
         }
+    }
+
+    @FXML
+    fun onKeyTypedInPluginFilterTextField() {
+        (tablePlugin.items as FilteredList<Plugin>).predicate = Predicate {
+            value -> value.name.lowercase().contains(textFieldPluginFilter.text.lowercase()) or (value.mod?.name?.lowercase()?.contains(textFieldPluginFilter.text) == true)
+        }
+    }
+
+    @FXML
+    fun onClearPluginFilterButtonPressed() {
+        textFieldPluginFilter.text = ""
+        onKeyTypedInPluginFilterTextField()
     }
 }

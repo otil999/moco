@@ -45,15 +45,9 @@ open class MorrowindPluginsManager(override val game: Game) : PluginManager {
     override val pluginExtensions = setOf("ESM", "ESP")
     override val pluginsFile: Path = game.gameDir.resolve("Morrowind.ini")
     private val tempPluginsFile: Path = game.gameDir.resolve("MorrowindTemp.ini")
-    private val firstPluginDate = LocalDateTime.of(2002, 5, 1, 0, 0, 0)
-
-    fun updateLastModifiedAttribute(file: Path, index: Int, firstPluginDate: LocalDateTime) {
-        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
-        file.setLastModifiedTime(FileTime.from(fileDate))
-    }
 
     override fun read(mods: List<Mod>): List<Plugin> {
-        val plugins = readPluginsFromGameDataDir(mods).toMutableList()
+        val plugins = mutableListOf<Plugin>()
         val pluginsFileReader = FileReader(pluginsFile.toString())
         AutoCloseable {
             pluginsFileReader.close()
@@ -70,10 +64,7 @@ open class MorrowindPluginsManager(override val game: Game) : PluginManager {
                         continue
                     }
                     val pluginName = line.split("=")[1]
-                    getPluginByName(plugins, pluginName)?.apply {
-                        enabled = true
-                        mod = findModByPluginName(pluginName, mods)
-                    }
+                    plugins.add(Plugin(pluginName, true, findModByPluginName(pluginName, mods)))
                 }
             }
         }
@@ -104,10 +95,7 @@ open class MorrowindPluginsManager(override val game: Game) : PluginManager {
                     if (!written) {
                         plugins
                             .filter { it.enabled }
-                            .forEachIndexed { index, plugin -> run {
-                                pluginsFileWriter.appendLine("GameFile$index=${plugin.name}")
-                                updateLastModifiedAttribute(game.gameModDir.resolve(plugin.name), index, firstPluginDate)
-                            } }
+                            .forEachIndexed { index, plugin -> pluginsFileWriter.appendLine("GameFile$index=${plugin.name}") }
                         written = true
                     }
                 } else {
@@ -124,6 +112,11 @@ open class MorrowindPluginsManager(override val game: Game) : PluginManager {
 open class OblivionPluginManager(game: Game) : MorrowindPluginsManager(game) {
     private val firstPluginDate = LocalDateTime.of(2006, 3, 24, 0, 0, 0)
     override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Oblivion", "Plugins.txt")
+
+    fun updateLastModifiedAttribute(file: Path, index: Int, firstPluginDate: LocalDateTime) {
+        val fileDate = firstPluginDate.plusDays(index.toLong()).toInstant(ZoneOffset.UTC)
+        file.setLastModifiedTime(FileTime.from(fileDate))
+    }
 
     fun readPluginsTxt(): List<String> =
         try {

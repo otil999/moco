@@ -24,7 +24,6 @@
           <RowConstraints fillHeight="false" vgrow="NEVER" />
             <RowConstraints fillHeight="false" vgrow="NEVER" />
             <RowConstraints fillHeight="false" vgrow="NEVER" />
-            <RowConstraints fillHeight="false" vgrow="NEVER" />
           <RowConstraints fillHeight="false" vgrow="NEVER" />
           <RowConstraints fillHeight="false" vgrow="NEVER" />
             <RowConstraints vgrow="NEVER" />
@@ -38,28 +37,27 @@
             <Label text="%LABEL.MOCO_DATA_DIR" />
             <TextField fx:id="textFieldMocoDataDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" minWidth="300.0" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" />
             <Button mnemonicParsing="false" onAction="#onMocoDataDirChoose" text=".." GridPane.columnIndex="2" />
-            <Label text="%LABEL.GAME_DIR" GridPane.rowIndex="4" />
-            <TextField fx:id="textFieldGameDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="4" />
-            <Button mnemonicParsing="false" onAction="#onGameDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="4" />
-            <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="5" />
-            <TextField fx:id="textFieldGamePluginsDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="5" />
-            <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="5" />
+            <Label text="%LABEL.GAME_DIR" GridPane.rowIndex="3" />
+            <TextField fx:id="textFieldGameDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="3" />
+            <Button mnemonicParsing="false" onAction="#onGameDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="3" />
+            <Label text="%LABEL.GAME_PLUGINS_DIR" GridPane.rowIndex="4" />
+            <TextField fx:id="textFieldGamePluginsDir" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.hgrow="ALWAYS" GridPane.rowIndex="4" />
+            <Button mnemonicParsing="false" onAction="#onGamePluginsDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="4" />
             <CheckBox fx:id="checkBoxUseHardLinks" mnemonicParsing="false" text="%CHECKBOX.USE_HARDLINKS" GridPane.columnSpan="2147483647" GridPane.rowIndex="1" />
-            <Label text="%LABEL.GAME_LAUNCH_EXECUTABLE" GridPane.rowIndex="8" />
-            <TextField fx:id="textFieldGameLaunchExecutable" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="8" />
-            <Button layoutX="479.0" layoutY="75.0" mnemonicParsing="false" onAction="#onGameLauncherChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="8" />
-            <Label layoutX="15.0" layoutY="109.0" text="%LABEL.GAME_LAUNCH_ARGUMENTS" GridPane.rowIndex="10" />
-            <TextField fx:id="textFieldGameExecutable" disable="true" editable="false" layoutX="174.0" layoutY="105.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="9" />
-            <Label layoutX="15.0" layoutY="139.0" text="%LABEL.GAME_SAVE_DIR" GridPane.rowIndex="6" />
-            <TextField fx:id="textFieldSaveDir" disable="true" editable="false" layoutX="217.0" layoutY="135.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="6" />
-            <Button layoutX="522.0" layoutY="135.0" mnemonicParsing="false" onAction="#onSaveDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="6" />
-            <Label layoutX="15.0" layoutY="109.0" text="%LABEL.GAME_LAUNCH_START_DIR" GridPane.rowIndex="9" />
-            <TextField fx:id="textFieldGameLaunchStartDir" disable="true" layoutX="217.0" layoutY="105.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="9" />
-            <Button layoutX="672.0" layoutY="105.0" mnemonicParsing="false" onAction="#onGameLauncherStartDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="9" />
-            <TextField fx:id="textFieldGameLaunchArguments" layoutX="237.0" layoutY="138.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.columnSpan="2147483647" GridPane.rowIndex="10" />
-            <Separator prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="3" />
-            <Separator layoutX="15.0" layoutY="67.0" prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="7" />
-            <CheckBox fx:id="checkBoxInvalidateArchives" mnemonicParsing="false" text="%CHECKBOX.INVALIDATE_ARCHIVES" GridPane.columnSpan="2147483647" GridPane.rowIndex="2" />
+            <Label text="%LABEL.GAME_LAUNCH_EXECUTABLE" GridPane.rowIndex="7" />
+            <TextField fx:id="textFieldGameLaunchExecutable" disable="true" editable="false" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="7" />
+            <Button layoutX="479.0" layoutY="75.0" mnemonicParsing="false" onAction="#onGameLauncherChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="7" />
+            <Label layoutX="15.0" layoutY="109.0" text="%LABEL.GAME_LAUNCH_ARGUMENTS" GridPane.rowIndex="9" />
+            <TextField fx:id="textFieldGameExecutable" disable="true" editable="false" layoutX="174.0" layoutY="105.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="8" />
+            <Label layoutX="15.0" layoutY="139.0" text="%LABEL.GAME_SAVE_DIR" GridPane.rowIndex="5" />
+            <TextField fx:id="textFieldSaveDir" disable="true" editable="false" layoutX="217.0" layoutY="135.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+            <Button layoutX="522.0" layoutY="135.0" mnemonicParsing="false" onAction="#onSaveDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="5" />
+            <Label layoutX="15.0" layoutY="109.0" text="%LABEL.GAME_LAUNCH_START_DIR" GridPane.rowIndex="8" />
+            <TextField fx:id="textFieldGameLaunchStartDir" disable="true" layoutX="217.0" layoutY="105.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.rowIndex="8" />
+            <Button layoutX="672.0" layoutY="105.0" mnemonicParsing="false" onAction="#onGameLauncherStartDirChoose" text=".." GridPane.columnIndex="2" GridPane.rowIndex="8" />
+            <TextField fx:id="textFieldGameLaunchArguments" layoutX="237.0" layoutY="138.0" maxWidth="1.7976931348623157E308" GridPane.columnIndex="1" GridPane.columnSpan="2147483647" GridPane.rowIndex="9" />
+            <Separator prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="2" />
+            <Separator layoutX="15.0" layoutY="67.0" prefWidth="200.0" GridPane.columnSpan="2147483647" GridPane.rowIndex="6" />
          </children>
          <padding>
             <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />

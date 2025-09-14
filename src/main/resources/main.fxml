@@ -106,11 +106,15 @@
                               <Insets />
                            </VBox.margin>
                         </ScrollPane>
-                        <TextField fx:id="textFieldNameFilter" onKeyTyped="#onKeyTypedInNameFilter" promptText="%TEXT.NAME_FILTER">
+                        <HBox spacing="5.0">
+                           <children>
+                              <TextField fx:id="textFieldModFilter" onKeyTyped="#onKeyTypedInModFilterTextField" promptText="%TEXT.MOD_FILTER" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="buttonClearModFilter" mnemonicParsing="false" onAction="#onClearModFilterButtonPressed" text="%BUTTON.CLEAR_MOD_FILTER.TEXT" />
+                           </children>
                            <VBox.margin>
                               <Insets left="5.0" right="5.0" top="5.0" />
                            </VBox.margin>
-                        </TextField>
+                        </HBox>
                      </children>
                   </VBox>
                </content>
@@ -138,6 +142,15 @@
                                  </columnResizePolicy>
                               </TableView>
                            </content></ScrollPane>
+                        <HBox spacing="5.0">
+                           <children>
+                              <TextField fx:id="textFieldPluginFilter" onKeyTyped="#onKeyTypedInPluginFilterTextField" promptText="%TEXT.PLUGIN_FILTER" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="buttonClearPluginFilter" mnemonicParsing="false" onAction="#onClearPluginFilterButtonPressed" text="%BUTTON.CLEAR_MOD_FILTER.TEXT" />
+                           </children>
+                           <VBox.margin>
+                              <Insets left="5.0" right="5.0" top="5.0" />
+                           </VBox.margin>
+                        </HBox>
                      </children>
                   </VBox>
                </content>
