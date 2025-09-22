@@ -160,7 +160,7 @@ class MainController(private val stage: Stage) : Initializable {
                 onDragDetected = createRowDragDetectedEventHandler(this)
                 onDragOver = createRowDragOverEventHandler(this)
                 onDragDropped = EventHandler {
-                    dragPluginRow(it, this)
+                    dragPluginRow(it, this, plugins)
                     tablePlugin
                         .items
                         .filter { plugin -> plugin.indexProperty.value > this.index }

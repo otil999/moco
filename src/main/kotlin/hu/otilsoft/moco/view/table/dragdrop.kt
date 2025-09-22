@@ -54,17 +54,16 @@ fun createRowDragOverEventHandler(row: TableRow<*>) = EventHandler<DragEvent> { 
     }
 
 
-fun dragPluginRow(event: DragEvent, row: TableRow<Plugin>): Plugin {
+fun dragPluginRow(event: DragEvent, row: TableRow<Plugin>, plugins: ObservableList<Plugin>): Plugin {
     val incomingIndex = event.dragboard.string.toInt()
     val tableView = row.tableView
-    val tableItems = tableView.items
 
-    val incomingValue = tableItems[incomingIndex]
-    tableItems.remove(incomingValue)
-    tableItems.add(row.index, incomingValue)
+    val incomingValue = tableView.items[incomingIndex]
+    plugins.remove(incomingValue)
+    plugins.add(row.index, incomingValue)
+
     tableView.selectionModel.select(incomingValue)
-
-    event.isDropCompleted = true
+        event.isDropCompleted = true
 
     return incomingValue
 }

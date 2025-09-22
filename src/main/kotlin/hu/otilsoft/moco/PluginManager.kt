@@ -9,6 +9,7 @@ import java.io.FileWriter
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.FileTime
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -34,7 +35,6 @@ interface PluginManager {
             emptyList()
         }
 
-    fun getPluginByName(plugins: List<Plugin>, name: String) = plugins.firstOrNull { it.name == name }
     fun findModByPluginName(pluginName: String, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(pluginName) }
     fun getPluginNames(plugins: List<Plugin>) = plugins.map { it.name }
     private fun isFilePlugin(file: Path) = file.extension.uppercase() in pluginExtensions
@@ -189,71 +189,9 @@ class FalloutNewVegasPluginManager(game: Game) : OblivionPluginManager(game) {
 
 
 open class SkyrimPluginManager(game: Game): OblivionPluginManager(game) {
-    private val base = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition")
-    private val loadOrderFile: Path = base.resolve("loadorder.txt")
-    override val pluginsFile: Path = base.resolve("Plugins.txt")
+    open val gamePluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition").resolve("Plugins.txt")
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Skyrim Special Edition").resolve("MocoPlugins.txt")
     override var pluginExtensions = setOf("ESP", "ESM", "ESL")
-
-    fun getPluginName(line: String) = line.replace("*", "")
-
-    override fun read(mods: List<Mod>) = mergeLoadOrder(readPlugins(mods))
-
-    private fun readPlugins(mods: List<Mod>): List<Plugin> {
-        val plugins = readPluginsFromGameDataDir(mods).toMutableList()
-        readPluginsTxt().forEach { getPluginByName(plugins, getPluginName(it))?.enabled = true }
-        return plugins
-    }
-
-    private fun mergeLoadOrder(plugins: List<Plugin>): List<Plugin> {
-        if (!loadOrderFile.exists()) {
-            return plugins
-        }
-
-        val orderedPlugins = mutableListOf<Plugin>()
-        val loadOrderFileReader = FileReader(loadOrderFile.toString())
-        AutoCloseable {
-            loadOrderFileReader.close()
-        }.use {
-            val pluginNames = plugins.map { it.name }
-            loadOrderFileReader.readLines().forEach { line ->
-                run {
-                    if (pluginNames.contains(line)) {
-                        val matchingPlugin = plugins.first { plugin -> plugin.name == line }
-                        orderedPlugins.add(matchingPlugin)
-                    }
-                }
-            }
-        }
-
-        val resultPlugins = mutableListOf<Plugin>()
-        resultPlugins.addAll(plugins.filter { !orderedPlugins.contains(it) })
-        resultPlugins.addAll(orderedPlugins)
-        return resultPlugins
-    }
-
-    override fun write(plugins: List<Plugin>) {
-        val pluginsFileWriter = FileWriter(pluginsFile.toString())
-        val loadOrderFileWriter = FileWriter(loadOrderFile.toString())
-        AutoCloseable {
-            pluginsFileWriter.close()
-            loadOrderFileWriter.close()
-        }.use {
-            plugins
-                .map { if (it.enabled) "*${it.name}" else it.name }
-                .forEach { pluginsFileWriter.appendLine(it) }
-            plugins
-                .filter { it.enabled }
-                .forEach { loadOrderFileWriter.appendLine(it.name) }
-        }
-    }
-}
-
-
-open class Fallout4PluginManager(game: Game) : SkyrimPluginManager(game) {
-    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
-    override var pluginExtensions = setOf("ESP", "ESM", "ESL")
-
-    private fun isPluginEnabled(line: String) = line.startsWith("*")
 
     override fun read(mods: List<Mod>): List<Plugin> {
         val plugins = readPluginsTxt()
@@ -264,6 +202,9 @@ open class Fallout4PluginManager(game: Game) : SkyrimPluginManager(game) {
         return plugins
     }
 
+    fun getPluginName(line: String) = line.replace("*", "")
+    fun isPluginEnabled(line: String) = line.startsWith("*")
+
     override fun write(plugins: List<Plugin>) {
         val pluginsFileWriter = FileWriter(pluginsFile.toString())
         AutoCloseable {
@@ -273,12 +214,20 @@ open class Fallout4PluginManager(game: Game) : SkyrimPluginManager(game) {
                 .map { if (it.enabled) "*${it.name}" else it.name }
                 .forEach { pluginsFileWriter.appendLine(it) }
         }
+        Files.copy(pluginsFile, gamePluginsFile, StandardCopyOption.REPLACE_EXISTING)
     }
 }
 
 
-class StarfieldPluginManager(game: Game): Fallout4PluginManager(game) {
-    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield", "Plugins.txt")
+open class Fallout4PluginManager(game: Game) : SkyrimPluginManager(game) {
+    override val gamePluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "Plugins.txt")
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Fallout4", "MocoPlugins.txt")
+}
+
+
+class StarfieldPluginManager(game: Game): SkyrimPluginManager(game) {
+    override val gamePluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield").resolve("Plugins.txt")
+    override val pluginsFile: Path = Path.of(System.getenv("LOCALAPPDATA"), "Starfield").resolve("MocoPlugins.txt")
 }
 
 
