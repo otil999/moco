@@ -36,7 +36,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 
     protected abstract fun parseContentOutput(lines: List<String>): List<Path>
 
-    protected fun createTempIncludeFile(includes: Set<Path>) {
+    private fun createTempIncludeFile(includes: Set<Path>) {
         val tempFile = Files.createTempFile("moco", "includes").absolute().toFile()
         val fw = OutputStreamWriter(FileOutputStream(tempFile), encoding)
         AutoCloseable {
@@ -49,6 +49,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
     }
 
     override fun extract(destDir: Path, includes: Set<Path>, packageRoot: Path, listener: (String) -> Unit) {
+        createTempIncludeFile(includes)
         val process = Runtime.getRuntime().exec(getExtractCliCommand(destDir, includes))
         while (process.isAlive) {
             while (true) {
@@ -83,7 +84,7 @@ abstract class AbstractPackageExtractor : PackageExtractor {
 
 
 class UnRar(override val pack: Path) : AbstractPackageExtractor() {
-    override val encoding = StandardCharsets.UTF_16LE
+    override val encoding: Charset = StandardCharsets.UTF_16LE
     private val fileRegexp = Regex("^\\s*(.{7})\\s*(\\d*)\\s*(\\d{4}-\\d{2}-\\d{2}\\s\\d{2}:\\d{2})\\s*(.*)$")
     private val archiver = Path.of(System.getProperty("user.dir"), "UnRAR.exe").toString()
     override var listCliCommand = arrayOf(archiver, "l", "-scu", pack.toString())
@@ -106,7 +107,6 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
     }
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
-        createTempIncludeFile(includes)
         return arrayOf(
             archiver,
             "x",
@@ -130,7 +130,7 @@ class UnRar(override val pack: Path) : AbstractPackageExtractor() {
 
 
 class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
-    override val encoding = StandardCharsets.UTF_8
+    override val encoding: Charset = StandardCharsets.UTF_8
     private val archiver = Path.of(System.getProperty("user.dir"), "7za.exe").toString()
     private val pathPrefix = "Path = "
     override var listCliCommand = arrayOf(archiver, "l", "-ba", "-slt", "-sccUTF-8", pack.toString())
@@ -146,7 +146,6 @@ class SevenZip(override val pack: Path) : AbstractPackageExtractor() {
     }
 
     override fun getExtractCliCommand(destDir: Path, includes: Set<Path>): Array<String> {
-        createTempIncludeFile(includes)
         return arrayOf(archiver, "x", "-y", "-mmt1", "-bb3", "-bse1", "-bso1", "-bsp1", "-scsUTF-8", "-o${destDir}.mocotemp", "-i@${tempIncludesFile}", pack.toString())
     }
 

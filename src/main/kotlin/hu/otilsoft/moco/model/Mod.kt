@@ -13,8 +13,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.nio.file.Path
 import java.time.LocalDateTime
-import kotlin.io.path.extension
-import kotlin.io.path.name
 
 
 @Serializable
@@ -74,21 +72,6 @@ data class Mod(
 
     init {
         nameProperty.addListener { _, _, new -> name = new }
-    }
-
-    @Transient
-    @get:Synchronized
-    private val pluginNames: MutableSet<String> = mutableSetOf()
-
-    private fun listMasterFiles(): List<Path> = files.filter { it.extension.uppercase() == "ESM" }
-    private fun listPluginFiles(): List<Path> = files.filter { it.extension.uppercase() in sequenceOf("ESP", "ESL") }
-
-    fun listPluginNames(): Set<String> {
-        if (pluginNames.isEmpty()) {
-            pluginNames.addAll(listMasterFiles().map { it.name })
-            pluginNames.addAll(listPluginFiles().map { it.name })
-        }
-        return pluginNames
     }
 
     fun isDeployed() = deployTime != LocalDateTime.MIN

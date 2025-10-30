@@ -7,10 +7,10 @@ import javafx.scene.image.Image
 import javafx.scene.image.ImageView
 import javafx.stage.Stage
 import javafx.stage.WindowEvent
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+//import kotlinx.coroutines.coroutineScope
+//import kotlinx.coroutines.delay
+//import kotlinx.coroutines.launch
+//import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.nio.file.Path
@@ -26,24 +26,6 @@ val json = Json {
 }
 
 fun imageView(resources: ResourceBundle, id: String): ImageView = ImageView(Image(resources.getString(id)))
-
-fun Path.split(): List<String> {
-    val parts = mutableListOf<String>()
-    var start = this
-    while (true) {
-        val parent = start.parent
-        if (parent != null) {
-            parts.add(0, parent.relativize(start).toString())
-        } else {
-            parts.add(0, start.toString())
-        }
-        if (parent == null) {
-            break
-        }
-        start = parent
-    }
-    return parts
-}
 
 fun Path.recursiveDelete(listener: (file: String) -> Unit) {
     this.toFile().listFiles()?.forEach {
@@ -98,18 +80,18 @@ fun main(args: Array<String>) {
 //    }
 }
 
-suspend fun cucc() = coroutineScope {
-    launch {
-        delay(1500L)
-
-    }
-    launch {
-        delay(2000L)
-        println("World2")
-    }
-    launch {
-        delay(1000L)
-        println("World1")
-    }
-    println("Hello")
-}
+//suspend fun cucc() = coroutineScope {
+//    launch {
+//        delay(1500L)
+//
+//    }
+//    launch {
+//        delay(2000L)
+//        println("World2")
+//    }
+//    launch {
+//        delay(1000L)
+//        println("World1")
+//    }
+//    println("Hello")
+//}

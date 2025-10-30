@@ -9,7 +9,6 @@ import javafx.application.Platform
 import javafx.beans.binding.Bindings
 import javafx.beans.property.SimpleListProperty
 import javafx.collections.FXCollections
-import javafx.collections.ObservableList
 import javafx.collections.transformation.FilteredList
 import javafx.event.EventHandler
 import javafx.fxml.FXML
@@ -355,6 +354,7 @@ class MainController(private val stage: Stage) : Initializable {
         val deployedMods = tableMods.items.filter { it.isDeployed() }
         val deployedPlugins = game.pluginManager.read(deployedMods)
         deployedPlugins.forEachIndexed { idx, plugin -> plugin.indexProperty.value = idx + 1 }
+        plugins.clear()
         plugins.addAll(deployedPlugins)
         tablePlugin.items = FilteredList(plugins)
     }
@@ -531,7 +531,7 @@ class MainController(private val stage: Stage) : Initializable {
         val selectedFile = FileChooser().showOpenDialog(stage)
         selectedFile?.let {
             val archive = selectedFile.toPath()
-            val result = ArchiveContentDialog().showAndWait(stage, archive, game.modNames)
+            val result = ArchiveContentDialog().showAndWait(stage, mapOf("archive" to archive, "modNames" to game.modNames, "gameTags" to game.tags))
             if (result.action == OK) {
                 val modName = result.data["name"] as String
                 OperationWindow().showAndWait(
@@ -550,7 +550,8 @@ class MainController(private val stage: Stage) : Initializable {
                     result.data["version"] as String,
                     result.data["externalId"] as String,
                     result.data["source"] as String,
-                    origin = selectedFile.toPath()
+                    origin = selectedFile.toPath(),
+                    tags = result.data["tags"] as MutableList<String>
                 )
                 modManager.buildModContent(mod)
 
@@ -596,8 +597,6 @@ class MainController(private val stage: Stage) : Initializable {
         var conflicts: Conflict? = null
         if (mod.hasConflicts()) {
             conflicts = createDetailedConflicts(mod, mods)
-            println("WOL:${conflicts.winnerOfLosers()}")
-            println("WOW:${conflicts.winnerOfWinners()}")
         }
 
         OperationWindow().showAndWait(
@@ -621,7 +620,7 @@ class MainController(private val stage: Stage) : Initializable {
             )
         }
 
-        val modPlugins = plugins.filter { mod.listPluginNames().contains(it.name) }
+        val modPlugins = plugins.filter { game.pluginManager.listModPluginNames(mod).contains(it.name) }
         plugins.removeAll(modPlugins)
 
         onApplyLoadOrderChanges()

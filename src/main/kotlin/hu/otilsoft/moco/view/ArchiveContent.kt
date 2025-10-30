@@ -14,6 +14,7 @@ import javafx.fxml.FXMLLoader
 import javafx.fxml.Initializable
 import javafx.scene.Scene
 import javafx.scene.control.*
+import javafx.scene.control.cell.CheckBoxListCell
 import javafx.scene.control.cell.CheckBoxTreeCell
 import javafx.stage.Modality
 import javafx.stage.Stage
@@ -27,11 +28,11 @@ import kotlin.io.path.nameWithoutExtension
 
 
 class ArchiveContentDialog {
-    fun showAndWait(stage: Stage, archive: Path, modNames: List<String>): DialogResult {
+    fun showAndWait(stage: Stage, initials: Map<String, Any>): DialogResult {
         val dialogName = "archive_content"
         val fxmlLoader = FXMLLoader(this.javaClass.getResource("/${dialogName}.fxml"), ResourceBundle.getBundle(dialogName))
         val dialog = Stage()
-        val controller = ArchiveContentController(dialog, archive, modNames)
+        val controller = ArchiveContentController(dialog, initials)
         fxmlLoader.setController(controller)
 
         dialog.initOwner(stage)
@@ -44,9 +45,7 @@ class ArchiveContentDialog {
 }
 
 
-class ArchiveContentController(
-    private val dialog: Stage, private val archive: Path, private val modNames: List<String>
-) : Initializable {
+class ArchiveContentController(private val dialog: Stage, private val initials: Map<String, Any>) : Initializable {
     val dialogResult = DialogResult(CANCEL)
     private var packageRoot: Path = defaultPath
 
@@ -57,10 +56,11 @@ class ArchiveContentController(
     @FXML lateinit var treeView: TreeView<IncludedFile>
     @FXML lateinit var buttonExtract: Button
     @FXML lateinit var buttonCancel: Button
+    @FXML lateinit var listViewTags: ListView<Pair<String, SimpleBooleanProperty>>
 
     private fun parsePackageName() {
         val nexusPattern = "([\\w*,\\s]*)-(\\d*)-([\\d*,\\w*,-]*)-\\d+"
-        val archiveName = archive.nameWithoutExtension
+        val archiveName = (initials["archive"] as Path).nameWithoutExtension
         val matcher = Pattern.compile(nexusPattern).matcher(archiveName)
         if (matcher.matches()) {
             println("ITS A NEXUS STUFF")
@@ -86,6 +86,7 @@ class ArchiveContentController(
         dialog.title = resources.getString("WINDOW.TITLE")
 
         buttonExtract.graphic = imageView(resources, "ICON.TRUE")
+        val modNames = initials["modNames"] as List<String>
         buttonExtract.disableProperty().bind(Bindings.createBooleanBinding({ modNames.contains(textFieldModName.text) },textFieldModName.textProperty()))
 
         buttonCancel.graphic = imageView(resources, "ICON.FALSE")
@@ -136,6 +137,18 @@ class ArchiveContentController(
             }
         } }
 
+        listViewTags.cellFactory = Callback {
+            CheckBoxListCell(
+                { item -> item.second },
+                object : StringConverter<Pair<String, SimpleBooleanProperty>>() {
+                    override fun toString(pair: Pair<String, SimpleBooleanProperty>) = pair.first
+                    override fun fromString(value: String): Pair<String, SimpleBooleanProperty> = TODO("Not yet implemented")
+                }
+            )
+        }
+        val tags = initials["gameTags"] as Set<String>
+        listViewTags.items.addAll(tags.map { it to SimpleBooleanProperty(false) })
+
         Thread(ScanTask(), "ScanTaskRunnerThread").start()
     }
 
@@ -162,6 +175,7 @@ class ArchiveContentController(
     @FXML
     @Suppress("unused")
     fun onExtract() {
+        val selectedTags = listViewTags.items.filter { it.second.value }.map { it.first }
         dialogResult.action = OK
         dialogResult.data = mapOf(
             "name" to textFieldModName.text,
@@ -169,7 +183,8 @@ class ArchiveContentController(
             "externalId" to textFieldModExternalId.text,
             "source" to choiceBoxSource.selectionModel.selectedItem.name,
             "includes" to getIncludedFiles(),
-            "packageRoot" to packageRoot
+            "packageRoot" to packageRoot,
+            "tags" to selectedTags
         )
         dialog.close()
     }
@@ -181,10 +196,10 @@ class ArchiveContentController(
             rootItem.isSelected = true
             rootItem.selectedProperty().bindBidirectional(includedFile.includedProperty)
 
-            val packageExtractor = createPackageExtractor(archive)
+            val packageExtractor = createPackageExtractor(initials["archive"] as Path)
             val contentLines = packageExtractor.getContent()
             contentLines.forEach {
-                createTree(rootItem, it.split().toMutableList())
+                createTree(rootItem, splitPath(it).toMutableList())
             }
 
             Platform.runLater { treeView.root = rootItem.apply { isExpanded = true } }
@@ -215,6 +230,21 @@ class ArchiveContentController(
                     rootItem.isExpanded = true
                 }
             }
+        }
+
+        private fun splitPath(path: Path): List<String> {
+            val parts = mutableListOf<String>()
+            var start = path
+            while (true) {
+                val parent = start.parent
+                if (parent == null) {
+                    parts.add(0, start.toString())
+                    break
+                }
+                parts.add(0, parent.relativize(start).toString())
+                start = parent
+            }
+            return parts
         }
     }
 

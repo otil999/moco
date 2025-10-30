@@ -28,16 +28,24 @@ interface PluginManager {
         try {
             Files
                 .walk(game.gameModDir, 1)
-                .filter { isFilePlugin(it) }
+                .filter { isPlugin(it) }
                 .map { Plugin(it.name, false, findModByPluginName(it.name, mods)) }
                 .toList()
         } catch (_: IOException) {
             emptyList()
         }
 
-    fun findModByPluginName(pluginName: String, mods: List<Mod>): Mod? = mods.findLast { it.listPluginNames().contains(pluginName) }
-    fun getPluginNames(plugins: List<Plugin>) = plugins.map { it.name }
-    private fun isFilePlugin(file: Path) = file.extension.uppercase() in pluginExtensions
+    fun findModByPluginName(pluginName: String, mods: List<Mod>): Mod? =
+        mods.findLast { it.files.map { modFile -> modFile.name }.contains(pluginName) }
+
+    fun listModPluginNames(mod: Mod) = mod
+        .files
+        .filter { isPlugin(it) }
+        .map { it.name }
+
+    fun listPluginNames(plugins: List<Plugin>) = plugins.map { it.name }
+
+    private fun isPlugin(file: Path) = file.extension.uppercase() in pluginExtensions
 }
 
 
@@ -132,7 +140,7 @@ open class OblivionPluginManager(game: Game) : MorrowindPluginsManager(game) {
 
     override fun read(mods: List<Mod>): List<Plugin> {
         val plugins = readPluginsTxt().map { Plugin(it, true, findModByPluginName(it, mods)) }.toMutableList()
-        val pluginNames = getPluginNames(plugins)
+        val pluginNames = listPluginNames(plugins)
         plugins.addAll(readPluginsFromGameDataDir(mods).filter { !pluginNames.contains(it.name) })
         return plugins
     }
@@ -197,7 +205,7 @@ open class SkyrimPluginManager(game: Game): OblivionPluginManager(game) {
         val plugins = readPluginsTxt()
             .map { Plugin(getPluginName(it), isPluginEnabled(it), findModByPluginName(getPluginName(it), mods)) }
             .toMutableList()
-        val pluginNames = getPluginNames(plugins)
+        val pluginNames = listPluginNames(plugins)
         plugins.addAll(readPluginsFromGameDataDir(mods).filter { !pluginNames.contains(it.name) })
         return plugins
     }
