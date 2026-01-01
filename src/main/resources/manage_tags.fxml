@@ -36,7 +36,7 @@
             </Label>
             <ImageView fitHeight="48.0" fitWidth="48.0" pickOnBounds="true" preserveRatio="true" GridPane.columnIndex="1" GridPane.halignment="RIGHT">
                <image>
-                  <Image url="@attribute.png" />
+                  <Image url="@attribute-big.png" />
                </image>
                <viewport>
                   <Rectangle2D height="48.0" width="48.0" />

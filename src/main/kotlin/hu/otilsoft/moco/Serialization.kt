@@ -20,7 +20,7 @@ import java.time.LocalDateTime
 
 class PathSerializer : KSerializer<Path> {
     override val descriptor: SerialDescriptor = String.serializer().descriptor
-    override fun deserialize(decoder: Decoder) = Path.of(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): Path = Path.of(decoder.decodeString())
     override fun serialize(encoder: Encoder, value: Path) { encoder.encodeString(value.toString()) }
 }
 

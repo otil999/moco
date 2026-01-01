@@ -15,11 +15,13 @@ import javafx.geometry.Pos
 import javafx.scene.Scene
 import javafx.scene.control.*
 import javafx.scene.image.Image
+import javafx.scene.image.ImageView
 import javafx.scene.layout.HBox
 import javafx.stage.Modality
 import javafx.stage.Stage
 import javafx.util.Callback
 import java.net.URL
+import java.nio.file.Paths
 import java.util.*
 
 

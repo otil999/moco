@@ -60,6 +60,7 @@
                   <Button fx:id="buttonGameAdd" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="289.0" layoutY="13.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onAddGame" prefHeight="24.0" prefWidth="24.0" />
                   <Button fx:id="buttonGameDelete" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" layoutX="659.0" layoutY="12.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onDeleteGame" prefHeight="24.0" prefWidth="24.0" />
                   <Button fx:id="buttonGameSettings" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onButtonGameSettingsPressed" prefHeight="24.0" prefWidth="24.0" />
+                  <Button fx:id="buttonManageTags" contentDisplay="GRAPHIC_ONLY" graphicTextGap="0.0" maxHeight="24.0" maxWidth="24.0" minHeight="24.0" minWidth="24.0" mnemonicParsing="false" onAction="#onManageTags" prefHeight="24.0" prefWidth="24.0" />
                </items>
             </ToolBar>
             <ToolBar prefHeight="38.0" HBox.hgrow="NEVER">
@@ -81,7 +82,6 @@
                               <Button fx:id="buttonAddUnpackedMod" contentDisplay="TOP" mnemonicParsing="false" onAction="#onAddUnpackedModButtonPressed" text="%BUTTON.ADD_UNPACKED_MOD.TEXT" />
                               <Button fx:id="buttonDeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonDeployAllModsPressed" text="%BUTTON.DEPLOY_ALL.TEXT" />
                               <Button fx:id="buttonUndeployAllMods" contentDisplay="TOP" mnemonicParsing="false" onAction="#onButtonUndeployAllModsPressed" text="%BUTTON.UNDEPLOY_ALL.TEXT" />
-                              <Button fx:id="buttonManageTags" contentDisplay="TOP" layoutX="627.0" layoutY="13.0" mnemonicParsing="false" onAction="#onManageTags" text="%BUTTON.MANAGE_TAGS.TEXT" />
                           </items>
                         </ToolBar>
                         <ScrollPane fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">

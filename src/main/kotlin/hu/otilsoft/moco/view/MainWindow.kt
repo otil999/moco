@@ -199,6 +199,7 @@ class MainController(private val stage: Stage) : Initializable {
         fileChooser.title = resources.getString("WINDOW.MOD_FILE_CHOOSER.TITLE")
         directoryChooser.title = resources.getString("WINDOW.MOD_DIRECTORY_CHOOSER.TITLE")
         tabPane.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
+        buttonManageTags.disableProperty().bind(choiceBoxGame.valueProperty().isNull)
 
         createPluginTableColumns(tablePlugin)
         createModsTableColumns(tableMods, resources)

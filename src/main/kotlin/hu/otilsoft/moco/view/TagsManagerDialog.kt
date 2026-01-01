@@ -106,9 +106,7 @@ class TagsController(private val dialog: Stage, private val gameMods: Set<String
 
         buttonOk.graphic = imageView(resources,"BUTTON.OK.ICON")
         buttonCancel.graphic = imageView(resources,"BUTTON.CANCEL.ICON")
-        listViewTags.cellFactory = Callback<ListView<String>, ListCell<String>> {
-            TagListCell(resources)
-        }
+        listViewTags.cellFactory = Callback { TagListCell(resources) }
         listViewTags.items.addAll(FXCollections.observableSet(gameMods))
     }
 
