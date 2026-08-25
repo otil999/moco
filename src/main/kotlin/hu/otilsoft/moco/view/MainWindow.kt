@@ -68,6 +68,7 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML private lateinit var buttonAddPackedMod: Button
     @FXML private lateinit var buttonAddUnpackedMod: Button
     @FXML private lateinit var buttonApplyLoadOrderChanges: Button
+    @FXML private lateinit var buttonRefreshLoadOrder: Button
     @FXML private lateinit var tablePlugin: TableView<Plugin>
     @FXML private lateinit var tableMods: TableView<Mod>
     @FXML private lateinit var choiceBoxGame: ChoiceBox<SupportedGame>
@@ -192,6 +193,7 @@ class MainController(private val stage: Stage) : Initializable {
         buttonAddPackedMod.graphic = imageView(resources,"BUTTON.ADD_PACKED_MOD.ICON")
         buttonAddUnpackedMod.graphic = imageView(resources,"BUTTON.ADD_UNPACKED_MOD.ICON")
         buttonApplyLoadOrderChanges.graphic = imageView(resources,"BUTTON.APPLY_LOAD_ORDER_CHANGES.ICON")
+        buttonRefreshLoadOrder.graphic = imageView(resources,"BUTTON.REFRESH_LOAD_ORDER.ICON")
         buttonDeployAllMods.graphic = imageView(resources,"BUTTON.DEPLOY_ALL.ICON")
         buttonUndeployAllMods.graphic = imageView(resources,"BUTTON.UNDEPLOY_ALL.ICON")
         buttonClearModFilter.graphic = imageView(resources, "BUTTON.CLEAR_MOD_FILTER.ICON")
@@ -724,6 +726,13 @@ class MainController(private val stage: Stage) : Initializable {
     @FXML
     fun onApplyLoadOrderChanges() {
         game.pluginManager.write(tablePlugin.items)
+    }
+    
+    @FXML
+    fun onRefreshLoadOrder() {
+        fillTablePlugin()
+        onKeyTypedInPluginFilterTextField()
+        tablePlugin.scrollTo(0)
     }
 
     @OptIn(ExperimentalSerializationApi::class)

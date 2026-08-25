@@ -126,6 +126,7 @@
                         <ToolBar prefHeight="40.0" prefWidth="200.0">
                           <items>
                               <Button fx:id="buttonApplyLoadOrderChanges" contentDisplay="TOP" mnemonicParsing="false" onAction="#onApplyLoadOrderChanges" text="%BUTTON.APPLY_LOAD_ORDER_CHANGES.TEXT" />
+                              <Button fx:id="buttonRefreshLoadOrder" contentDisplay="TOP" mnemonicParsing="false" onAction="#onRefreshLoadOrder" text="%BUTTON.REFRESH_LOAD_ORDER.TEXT" />
                           </items>
                         </ToolBar>
                     <ScrollPane fx:id="scrollPaneLocation" fitToHeight="true" fitToWidth="true" VBox.vgrow="ALWAYS">
